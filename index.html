@@ -235,10 +235,12 @@ label.lbl{font-size:11.5px;font-weight:600;color:var(--metin3);text-transform:up
 .p-sekme{grid-template-columns:repeat(4,1fr);margin-bottom:14px;position:sticky;top:0;z-index:5}
 .segment.iki{grid-template-columns:1fr 1fr;margin-bottom:12px}
 .p-gonderi{padding:0;overflow:visible;margin-bottom:16px;position:relative}
-.p-gonderi>header{border-radius:inherit}
-.p-gonderi header{display:flex;align-items:center;gap:8px;padding:10px 12px;background:transparent!important;color:var(--metin)!important;position:relative;box-shadow:none!important;border:none!important;height:auto!important}
-.p-gonderi header .p-kisi b{color:var(--metin)}
-.p-gonderi header .soluk{margin-left:auto}
+.p-gonderi .p-bas{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 12px;background:#fff;color:#0f2230;border-radius:var(--r) var(--r) 0 0;position:relative;z-index:2}
+.p-gonderi .p-bas .p-kisi{color:#0f2230;background:none;border:none;display:flex;align-items:center;gap:8px;min-width:0}
+.p-gonderi .p-bas .p-kisi b{color:#0f2230;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-gonderi .p-bas .soluk{margin-left:auto;color:#6b7f8b;white-space:nowrap}
+.p-gonderi .p-bas .p-menu{color:#0f2230;flex:none}
+.p-gonderi .p-bas .p-menu svg{fill:#0f2230;display:block}
 .p-kisi{border:none;background:none;padding:0;gap:8px;font-size:14px}
 .p-menu{border:none;background:none;font-size:20px;padding:0 6px;line-height:1}
 .p-gonderi img{width:100%;display:block;max-height:640px;object-fit:cover;background:#e8eef0}
@@ -2086,6 +2088,6 @@ function basla(){
 }
 basla();
 </script>
-<script src="paylasim.js?v=15"></script>
+<script src="paylasim.js?v=16"></script>
 </body>
 </html>

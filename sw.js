@@ -1,7 +1,7 @@
 // Samsun Kıyı Atlası – çevrimdışı önbellek
-const SURUM = "kiyi-atlasi-v15";
+const SURUM = "kiyi-atlasi-v16";
 const KABUK = SURUM + "-kabuk", KARO = SURUM + "-karo", VERI = SURUM + "-veri";
-const CEKIRDEK = ["./", "./index.html", "./ayar.js?v=11", "./veri.js", "./paylasim.js?v=15", "./gizlilik.html", "./kosullar.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
+const CEKIRDEK = ["./", "./index.html", "./ayar.js?v=11", "./veri.js", "./paylasim.js?v=16", "./gizlilik.html", "./kosullar.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js", "https://cdn.jsdelivr.net/npm/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"];
 const KARO_LIMIT = 2500;
 
@@ -43,7 +43,7 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const u = new URL(req.url);
-  if (req.mode === "navigate") { e.respondWith(onceAg(req, KABUK).catch(() => caches.match("./index.html"))); return; }
+  if (req.mode === "navigate") { e.respondWith(onceAg(new Request(req.url, {cache: "no-cache", credentials: "same-origin"}), KABUK).catch(() => caches.match("./index.html"))); return; }
   if (/supabase\.co$/.test(u.hostname)) return;          // canlı akış ve giriş: hiç önbellekleme
   if (/open-meteo\.com$/.test(u.hostname)) { e.respondWith(onceAg(req, VERI)); return; }
   if (/emodnet-bathymetry\.eu$/.test(u.hostname)) { e.respondWith(onceAgKaro(req)); return; }

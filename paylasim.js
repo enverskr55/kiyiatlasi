@@ -249,8 +249,8 @@ function gonderiHtml(g){
   const say=n=>n?' <span>'+n+'</span>':'';
   return '<article class="kart p-gonderi" data-id="'+g.id+'">'
     +(g.repost_eden?'<div class="p-repost-bas">'+ik("repost")+' @'+esc(g.repost_eden)+' yeniden paylaştı</div>':'')
-    +'<header><button class="p-kisi" data-kisi="'+esc(g.kullanici_id||"")+'"><span class="avatar">'+esc((g.kullanici_adi||"?")[0].toUpperCase())+'</span><b>@'+esc(g.kullanici_adi)+'</b></button><span class="soluk kucuk">'+once(g.olusturma)+(g.duzenleme?' · düzenlendi':'')+'</span>'
-    +'<button class="p-menu" data-e="menu" aria-label="Seçenekler">⋯</button></header>'
+    +'<div class="p-bas"><button class="p-kisi" data-kisi="'+esc(g.kullanici_id||"")+'"><span class="avatar">'+esc((g.kullanici_adi||"?")[0].toUpperCase())+'</span><b>@'+esc(g.kullanici_adi)+'</b></button><span class="soluk kucuk">'+once(g.olusturma)+(g.duzenleme?' · düzenlendi':'')+'</span>'
+    +'<button class="p-menu" data-e="menu" aria-label="Seçenekler"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>'
     +medyaHtml(g)
     +'<div class="p-govde"><div class="p-eylem">'
     +'<button class="p-begen'+(g.begendim?" aktif":"")+'" data-e="begen" aria-label="Beğen">'+ik("kalp")+' <span>'+(g.begeni_sayisi||0)+'</span></button>'
