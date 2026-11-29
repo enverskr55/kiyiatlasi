@@ -185,6 +185,12 @@ label.lbl{font-size:11.5px;font-weight:600;color:var(--metin3);text-transform:up
 .profil{width:100%;height:auto;display:block;margin:4px 0}.profil text{font-size:9px;fill:#33424d}.profil text.d{fill:#fff;font-weight:700}
 .tur-liste .tl{display:flex;align-items:center;gap:6px;margin:3px 0;flex-wrap:wrap}
 .izo-etiket{font-weight:700;font-size:11px;padding:2px 6px}
+.bolge-kutu{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:800;background:rgba(255,255,255,.96);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.18);padding:6px;max-width:min(440px,calc(100% - 20px));text-align:center}
+.segment{display:grid;grid-template-columns:1.3fr 1fr .7fr;gap:4px;background:var(--cizgi2);padding:3px;border-radius:10px}.segment button{border:none;background:transparent;padding:6px 8px;font-size:12.5px;border-radius:8px;color:var(--metin2);cursor:pointer;font-weight:600}.segment button.secili{background:#fff;color:var(--metin);box-shadow:0 1px 3px rgba(0,0,0,.15)}.bolge-kutu button small{display:block;font-size:10px;opacity:.7;font-weight:500}
+#bolge-not{color:#33424d;margin-top:4px;font-size:11px;line-height:1.3}
+.dsayi{font:700 12px/16px system-ui,sans-serif;text-align:center;text-shadow:0 0 3px #04283f,0 0 3px #04283f,0 1px 2px #000}
+.dsayi.d0{font-size:10px;opacity:.85}.dsayi.d50{font-size:13px;color:#cfe8ff!important}
+.cip.mavi{background:#dbeafe;color:#1e40af}
 .pp h4{margin:0 26px 2px 0;font-size:15px;font-weight:700}
 .pp .alt{font-size:11.5px;color:var(--metin3);margin-bottom:8px}
 .pp p{margin:6px 0;font-size:12.5px}
@@ -447,7 +453,7 @@ header{padding-top:env(safe-area-inset-top);height:calc(58px + env(safe-area-ins
           <div><label class="lbl">Saat</label><select id="nt-saat">
             <option value="safak">Şafak</option><option value="gunduz">Gündüz</option><option value="aksam">Gün batımı</option><option value="gece">Gece</option></select></div>
           <div><label class="lbl">Nereden</label><select id="nt-yer">
-            <option value="kiyi">Denizde kıyıdan</option><option value="tekne">Denizde tekneden</option><option value="tatli">Tatlı su (göl, baraj, ırmak)</option></select></div>
+            <option value="kiyi">Kıyı balıkçılığı (0–50 m)</option><option value="tekne">Açık deniz (50 m+)</option><option value="tatli">Tatlı su (göl, baraj, ırmak)</option></select></div>
           <div><label class="lbl">İl</label><select id="nt-il">
             <option value="">Tümü</option><option>Sinop</option><option>Samsun</option><option>Ordu</option></select></div>
         </div>
@@ -1128,10 +1134,12 @@ function haritaKur(){
 
   K.emodnet={ad:"Derinlik (EMODnet)",alt:"Ölçüm tabanlı, karaya taşmaz",renk:"linear-gradient(135deg,#e8684a,#f2c14e,#8fd3f0,#1f6aa8)",acik:true,cevrimici:true,
     grup:new DerinlikKatmani({katman:"emodnet:mean_multicolour",opacity:.6})};
-  K.konturlar={ad:"Açık deniz derinlik eğrileri",alt:"EMODnet, 50 m ve daha derin",renk:"#ffffff",acik:true,cevrimici:true,
+  K.konturlar={ad:"Açık deniz derinlik eğrileri",alt:"EMODnet, 50 m ve daha derin",renk:"#ffffff",acik:false,cevrimici:true,
     grup:new DerinlikKatmani({katman:"emodnet:contours",opacity:1})};
   K.bantlar={ad:"Derinlik bantları (temsili)",alt:"Çevrimdışı yedek, ölçüm değil",renk:"#45a3d6",acik:false,cevrimdisi:true,grup:L.layerGroup()};
-  K.izobat={ad:"Kıyıdan derinlik eğrileri",alt:"2 · 5 · 10 · 20 · 50 m (EMODnet ölçümünden)",renk:"#5cb8e6",acik:true,grup:L.layerGroup()};
+  K.izobat={ad:"Derinlik eğrileri",alt:"kapalı",renk:"#5cb8e6",acik:false,grup:L.layerGroup()};
+  K.derinSayi={ad:"Kıyı derinlik sayıları",alt:"0 · 2 · 5 · 7 · 10 · 12 · 15 · 20 · 50 m",renk:"#7fd0f2",acik:true,grup:L.layerGroup()};
+  K.bolge={ad:"Balıkçılık bölgesi",alt:"Kıyı 0–50 m · açık deniz 50 m+",renk:"#14a39a",acik:true,grup:L.layerGroup()};
   K.karagolge={ad:"Karayı soluklaştır",alt:"Kara ile denizi net ayırır",renk:"#33424d",acik:true,cevrimici:true,grup:L.layerGroup()};
   K.kiyi={ad:"Kıyı çizgisi",alt:"OpenStreetMap, ~10 m hassasiyet",renk:"#ffffff",acik:true,grup:L.layerGroup()};
   K.habitat={ad:"Kıyı taban tipi",alt:"Kum, kaya, nehir ağzı, taş dolgu",renk:"#e8684a",acik:true,grup:L.layerGroup()};
@@ -1141,13 +1149,20 @@ function haritaKur(){
   K.tatliNokta={ad:"Tatlı su av noktaları",alt:NOKTALAR.filter(n=>n.tatli).length+" nokta",renk:"#2563eb",acik:true,grup:L.layerGroup()};
   K.tutus={ad:"Kendi tutuşlarım",alt:"Bu tarayıcıda kayıtlı",renk:"#facc15",acik:true,grup:L.layerGroup()};
 
-  karaGolgeCiz(); izobatCiz(); bulanikCiz(); kiyiyaBagliCiz(); kiyiCizgisiCiz(); tatliCiz(); noktalarCiz(); tutusKatmaniCiz();
+  karaGolgeCiz(); bolgeCiz(); bulanikCiz(); kiyiyaBagliCiz(); kiyiCizgisiCiz(); tatliCiz(); noktalarCiz(); tutusKatmaniCiz();
   katmanListesi();
   const lj=Object.entries(HABITAT);
   $("#lejant-habitat").innerHTML=lj.filter(([k,h])=>!h.tatli).map(([k,h])=>'<div class="katman" style="cursor:default"><span class="renk" style="background:'+h.renk+'"></span>'+h.ad+'</div>').join("")
     +'<p class="bolum-bas" style="margin-top:10px">Tatlı su</p>'
     +lj.filter(([k,h])=>h.tatli).map(([k,h])=>'<div class="katman" style="cursor:default"><span class="renk" style="background:'+h.renk+'"></span>'+h.ad+'</div>').join("");
 
+  harita.on("zoomend moveend",derinSayiCiz);
+  K.derinSayi.grup.on("add",derinSayiCiz);
+  const bs=document.createElement("div"); bs.className="bolge-kutu";
+  bs.innerHTML='<div class="segment" id="bolge-sec"><button data-bolge="kiyi" class="secili">Kıyı balıkçılığı<small>0–50 m</small></button><button data-bolge="acik">Açık deniz<small>50 m+</small></button><button data-bolge="hepsi">Tümü</button></div><div id="bolge-not" class="kucuk"></div>';
+  $("#harita").parentNode.appendChild(bs); L.DomEvent.disableClickPropagation(bs);
+  bs.addEventListener("click",e=>{const b=e.target.closest("button"); if(b) bolgeSec(b.dataset.bolge);});
+  setTimeout(()=>bolgeSec("kiyi"),0);
   harita.on("click",e=>{
     const p=[+e.latlng.lat.toFixed(5),+e.latlng.lng.toFixed(5)];
     if(secimModu){ secimModuKapat(); secilenKonum=p; tutusModalAc(); return; }
@@ -1175,7 +1190,7 @@ function altlikSec(ad){
 }
 function katmanListesi(){
   const kl=$("#katman-listesi"); kl.innerHTML="";
-  ["emodnet","izobat","konturlar","bantlar","karagolge","kiyi","habitat","tatli","bulanik","noktalar","tatliNokta","tutus"].forEach(k=>{
+  ["emodnet","bolge","derinSayi","konturlar","bantlar","karagolge","kiyi","habitat","tatli","bulanik","noktalar","tatliNokta","tutus"].forEach(k=>{
     const o=K[k]; const pasif=(o.cevrimici&&cevrimdisi)||(o.cevrimdisi&&!cevrimdisi&&karoYuklendi);
     const lab=document.createElement("label"); lab.className="katman"+(pasif?" pasif":"");
     lab.innerHTML='<input type="checkbox" '+(o.acik&&!pasif?"checked":"")+'><span class="renk" style="background:'+o.renk+';'+(o.renk==="#ffffff"?"border:1px solid #9ab":"")+'"></span><span>'+o.ad+'<small>'+o.alt+'</small></span>';
@@ -1322,6 +1337,74 @@ function izobatCiz(){
     bitir();
   });
 }
+
+// --- Kıyı (0–50 m) / açık deniz (50 m+) bölgeleri ve çizgisiz derinlik sayıları ---
+const SAYI_SEV=[0,2,5,7,10,12,15,20,50];
+const SAYI_RENK={0:"#ffffff",2:"#e0f7ff",5:"#c5eefc",7:"#a5e3f7",10:"#7fd0f2",12:"#5cb8e6",15:"#46a6de",20:"#2f8fd0",50:"#9fd0ff"};
+let BOLGE_MOD="kiyi";
+function seviyeMesafeleri(s){ // istasyon için her seviyeye kıyıdan uzaklık (m)
+  const pts=[[0,0]];
+  [2,5,10,20,50].forEach((d,j)=>{ const m=s[3]&&s[3][j]; if(m!=null) pts.push([m,d]); });
+  (s[4]||[]).forEach((z,j)=>{ if(z!=null&&z<0) pts.push([PROF_M[j],-z]); });
+  pts.sort((a,b)=>a[0]-b[0]); let mx=0; pts.forEach(p=>{ mx=Math.max(mx,p[1]); p[1]=mx; });
+  const out={};
+  SAYI_SEV.forEach(sv=>{
+    if(sv===0){ out[0]=0; return; }
+    for(let i=1;i<pts.length;i++){ const [m0,d0]=pts[i-1],[m1,d1]=pts[i];
+      if(d1>=sv&&d0<sv){ out[sv]=Math.round(m0+(sv-d0)/(d1-d0||1)*(m1-m0)); return; } }
+    out[sv]=null;
+  });
+  return out;
+}
+const ISTASYONLAR=IZOBAT.map(s=>{ const r=s[2]*Math.PI/180; return {km:s[0],p:KIYI[s[1]],sx:Math.sin(r),sy:Math.cos(r),m:seviyeMesafeleri(s)}; });
+function istNokta(st,m){ const xy=toXY(st.p); return toLL([xy[0]+st.sx*m/1000, xy[1]+st.sy*m/1000]); }
+
+function derinSayiCiz(){
+  const g=K.derinSayi.grup; g.clearLayers();
+  if(!harita||!K.derinSayi.acik||BOLGE_MOD==="acik") return;
+  const z=harita.getZoom(); if(z<9) return;
+  const b=harita.getBounds().pad(0.2), pxKm=Math.pow(2,z)*256/(40075*Math.cos(41.4*Math.PI/180));
+  const adim=Math.max(1,Math.ceil(70/pxKm)), aralikPx=z>=13?16:20;
+  ISTASYONLAR.forEach(st=>{
+    if(st.km%adim!==0||!b.contains(st.p)) return;
+    let son=-1e9;
+    SAYI_SEV.forEach(sv=>{
+      const m=st.m[sv]; if(m==null) return;
+      if((m-son)/1000*pxKm<aralikPx) return; son=m;
+      g.addLayer(L_marker(sv===0?st.p:istNokta(st,m),sv));
+    });
+  });
+}
+function L_marker(q,d){
+  return L.marker(q,{pane:"izobat",interactive:false,keyboard:false,
+    icon:L.divIcon({className:"",html:'<div class="dsayi'+(d===0?" d0":d===50?" d50":"")+'" style="color:'+SAYI_RENK[d]+'">'+d+'</div>',iconSize:[26,16],iconAnchor:[13,8]})});
+}
+function bolgeCiz(){
+  const g=K.bolge.grup; g.clearLayers();
+  if(!ISTASYONLAR.length) return;
+  // 50 m sınırı (eksik istasyonlar komşulardan doldurulur, yoksa 12 km)
+  const sinir=[]; let onceki=null;
+  ISTASYONLAR.forEach((st,i)=>{ let m=st.m[50];
+    if(m==null){ let a=null,c=null; for(let k=i-1;k>=0&&k>i-6;k--) if(ISTASYONLAR[k].m[50]!=null){a=ISTASYONLAR[k].m[50];break;}
+      for(let k=i+1;k<ISTASYONLAR.length&&k<i+6;k++) if(ISTASYONLAR[k].m[50]!=null){c=ISTASYONLAR[k].m[50];break;}
+      m=a!=null&&c!=null?(a+c)/2:(a??c??12000); }
+    sinir.push(istNokta(st,m)); });
+  const yum=sinir.map((p,i)=>{ const a=sinir[Math.max(0,i-2)],b=sinir[Math.max(0,i-1)],c=sinir[Math.min(sinir.length-1,i+1)],d=sinir[Math.min(sinir.length-1,i+2)];
+    return [(a[0]+b[0]+p[0]*2+c[0]+d[0])/6,(a[1]+b[1]+p[1]*2+c[1]+d[1])/6]; });
+  // istasyonlar batıdan doğuya, KIYI doğudan batıya: halka = KIYI + sınır (batıdan doğuya)
+  const halka=KIYI.concat(yum);
+  const kiyiMod=BOLGE_MOD==="kiyi", acikMod=BOLGE_MOD==="acik";
+  L.polygon(halka,{pane:"derinlik",stroke:false,fillColor:acikMod?"#06202e":"#14a39a",fillOpacity:acikMod?.45:kiyiMod?.14:.08,interactive:false}).addTo(g);
+}
+function bolgeSec(mod){
+  BOLGE_MOD=mod;
+  $$("#bolge-sec button").forEach(b=>b.classList.toggle("secili",b.dataset.bolge===mod));
+  const kont=K.konturlar; if(kont){ kont.acik=mod!=="kiyi"; kont.acik?kont.grup.addTo(harita):harita.removeLayer(kont.grup); }
+  katmanListesi(); bolgeCiz(); derinSayiCiz();
+  $("#bolge-not").textContent=mod==="kiyi"?"Kıyı balıkçılığı: 0–50 m. Sayılar kıyıdan açığa derinliği (m) gösterir."
+    :mod==="acik"?"Açık deniz balıkçılığı: 50 m'den derin sular. Tekneyle, hava uygunsa.":"Kıyı (0–50 m) yeşil, açık deniz (50 m+) mavi tonda.";
+}
+const bolgeAdi=d=>d==null?null:(Math.max(0,-d)<=50?"kiyi":"acik");
 
 // --- geometri yardımcıları ---
 function halkadaMi(p,halka){ // ışın atma (lat,lon)
@@ -1473,10 +1556,12 @@ async function noktaAnaliz(p){
     let h='<div class="pp analiz"><h4>'+(y.ad?esc(y.ad):baslik+(seg?" · "+seg[3]:""))+'</h4><div class="alt mono">'+p[0].toFixed(4)+', '+p[1].toFixed(4)+'</div>';
     if(y.tip==="deniz"){
       const m=y.kiyiKm*1000;
+      const bA=bolgeAdi(st.derinlik);
+      if(bA) h+='<div style="margin-top:8px"><span class="cip '+(bA==="kiyi"?"yesil":"mavi")+'">'+(bA==="kiyi"?"Kıyı balıkçılığı bölgesi (0–50 m)":"Açık deniz balıkçılığı (50 m+)")+'</span></div>';
       h+='<div class="ah-ozet"><div><small>Derinlik</small><b>'+(st.derinlik!=null?fmt(Math.max(0,-st.derinlik),1)+' m':'—')+'</b><i>'+(st.canliDer?'EMODnet ölçüm':'kıyı tablosundan tahmin')+'</i></div>'
         +'<div><small>Kıyıya uzaklık</small><b>'+(m<1000?fmt(m)+' m':fmt(m/1000,1)+' km')+'</b><i>'+(seg&&m<2000?HABITAT[seg[2]].ad:m>=2000?fmt(m/1852,1)+" deniz mili":"")+'</i></div></div>';
       h+='<div class="bas">Kıyıdan açığa derinlik</div>'+(st.profil?profilSvg(st.profil.deg,st.profil.uzun,m):(st.ist?profilSvg([0].concat(st.ist[4]),5000,m)+'<div class="alt">Kaba önizleme, ölçüm profili yükleniyor…</div>':'<div class="soluk kucuk">Profil yükleniyor…</div>'));
-      if(m>150) h+=tekneHtml(y,st,m);
+      if(m>150||(st.derinlik!=null&&-st.derinlik>50)) h+=tekneHtml(y,st,m);
       if(st.ist&&st.ist[3]) h+='<div class="alt">Bu kıyıda 5 m: '+(st.ist[3][1]!=null?fmt(st.ist[3][1])+' m':'>12 km')+' · 10 m: '+(st.ist[3][2]!=null?fmt(st.ist[3][2])+' m':'—')+' · 20 m: '+(st.ist[3][3]!=null?fmt(st.ist[3][3])+' m':'—')+' açıkta</div>';
     } else if(y.tip==="kara"){
       h+='<p>Burası kara. En yakın deniz kıyısı '+(y.kiyiKm<1?fmt(y.kiyiKm*1000)+' m':fmt(y.kiyiKm,1)+' km')+' uzakta'+(seg?' ('+HABITAT[seg[2]].ad.toLowerCase()+')':'')+'. Kıyıya ya da bir göle dokun.</p>';
@@ -1515,6 +1600,8 @@ async function noktaAnaliz(p){
   }
 }
 
+function turKiyida(t){ return !t.tatli&&derAralik(t)[0]<50; }
+function turAcikta(t){ const r=derAralik(t); return !t.tatli&&(t.h.includes("acik")||r[1]>50); }
 function aktifTurlerCiz(){
   const ay=seciliAy(), l=TURLER.filter(t=>t.a[ay]>0).sort((a,b)=>b.a[ay]-a.a[ay]);
   $("#aktif-turler").innerHTML=l.map(t=>'<span class="cip '+(t.a[ay]===2?"sicak":"")+'" title="'+(t.a[ay]===2?"Bol":"Var")+'">'+t.ad+(t.tatli?" 💧":t.kiyi?"":" ⛵")+'</span>').join("")+'<div class="soluk" style="font-size:11px;margin-top:4px">Turuncu: bol · ⛵ tekneden</div>';
@@ -1632,7 +1719,7 @@ function neTutulur(){
   const R=RUZGARLAR[ruz];
   $("#nt-ozet").innerHTML="<b>"+R.ad+":</b> "+R.etki+" "+R.oneri+(firtina?" <b>Fırtına sonrası:</b> Köpüklü ve yatışan su levrek için en iyi fırsattır.":"");
   const il=$("#nt-il").value, tatliMod=yer==="tatli";
-  const sonuc=TURLER.filter(t=>tatliMod?t.tatli:(!t.tatli&&(yer==="tekne"||t.kiyi))).map(t=>{
+  const sonuc=TURLER.filter(t=>tatliMod?t.tatli:(!t.tatli&&(yer==="tekne"?turAcikta(t):turKiyida(t)))).map(t=>{
     const m=t.a[ay]; if(!m) return null;
     let p=m*3+(t.su[su]||0)*1.2+(t.dalga[dalga]||0)*1.2+(t.saat[saat]||0); const n=[];
     n.push(m===2?"Tam mevsimi":"Mevsimi var, yoğun değil");
@@ -1654,8 +1741,8 @@ function neTutulur(){
   }).filter(Boolean).sort((a,b)=>b.p-a.p);
   const mx=Math.max(1,...sonuc.map(s=>s.p));
   $("#nt-sonuc").innerHTML=sonuc.length?sonuc.map((s,i)=>{
-    const sadeceDerin=s.t.h.every(h=>h==="derin"||h==="kum")&&!s.t.kiyi;
-    const yerHtml=!s.yerler.length?'<span class="soluk kucuk">Bu ilde uygun nokta işaretli değil</span>':sadeceDerin?"Tekneyle "+s.t.der+" derinliğe çık.":s.yerler.map(y=>'<span class="cip">'+esc(y.x.ad)+(il?"":" · "+y.x.il)+(dalga!=="sakin"&&!y.x.tatli?(y.da?" · dalga alır":" · korunaklı"):"")+'</span>').join("");
+    const sadeceDerin=yer==="tekne"||(s.t.h.every(h=>h==="derin"||h==="kum")&&!s.t.kiyi);
+    const yerHtml=!s.yerler.length&&!sadeceDerin?'<span class="soluk kucuk">Bu ilde uygun nokta işaretli değil</span>':sadeceDerin?(yer==="tekne"?"Tekneyle 50 m'den derin sulara çık ("+s.t.der+"). Haritada <b>Açık deniz</b> seçip noktaya dokun.":"Tekneyle "+s.t.der+" derinliğe çık."):s.yerler.map(y=>'<span class="cip">'+esc(y.x.ad)+(il?"":" · "+y.x.il)+(dalga!=="sakin"&&!y.x.tatli?(y.da?" · dalga alır":" · korunaklı"):"")+'</span>').join("");
     const ana=s.t.t.filter(x=>x[0]!=="~").map(x=>TAKIMLAR[x].ad);
     return '<div class="kart sonuc-kart"><span class="sira">#'+(i+1)+'</span><h4>'+s.t.ad+'</h4><div class="latin">'+s.t.latin+' · '+s.t.der+'</div>'
      +'<div class="puan"><i style="width:'+Math.max(6,Math.round(s.p/mx*100))+'%"></i></div>'
@@ -1710,9 +1797,9 @@ function matrisCiz(){
    ============================================================ */
 let turFiltre="hepsi";
 function turlerCiz(){
-  const fl={hepsi:"Hepsi",simdi:"Bu ay aktif",kiyi:"Kıyıdan",tekne:"Tekneden",tatli:"Tatlı su",kayalik:"Kayalık",kum:"Kumsal",nehir:"Nehir ağzı"};
+  const fl={hepsi:"Hepsi",simdi:"Bu ay aktif",kiyi:"Kıyı (0–50 m)",tekne:"Açık deniz (50 m+)",tatli:"Tatlı su",kayalik:"Kayalık",kum:"Kumsal",nehir:"Nehir ağzı"};
   $("#tur-filtre").innerHTML=Object.entries(fl).map(([k,v])=>'<button data-f="'+k+'" class="'+(turFiltre===k?"secili":"")+'">'+v+'</button>').join("");
-  const l=TURLER.filter(t=>turFiltre==="simdi"?t.a[bugunAy]>0:turFiltre==="kiyi"?t.kiyi&&!t.tatli:turFiltre==="tekne"?!t.kiyi:turFiltre==="tatli"?!!t.tatli:["kayalik","kum","nehir"].includes(turFiltre)?t.h.includes(turFiltre):true);
+  const l=TURLER.filter(t=>turFiltre==="simdi"?t.a[bugunAy]>0:turFiltre==="kiyi"?!t.tatli&&turKiyida(t):turFiltre==="tekne"?!t.tatli&&turAcikta(t):turFiltre==="tatli"?!!t.tatli:["kayalik","kum","nehir"].includes(turFiltre)?t.h.includes(turFiltre):true);
   const hAd=h=>HABITAT[h]?HABITAT[h].ad:(h==="acik"?"Açık su":h==="derin"?"Derin taban":h);
   $("#tur-izgara").innerHTML=l.map(t=>'<div class="kart tur-kart"><h4>'+t.ad+(t.yasakNot?'<span class="cip kirmizi">Yasak dönemi var</span>':'')+'</h4><div class="latin">'+t.latin+'</div>'
     +'<div class="aylar">'+t.a.map((v,i)=>'<div class="a'+v+(i===bugunAy?" bu":"")+'" title="'+AYLAR[i]+'">'+AY_KISA[i]+'</div>').join("")+'</div>'
