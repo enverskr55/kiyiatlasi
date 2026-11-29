@@ -7,10 +7,10 @@
 <meta name="application-name" content="Kıyı Atlası">
 <meta property="og:title" content="Kıyı Atlası">
 <meta property="og:site_name" content="Kıyı Atlası">
-<meta property="og:description" content="Karadeniz kıyıları için balıkçılık haritası ve balıkçı topluluğu.">
+<meta property="og:description" content="Türkiye kıyıları, gölleri, barajları ve ırmakları için balıkçılık haritası ve balıkçı topluluğu.">
 <meta property="og:image" content="https://enverskr55.github.io/kiyiatlasi/icon-512.png">
 <meta name="theme-color" content="#0a1c2a">
-<meta name="description" content="Sinop, Samsun ve Ordu kıyıları ile göl, baraj ve ırmaklar için balıkçılık haritası: derinlik, taban tipi, av noktaları, canlı hava ve deniz durumu.">
+<meta name="description" content="Türkiye’nin tüm kıyıları ile göl, baraj, gölet, kanal ve ırmakları için balıkçılık haritası: il seçimi, bölgeye göre türler, derinlik, av noktaları, canlı hava ve deniz durumu.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -706,7 +706,7 @@ html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:br
 <header>
   <div class="marka">
     <div class="marka-logo"><svg viewBox="0 0 24 24"><path d="M3 12c3-4 7-6 11-6 3 0 5 2 7 6-2 4-4 6-7 6-4 0-8-2-11-6z"/><path d="M3 12 1 9M3 12l-2 3"/></svg></div>
-    <div><b>Kıyı Atlası</b><small>Balıkçılık haritası · Sinop – Samsun – Ordu</small></div>
+    <div><b>Kıyı Atlası</b><small>Türkiye balıkçılık haritası</small></div>
   </div>
   <nav id="sekmeler">
     <a href="#harita" data-v="harita"><svg class="ik"><use href="#i-harita"/></svg>Harita</a>
@@ -861,6 +861,7 @@ html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:br
       <div class="bilgi-sekme seg"><a href="#takimlar">Takımlar</a><a href="#turler">Türler</a><a href="#tarifler" class="secili">Tarifler</a><a href="#ruzgar">Rüzgâr</a></div>
       <div class="sayfa-bas"><h2>Tuttuğunu pişir</h2><p>Karadeniz balıkları için ev usulü tarifler. Balığı tuttuğun gün temizle, solungaç ve iç organları hemen çıkar, soğukta sakla.</p></div>
       <div class="filtre" id="tarif-filtre"></div>
+      <div id="tarif-rehber" class="bolge-not" hidden></div>
       <div class="tarif-izgara" id="tarif-izgara"></div>
       <p class="soluk kucuk">Görseller: Wikipedia / Wikimedia Commons (özgür lisanslı). Tarifler Kıyı Atlası için yazılmıştır.</p>
     </div>
@@ -1090,7 +1091,7 @@ html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:br
 <script src="ayar.js?v=11"></script>
 <script src="veri.js"></script>
 <script src="tr-veri.js?v=27"></script>
-<script src="turkiye.js?v=29"></script>
+<script src="turkiye.js?v=30"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2498,7 +2499,7 @@ function turlerCiz(){
   $("#tur-izgara").innerHTML=l.map(t=>'<div class="kart tur-kart">'+(TUR_WIKI[t.ad]?'<img class="tur-gorsel" data-wiki="'+TUR_WIKI[t.ad]+'" alt="'+esc(t.ad)+'" loading="lazy">':'')+'<h4>'+t.ad+(t.zehir?'<span class="cip kirmizi">Zehirli · istilacı</span>':t.yasakNot?'<span class="cip kirmizi">Yasak dönemi var</span>':'')+'</h4><div class="latin">'+t.latin+'</div>'
     +'<div class="aylar">'+t.a.map((v,i)=>'<div class="a'+v+(i===bugunAy?" bu":"")+'" title="'+AYLAR[i]+'">'+AY_KISA[i]+'</div>').join("")+'</div>'
     +'<dl class="oz"><dt>Bölge</dt><dd>'+bAd(t)+'</dd><dt>Ortam</dt><dd>'+t.h.map(hAd).join(", ")+'</dd><dt>Derinlik</dt><dd>'+t.der+'</dd><dt>Yem</dt><dd>'+t.yem+'</dd><dt>Takım</dt><dd>'+t.t.filter(x=>x[0]!=="~").map(x=>TAKIMLAR[x].ad).join(", ")+'</dd></dl>'
-    +'<p class="kucuk" style="margin:12px 0 0;color:var(--metin2)">'+t.not+'</p>'+(TARIFLER.some(r=>r.tur.includes(t.ad))?'<a href="#tarifler" class="tur-tarif" data-tarif-tur="'+esc(t.ad)+'">🍳 '+esc(t.ad.split(" ")[0])+' tarifleri →</a>':'')+'</div>').join("");
+    +'<p class="kucuk" style="margin:12px 0 0;color:var(--metin2)">'+t.not+'</p>'+(PISIRME[t.ad]&&!t.zehir?'<p class="kucuk" style="margin:8px 0 0">🍳 <b>'+PISIRME[t.ad][0]+'</b> · '+PISIRME[t.ad][1]+'</p>':'')+(TARIFLER.some(r=>r.tur.includes(t.ad))?'<a href="#tarifler" class="tur-tarif" data-tarif-tur="'+esc(t.ad)+'">🍳 '+esc(t.ad.split(" ")[0])+' tarifleri →</a>':'')+'</div>').join("");
   turGorselleriYukle();
 }
 /* ============================================================
@@ -2591,6 +2592,93 @@ const TARIFLER=[
   adim:["Sazanın pullarını ayıkla, iç organları ve solungaçları çıkar. Sırtındaki koyu kas şeridini (çamur tadı yapar) bıçakla incelt.","Bol tuzlu, limonlu suda 30 dk beklet, kurula. Her iki yüzüne derin çizikler at.","Fırın kabına soğan halkalarını ser, balığı koy. Çiziklere sarımsak, üstüne domates, biber, baharat ve zeytinyağı ekle.","Folyo örtüp 200 °C'de 30 dk, folyoyu açıp 15 dk daha pişir."],
   ipucu:"Sudak çok daha az kılçıklıdır; aynı tarifle fileto olarak 20 dk yeterli."},
 ];
+// ---- Tarif ayrıntıları: hazırlık, püf noktaları, yanında, çeşitleme ----
+const TARIF_DETAY={
+ "hamsi-tava":{hazir:"Hamsiyi taze al: gözü parlak, solungacı kırmızı, gövdesi dik durmalı. Başı kopartırken iç organlar da birlikte çıkar; karnı başparmakla açıp sırt kılçığını bırakabilirsin.",puf:["Unlamadan önce hamsiyi iyice süzdür; çok ıslak olursa un hamurlaşır.","Yağ 175–180 °C olmalı; bir tutam un attığında hemen cızırdamalı.","Tavayı kalabalık yapma, yağın ısısı düşer ve hamsi yağ çeker.","Mısır unu yerine yarı yarıya buğday unu çıtırlığı biraz azaltır ama daha hafif olur."],yaninda:"Mısır ekmeği, roka, kırmızı soğan, turşu, yanında ayran ya da şalgam.",cesit:"Hamsi buğulama: kılçıklarını çıkarıp tepsiye dizer, domates, biber, limon ve az zeytinyağıyla 10 dk kısık ateşte pişirirsin."},
+ "hamsili-pilav":{hazir:"Hamsilerin kılçığını çıkar, kelebek gibi aç. Yarısını tepsinin tabanına ve kenarlarına sırtı dışa gelecek şekilde döşe.",puf:["Pirinci 30 dk ılık tuzlu suda beklet, nişastası gitsin.","İç pilavı tam pişirme, %80 pişince tepsiye al; fırında tamamlanır.","Üstteki hamsilere fırça ile tereyağı sür, rengi güzel olur.","Fırından çıkınca 10 dk dinlendirip ters çevir."],yaninda:"Mevsim salatası, Karadeniz lahana turşusu.",cesit:"İç pilava kuş üzümü, dolmalık fıstık ve dereotu eklersen İstanbul usulü olur."},
+ "palamut-firin":{hazir:"Palamutun pullarını kazı (çok azdır), karnını aç, kan pıhtısını ve kara zarı temizle. Kalın olanları 3–4 cm dilimle.",puf:["Palamut yağlıdır; fırını iyice ısıt (200–210 °C), uzun pişirme kurutur.","Altına soğan ve domates dizersen balık yapışmaz ve suyu sosa dönüşür.","Pişme kontrolü: omurga kemiğinin yanındaki et pembe değil opak olmalı."],yaninda:"Roka, kırmızı soğan salatası, közlenmiş biber, limon.",cesit:"Palamut buğulama: tencerede soğan, domates, sivri biber ve bir çay bardağı suyla kısık ateşte 15 dk."},
+ "lakerda":{hazir:"Torik ya da iri palamut seç. Başı ve kuyruğu kes, 4–5 cm kalınlıkta dilimle, iç kanı tamamen temizle.",puf:["Dilimleri birkaç saat soğuk suda, suyunu değiştirerek bekletirsen eti beyazlar.","Bol iri kaya tuzu kullan, dilimlerin her yerine temas etsin.","Parazit riski için çiğ tüketilecek balığı en az 7 gün −20 °C'de dondur ya da güvenilir dondurulmuş balık kullan.","Hazır lakerdayı zeytinyağı altında buzdolabında sakla, 1–2 hafta içinde tüket."],yaninda:"İnce doğranmış kırmızı soğan, karabiber, zeytinyağı; rakı sofrasının klasiğidir.",cesit:"Aynı yöntemle uskumru ve kolyozdan da tuzlama yapılır."},
+ "lufer-izgara":{hazir:"Lüferi yıka, pullarını hafifçe kazı, solungaçlarını çıkar. İri lüferin iki yanına 2–3 çizik at, içi eşit pişsin.",puf:["Izgarayı iyice ısıt ve yağla; balığı da ince yağla, yapışmaz.","Ateş harlı değil kor olmalı; alevde dış yanar, iç çiğ kalır.","Bir kez çevir; sık çevirmek balığı dağıtır.","Asgari 20 cm altındaki çinekobu alma ve pişirme: hem yasak hem de yazık."],yaninda:"Roka, kırmızı soğan, maydanoz, közlenmiş domates ve biber.",cesit:"Lüfer buğulama ya da kâğıtta lüfer: sebzelerle yağlı kâğıda sar, 190 °C'de 25 dk."},
+ "levrek-kagit":{hazir:"Levreği pullarından ayır, karnını temizle, istersen fileto çıkar: kafanın arkasından omurga boyunca bıçakla in.",puf:["Kâğıdı iyice kapat ki buhar içeride kalsın.","Sebzeleri ince doğra, balıkla aynı sürede pişsin.","Bir dilim tereyağı ve bir tutam taze kekik aroma verir."],yaninda:"Haşlanmış patates, yeşil salata, limon.",cesit:"Aynı yöntem çipura, sinarit ve mercan için de çok iyidir."},
+ "istavrit-tava":{hazir:"Başlarını kes, iç organlarını çıkar. Yanal çizgideki sert pulu (kalkan) çok iriyse bıçakla kesebilirsin.",puf:["Unlamadan önce tuz ve az limonla 10 dk beklet.","Küçükleri bütün, iri istavriti ikiye bölerek kızart.","Kızgın yağda bir yüzü kızarınca çevir, hemen servis et."],yaninda:"Soğan salatası, roka, mısır ekmeği.",cesit:"İstavrit buğulama veya ızgara; iri istavrit kömür ızgarada çok lezzetlidir."},
+ "kalkan-tava":{hazir:"Kalkanın derisindeki sert dikenleri (taşları) mutfak makasıyla ya da bıçakla temizle. Başı ve kenar yüzgeçleri kesip 3–4 cm dilimle.",puf:["Dilimleri sütte 20 dk bekletirsen eti daha yumuşak olur.","Kalın dilimleri kısık ateşte biraz daha uzun kızart.","Kalkanda bahar yasağı ve 45 cm boy sınırı var; yasaklı dönemde alma."],yaninda:"Roka, haşlanmış patates, limon.",cesit:"Kalkan buğulama veya fırında patatesli kalkan."},
+ "mezgit-bugulama":{hazir:"Mezgiti pullarından ayır, başını kes; fileto çıkarmak kolaydır. Eti hassastır, nazik davran.",puf:["Mezgiti fazla karıştırma, dağılır.","Suyu az koy; balık kendi suyunu salar.","Pişmeye 2 dk kala limon ve dereotu ekle."],yaninda:"Pilav, haşlanmış patates, çoban salatası.",cesit:"Mezgit tava: una bulayıp kızart; kılçığı azdır, çocuklar sever."},
+ "barbunya-tava":{hazir:"Barbunyanın pulları kolay çıkar. Küçükleri iç organları çıkarıp bütün kızart; ciğeri ayrıca lezzetlidir, isteyen bırakır.",puf:["Kızartırken yağın içine bir diş sarımsak at, kokusu geçer.","Una az tuz ve karabiber karıştır.","Barbunya hızlı pişer; iki yüzü kızarınca hemen al."],yaninda:"Roka, kırmızı soğan, limon.",cesit:"Kâğıtta barbunya: sarımsak, defne ve zeytinyağıyla fırında 15 dk."},
+ "kefal-pilaki":{hazir:"Kefalin kalın pullarını kazı, karnındaki kara zarı mutlaka temizle (çamur kokusu buradan gelir). Dilimle.",puf:["Kefali tuzlu ve limonlu suda 15 dk bekletirsen koku azalır.","Zeytinyağlı pilaki soğuk servis edilir; bir gece buzdolabında dinlenince daha lezzetli olur.","Havuç ve patatesi ince doğra, balıkla birlikte pişsin."],yaninda:"Taze ekmek, limon, maydanoz.",cesit:"Kefal ızgara: yağlı balık olduğu için ızgarada kurumaz."},
+ "balik-corbasi":{hazir:"Kaya balıkları ve iskorpiti iyice yıka. İskorpitin dikenleri batar, mutfak makasıyla kes. Çorba için balığın başı ve kılçığı da değerlidir.",puf:["Balığı suda haşla, süz; kılçıklarını ayıklayıp eti çorbaya geri kat.","Terbiyeyi (yumurta + limon + un) sıcak çorbadan bir kepçeyle ılıştırıp ekle, kesilmez.","Kaynadıktan sonra terbiyeli çorbayı fokurdatma."],yaninda:"Kızarmış ekmek, limon.",cesit:"Kırlangıç çorbası: kırlangıçla aynı şekilde yapılır, daha tatlı bir et verir."},
+ "zargana-tava":{hazir:"Zarganayı başından ve kuyruğundan kes, 6–8 cm parçalara böl. Yeşil kılçık zararsızdır, pişince renk verir.",puf:["Parçaları halka gibi kıvırıp kürdanla tutturursan şık görünür.","Kızgın yağda kısa süre kızart, et kurumasın."],yaninda:"Roka, limon, mısır ekmeği.",cesit:"Zargana buğulama."},
+ "alabalik-tereyagli":{hazir:"Alabalığın pulu yok denecek kadar azdır; karnını açıp kan çizgisini temizle. Kağıt havluyla iyice kurula.",puf:["Tereyağı yanmasın diye bir kaşık zeytinyağıyla karıştır.","Balığı tavaya derisi alta gelecek şekilde koy, derisi çıtır olsun.","Badem ya da fındık ekleyerek Karadeniz usulü yapabilirsin."],yaninda:"Haşlanmış patates, roka, limon.",cesit:"Fırında alabalık: içine dereotu ve limon dilimi koyup 200 °C'de 20 dk."},
+ "sazan-firin":{hazir:"Sazanın kalın pullarını iyice kazı, karnındaki kara zarı ve solungaçları çıkar. Sırtına 2 cm arayla derin çizikler at; ince kılçıklar pişerken yumuşar.",puf:["Çamur kokusu için balığı sirkeli ya da limonlu soğuk suda 30 dk beklet.","Çiziklerin arasına sarımsak ve domates salçası sürünce lezzet içeri işler.","İri sazanı 180 °C'de daha uzun (45–60 dk) pişir."],yaninda:"Bulgur pilavı, közlenmiş sebze, mevsim salatası.",cesit:"Sazan kebabı (Güneydoğu usulü): dilimleri pul biber ve sumakla marine edip közde pişir."}
+};
+const PISIRME={
+ "Hamsi":["Yağlı","Tava, buğulama, pilav, ızgara (şiş)","Kışın en yağlı ve lezzetli halidir. Çabuk bozulur, aldığın gün pişir."],
+ "Palamut":["Yağlı","Fırın, ızgara, buğulama, lakerda","Sonbahar göçünde en lezzetlisidir."],
+ "Lüfer / Çinekop":["Orta yağlı","Izgara, buğulama, kâğıtta","İri lüfer ızgarada, küçükleri tavada."],
+ "Levrek":["Az yağlı","Kâğıtta, fırın, buğulama, ızgara","Eti beyaz ve sıkıdır; tuza gömerek pişirmek de olur."],
+ "İstavrit":["Yağlı","Tava, ızgara, buğulama","Küçükleri bütün kızart."],
+ "Kalkan":["Az yağlı","Tava, buğulama, fırın","Dikenli derisini temizlemek gerekir."],
+ "Mezgit":["Az yağlı","Buğulama, tava, çorba","Eti yumuşak ve hafiftir."],
+ "Barbunya":["Orta yağlı","Tava, kâğıtta, ızgara","Ciğeri de yenir."],
+ "Kefal":["Yağlı","Pilaki, ızgara, fırın","Karın zarını mutlaka temizle."],
+ "Çipura":["Az yağlı","Izgara, kâğıtta, fırın, tuzda","Tuza gömerek pişirme çipuranın klasiğidir."],
+ "Sargoz / Karagöz":["Az yağlı","Izgara, fırın, buğulama","Kayalık balığı; çorbası da güzeldir."],
+ "Mercan":["Az yağlı","Izgara, buğulama, fırın","Pembe derisi pişince güzel durur."],
+ "Sinarit":["Az yağlı","Fırın, buğulama, ızgara (dilim)","İri balıktır; dilimleyip ızgara yapılır."],
+ "Akya":["Az yağlı","Izgara (dilim), fırın","İri akya steak gibi dilimlenir."],
+ "Sardalya":["Yağlı","Izgara, tava, asma yaprağında","Asma yaprağında sardalya Ege klasiğidir."],
+ "Uskumru":["Yağlı","Izgara, dolma, tuzlama","Uskumru dolması İstanbul mutfağının incisidir."],
+ "Kolyoz":["Yağlı","Izgara, tuzlama, buğulama","Uskumru tariflerinin hepsi kolyozla olur."],
+ "Kırlangıç":["Az yağlı","Çorba, buğulama","En meşhur çorba balığıdır."],
+ "Kalamar":["Az yağlı","Tava, ızgara, dolma","Ya çok kısa ya çok uzun pişir; arası lastik gibi olur."],
+ "Mürekkep balığı":["Az yağlı","Güveç, ızgara, mürekkepli pilav","Mürekkep kesesini dikkatle çıkar."],
+ "Sazan":["Orta yağlı","Fırın, kebap, pilaki","Çamur kokusunu sirkeli suyla gider."],
+ "Sudak":["Az yağlı","Tava (fileto), fırın","Kılçığı azdır, filetosu çok değerlidir."],
+ "Şabut":["Orta yağlı","Közde (kebap), fırın","Fırat havzasının en sevilen balığıdır."],
+ "Turna":["Az yağlı","Köfte, fırın","Kılçıklıdır; köftesi en pratik yoldur."],
+ "Gökkuşağı alabalığı":["Orta yağlı","Tava, fırın, buğulama","Tereyağıyla çok iyi gider."],
+ "Dere alabalığı":["Az yağlı","Tereyağında, közde","Yakala-bırak öncelikli; tutarsan sade pişir."],
+ "İnci kefali":["Orta yağlı","Tava, tuzlama, kurutma","Van'da yasak dönem dışında tava ve kurutma yapılır."],
+ "Yayın":["Yağlı","Izgara (dilim), tava","Derisini yüz, dilimle."]
+};
+TARIFLER.push(
+ {id:"cipura-tuzda",ad:"Tuzda çipura",tur:["Çipura","Levrek"],wiki:"Gilt-head_bream",sure:"45 dk",kisi:"2",zor:"Orta",
+  malz:["2 adet çipura (350–450 g)","2 kg iri kaya tuzu","3 yumurta akı","1 limon (dilim)","Birkaç dal taze kekik veya biberiye","Zeytinyağı"],
+  adim:["Çipuranın iç organlarını ve solungaçlarını çıkar; pullarını kazıma, tuz kabuğunu pullar korur.","Karnına limon dilimleri ve kekik koy.","Tuzu yumurta akı ve yarım su bardağı suyla ıslak kum kıvamına getir.","Tepsiye 1 cm tuz yay, balıkları koy, üstünü tamamen tuzla kapat ve bastır.","220 °C fırında 25–30 dk pişir. Kabuğu bıçağın tersiyle kır, derisini soy, zeytinyağı gezdirip servis et."],
+  ipucu:"Tuz kabuğu sayesinde balık kendi buharında pişer, hiç kurumaz ve fazla tuz almaz."},
+ {id:"cipura-izgara",ad:"Izgara çipura",tur:["Çipura","Sargoz / Karagöz","Mercan"],wiki:"Gilt-head_bream",sure:"30 dk",kisi:"2",zor:"Kolay",
+  malz:["2 çipura","2 yemek kaşığı zeytinyağı","1 limon","Tuz, karabiber","Kekik","Servis için roka ve kırmızı soğan"],
+  adim:["Pullarını kazı, içini temizle, iki yanına 2–3 çizik at.","Zeytinyağı, limon suyu ve kekikle 15 dk marine et.","Kor ateşte ya da döküm ızgarada her yüzünü 7–8 dk pişir, bir kez çevir.","Tuzunu pişince serp; limon ve zeytinyağıyla servis et."],
+  ipucu:"Izgara teli iyice ısınmadan balığı koyma; yoksa deri yapışır."},
+ {id:"sardalya-asma",ad:"Asma yaprağında sardalya",tur:["Sardalya"],wiki:"European_pilchard",sure:"30 dk",kisi:"3–4",zor:"Kolay",
+  malz:["1 kg sardalya","25–30 salamura asma yaprağı","Zeytinyağı","Tuz, karabiber","1 limon"],
+  adim:["Sardalyaların başını kopar, içini temizle; pullarını parmakla sıyır.","Asma yapraklarını haşlayıp tuzunu al.","Her sardalyayı tuz ve karabiberle tatlandırıp yaprağa sar, uçları açık kalabilir.","Zeytinyağıyla fırçala, ızgarada ya da 220 °C fırında 12–15 dk pişir.","Limonla servis et; yaprağı da yenir."],
+  ipucu:"Yaprak, sardalyanın yağını tutar ve ızgaraya yapışmasını engeller."},
+ {id:"uskumru-dolmasi",ad:"Uskumru dolması",tur:["Uskumru","Kolyoz"],wiki:"Atlantic_mackerel",sure:"1 sa 30 dk",kisi:"4",zor:"Zor",
+  malz:["4 uskumru (veya kolyoz)","2 kuru soğan","3 yemek kaşığı dolmalık fıstık","2 yemek kaşığı kuş üzümü","1 çay bardağı ceviz içi","1 çay kaşığı tarçın, yenibahar, karabiber","Yarım demet maydanoz ve dereotu","2 yumurta, galeta unu","Kızartmak için yağ"],
+  adim:["Uskumrunun kafasını koparmadan solungaç tarafından iç organlarını çek.","Balığı oklava ile kuyruktan başa doğru hafifçe döverek kılçığı etten ayır; kuyruktan kırıp omurgayı başın içinden çıkar. Deri torba gibi kalır.","Çıkan eti kılçıklarından ayıkla.","Soğanı kavur, fıstığı ekle, ardından balık eti, kuş üzümü, ceviz ve baharatları ekleyip 5 dk pişir; yeşillikleri kat.","Harcı derinin içine doldur, balığa eski şeklini ver.","Yumurta ve galeta ununa bulayıp kızgın yağda iki yüzünü kızart."],
+  ipucu:"Döverken deriyi yırtma; ağır ve sabırlı ilerle. Ilık ya da soğuk servis edilir."},
+ {id:"kalamar-tava",ad:"Kalamar tava",tur:["Kalamar"],wiki:"Loligo_vulgaris",sure:"40 dk",kisi:"3–4",zor:"Orta",
+  malz:["1 kg kalamar","1 su bardağı süt","1 su bardağı un","Yarım su bardağı soda veya maden suyu","Tuz","Kızartmak için yağ","Tarator için: 1 dilim bayat ekmek, 1 su bardağı ceviz, 2 diş sarımsak, zeytinyağı, limon"],
+  adim:["Kalamarın başını gövdeden çek, kalemi (şeffaf kıkırdak) ve iç organları çıkar, derisini soy.","Gövdeyi 1 cm halkalar kes; dokunaçları gözlerin üstünden ayır, ağız kısmını çıkar.","Halkaları sütte 30 dk beklet, eti yumuşar.","Un, soda ve tuzla akışkan bir hamur hazırla.","Kalamarları süzüp hamura bula, 180 °C yağda 1–2 dk kızart.","Tarator için ekmek, ceviz, sarımsağı rondoda çek; zeytinyağı ve limonla kıvam ver."],
+  ipucu:"Kalamarı ya 2 dakikadan kısa ya da 40 dakikadan uzun pişir; arası lastik gibi olur."},
+ {id:"murekkep-guvec",ad:"Mürekkep balığı güveç",tur:["Mürekkep balığı","Kalamar"],wiki:"Common_cuttlefish",sure:"1 sa 15 dk",kisi:"4",zor:"Orta",
+  malz:["1 kg mürekkep balığı","2 kuru soğan","3 diş sarımsak","2 domates (rendelenmiş)","1 yemek kaşığı domates salçası","2 sivri biber","Yarım çay bardağı zeytinyağı","Pul biber, kekik, tuz","100 g kaşar (isteğe bağlı)"],
+  adim:["Mürekkep kesesini patlatmadan çıkar, kemiğini (sepya) ve gözlerini at, derisini soy, iri doğra.","Kendi suyunu çekene kadar tencerede kavur.","Zeytinyağı, soğan ve sarımsağı ekle, soğan pembeleşince salça ve domatesi ekle.","Biberi, baharatları ve bir su bardağı sıcak su ekleyip kısık ateşte 40 dk pişir.","Güveç kaplarına bölüştür, üzerine kaşar serp, 200 °C fırında üstü kızarana kadar tut."],
+  ipucu:"Mürekkebi atma: pilavı mürekkeple pişirirsen siyah, deniz kokulu bir pilav olur."},
+ {id:"kirlangic-corbasi",ad:"Kırlangıç çorbası",tur:["Kırlangıç","İskorpit","Sargoz / Karagöz"],wiki:"Tub_gurnard",sure:"1 sa",kisi:"4–6",zor:"Orta",
+  malz:["1 kg kırlangıç","1 soğan","1 havuç","1 patates","1 kereviz sapı","Yarım su bardağı pirinç","Terbiye: 1 yumurta sarısı, 1 limon suyu, 1 yemek kaşığı un","Maydanoz, tuz, karabiber"],
+  adim:["Balığı temizle, 2 litre suda soğan, havuç ve kereviz sapıyla 25 dk haşla.","Balığı çıkar, suyunu süz; balığın etini kılçıklardan ayıkla.","Suya küp doğranmış patates ve pirinci ekleyip pirinç yumuşayana kadar pişir.","Terbiyeyi çırp, bir kepçe sıcak suyla ılıştırıp çorbaya azar azar ekle.","Balık etini geri kat, bir taşım kaynatmadan ocaktan al; maydanozla servis et."],
+  ipucu:"Kırlangıcın kafası en lezzetli kısmıdır; haşlarken kafa ve kılçıkları atmadan suya ekle."},
+ {id:"sudak-fileto",ad:"Sudak fileto tava",tur:["Sudak","Turna","Tatlısu kefali"],wiki:"Zander",sure:"35 dk",kisi:"3",zor:"Orta",
+  malz:["1 kg sudak (veya 600 g fileto)","2 yumurta","1 su bardağı un","1 su bardağı galeta unu","Tuz, karabiber","Kızartmak için yağ","Limon"],
+  adim:["Pullarını kazı, kafanın arkasından omurga boyunca bıçakla inerek iki fileto çıkar.","Derisini kuyruktan başlayarak bıçakla sıyır, kalan kılçıkları cımbızla çek.","Filetoları porsiyonlara böl, tuz ve karabiberle tatlandır.","Önce una, sonra çırpılmış yumurtaya, en son galeta ununa bula.","Orta ateşte her yüzünü 3–4 dk kızart, limonla servis et."],
+  ipucu:"Turna gibi kılçıklı balıklarda fileto yerine köfte yapmak daha pratiktir: eti kıyıp soğan, ekmek içi ve yumurtayla yoğur."},
+ {id:"sabut-kebabi",ad:"Közde şabut (Fırat usulü)",tur:["Şabut","Sazan"],wiki:"Arabibarbus_grypus",sure:"1 sa",kisi:"4–6",zor:"Orta",
+  malz:["2–3 kg şabut","2 yemek kaşığı biber salçası","1 yemek kaşığı pul biber (isot)","1 yemek kaşığı sumak","3 diş sarımsak","Yarım çay bardağı zeytinyağı","Tuz","Servis için soğan, maydanoz, nar ekşisi, lavaş"],
+  adim:["Balığı pulundan ayır, sırtından ikiye açarak kelebek şeklinde yay (karın derisi bütün kalsın).","Salça, isot, sarımsak, zeytinyağı ve tuzu karıştırıp etin iç yüzüne sür, 1 saat beklet.","Balığı geniş ızgara kafesine yerleştir.","Korun 25–30 cm üzerinde önce et tarafını, sonra deri tarafını pişir (toplam 30–40 dk).","Sumaklı soğan, maydanoz ve lavaşla servis et; üzerine nar ekşisi gezdir."],
+  ipucu:"Ateş harlı olmasın; iri balık yavaş korda pişince içi nemli kalır."}
+);
+
 let tarifFiltre="hepsi";
 function tariflerCiz(){
   const turlar=[...new Set(TARIFLER.flatMap(t=>t.tur))];
@@ -2600,8 +2688,15 @@ function tariflerCiz(){
     +'<div class="tarif-ic"><h4>'+esc(t.ad)+'</h4><div class="meta"><span class="cip">'+esc(t.sure)+'</span><span class="cip">'+esc(t.kisi)+' kişilik</span><span class="cip '+(t.zor==="Kolay"?"yesil":"sicak")+'">'+esc(t.zor)+'</span></div>'
     +'<div class="soluk kucuk">Balık: '+t.tur.map(esc).join(", ")+'</div>'
     +'<details><summary>Malzemeler</summary><ul>'+t.malz.map(m=>'<li>'+esc(m)+'</li>').join("")+'</ul></details>'
+    +(TARIF_DETAY[t.id]&&TARIF_DETAY[t.id].hazir?'<details><summary>Balığı hazırlama</summary><p class="kucuk">'+esc(TARIF_DETAY[t.id].hazir)+'</p></details>':'')
     +'<details><summary>Yapılışı</summary><ol>'+t.adim.map(m=>'<li>'+esc(m)+'</li>').join("")+'</ol></details>'
+    +(TARIF_DETAY[t.id]?'<details><summary>Püf noktaları</summary><ul>'+TARIF_DETAY[t.id].puf.map(m=>'<li>'+esc(m)+'</li>').join("")+'</ul>'
+      +(TARIF_DETAY[t.id].yaninda?'<p class="kucuk"><b>Yanında:</b> '+esc(TARIF_DETAY[t.id].yaninda)+'</p>':'')
+      +(TARIF_DETAY[t.id].cesit?'<p class="kucuk"><b>Çeşitleme:</b> '+esc(TARIF_DETAY[t.id].cesit)+'</p>':'')+'</details>':'')
     +(t.ipucu?'<p class="kucuk" style="margin:8px 0 0;color:var(--metin2)">💡 '+esc(t.ipucu)+'</p>':'')+'</div></div>').join("");
+  const pr=tarifFiltre!=="hepsi"&&PISIRME[tarifFiltre];
+  $("#tarif-rehber").innerHTML=pr?'<b>🐟 '+esc(tarifFiltre)+' nasıl pişer?</b> <span class="cip">'+esc(pr[0])+'</span><br><span class="kucuk">En iyi: '+esc(pr[1])+'. '+esc(pr[2])+'</span>':'';
+  $("#tarif-rehber").hidden=!pr;
   gorselleriDoldur($("#tarif-izgara"));
 }
 document.addEventListener("click",e=>{ const b=e.target.closest("#tarif-filtre [data-tf]"); if(b){ tarifFiltre=b.dataset.tf; tariflerCiz(); }
@@ -2757,6 +2852,6 @@ function basla(){
 }
 basla();
 </script>
-<script src="paylasim.js?v=27"></script>
+<script src="paylasim.js?v=30"></script>
 </body>
 </html>
