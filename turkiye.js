@@ -323,7 +323,7 @@ function katmanKur(){
 }
 function ilSinirCiz(){
   if(!K||!K.trIl) return; const g=K.trIl.grup; g.clearLayers();
-  secim.forEach(p=>{ const i=ILP[p]; L.polygon(i.halka,{renderer:rc(),color:"#14a39a",weight:2.2,opacity:.9,fill:false,interactive:false}).addTo(g); });
+  secim.forEach(p=>{ const i=ILP[p]; L.polygon(i.halka,{renderer:rc(),color:"#2dd4bf",weight:1.4,opacity:.75,dashArray:"6 5",fill:false,interactive:false}).addTo(g); });
 }
 // Yalnızca seçili illerin verisi görünür; seçim yoksa (Tüm Türkiye) genel görünüm
 const gorunur=p=>!secim.length||secim.includes(+p);
