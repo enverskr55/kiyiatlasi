@@ -1,5 +1,5 @@
 // Samsun Kıyı Atlası – çevrimdışı önbellek
-const SURUM = "kiyi-atlasi-v22";
+const SURUM = "kiyi-atlasi-v23";
 const KABUK = SURUM + "-kabuk", KARO = SURUM + "-karo", VERI = SURUM + "-veri";
 const CEKIRDEK = ["./", "./index.html", "./ayar.js?v=11", "./veri.js", "./paylasim.js?v=22", "./gizlilik.html", "./kosullar.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js", "https://cdn.jsdelivr.net/npm/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"];
