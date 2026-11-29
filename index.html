@@ -628,12 +628,13 @@ html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:br
 #il-panel .ilp-ayak span{font-size:12.5px;color:var(--metin2);margin-right:auto}
 #il-panel button.ilp-uygula,#il-panel .ilk-dugme button,#il-panel .ilk-durum button{border:none;background:#14a39a;color:#fff;border-radius:9px;padding:8px 14px;font-weight:600;font-size:13px;cursor:pointer}
 #il-panel button.ikincil,.bolge-not button.ikincil{background:var(--cizgi2);color:var(--metin);border:none;border-radius:9px;padding:7px 12px;font-weight:600;font-size:12.5px;cursor:pointer}
-#ilp-ara{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--cizgi);border-radius:10px;background:var(--zemin);color:var(--metin);font-size:14px}
+#ilp-ara{margin-bottom:6px;width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--cizgi);border-radius:10px;background:var(--zemin);color:var(--metin);font-size:14px}
 .ilp-hizli{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .ilp-hizli button{border:1px solid var(--cizgi);background:var(--kart);color:var(--metin);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer}
 .ilp-hizli button.secili{background:#14a39a;border-color:#14a39a;color:#fff}
 .ilp-satir{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid var(--cizgi2);cursor:pointer;font-size:14px}
 .ilp-satir input{width:17px;height:17px;accent-color:#14a39a;margin:0}
+.ilp-tekrar{margin-left:auto;border:none;background:#fee2e2;color:#b91c1c;border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer}
 .ilp-satir small{margin-left:auto;color:var(--metin3);font-size:11.5px;text-align:right}
 .plk{display:inline-block;min-width:24px;text-align:center;font:700 11px/1.6 ui-monospace,monospace;background:#1e3a8a;color:#fff;border-radius:4px;padding:0 3px}
 .ilk{border:1px solid var(--cizgi);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--kart)}
@@ -1091,7 +1092,7 @@ html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:br
 <script src="ayar.js?v=11"></script>
 <script src="veri.js"></script>
 <script src="tr-veri.js?v=27"></script>
-<script src="turkiye.js?v=31"></script>
+<script src="turkiye.js?v=32"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1740,7 +1741,8 @@ function altlikSec(ad){
 function katmanListesi(){
   const kl=$("#katman-listesi"); kl.innerHTML="";
   ["trIl","emodnet","bolge","derinSayi","konturlar","bantlar","karagolge","kiyi","habitat","tatli","trSu","bulanik","noktalar","tatliNokta","trNokta","tutus"].forEach(k=>{
-    const o=K[k]; if(!o) return; const pasif=(o.cevrimici&&cevrimdisi)||(o.cevrimdisi&&!cevrimdisi&&karoYuklendi);
+    const o=K[k]; if(!o) return; const pasif=(o.cevrimici&&cevrimdisi)||(o.cevrimdisi&&!cevrimdisi&&karoYuklendi)
+      ||(["habitat","tatli","noktalar","tatliNokta","bulanik","derinSayi","bantlar","izobat"].includes(k)&&TR.kurGizli());
     const lab=document.createElement("label"); lab.className="katman"+(pasif?" pasif":"");
     lab.innerHTML='<input type="checkbox" '+(o.acik&&!pasif?"checked":"")+'><span class="renk" style="background:'+o.renk+';'+(o.renk==="#ffffff"?"border:1px solid #9ab":"")+'"></span><span>'+o.ad+'<small>'+o.alt+'</small></span>';
     const cb=lab.querySelector("input");
@@ -1763,10 +1765,11 @@ function cevrimiciBasla(){
 
 // --- Kıyı çizgisi (gömülü OSM verisi): koyu hale + beyaz çizgi ---
 function kiyiCizgisiCiz(){
-  K.kiyi.grup.clearLayers();
+  if(!K.kiyi.kur) K.kiyi.kur=L.layerGroup().addTo(K.kiyi.grup);
+  K.kiyi.kur.clearLayers();
   [KIYI].concat(ADALAR).forEach(z=>{
-    L.polyline(z,{pane:"kiyicizgi",color:"#06202e",weight:4,opacity:.55,interactive:false}).addTo(K.kiyi.grup);
-    L.polyline(z,{pane:"kiyicizgi",color:"#ffffff",weight:1.6,opacity:.95,interactive:false}).addTo(K.kiyi.grup);
+    L.polyline(z,{pane:"kiyicizgi",color:"#06202e",weight:4,opacity:.55,interactive:false}).addTo(K.kiyi.kur);
+    L.polyline(z,{pane:"kiyicizgi",color:"#ffffff",weight:1.6,opacity:.95,interactive:false}).addTo(K.kiyi.kur);
   });
 }
 

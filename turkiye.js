@@ -200,7 +200,7 @@ function ilYukle(p,zorla){
 }
 function veriSil(p){ // yeniden yüklemede eskisini çıkar (kıyı dizini yeniden kurulur)
   for(const A of [SU,AKAR,NOKTA]) for(let i=A.length-1;i>=0;i--) if(A[i].p===p) A.splice(i,1);
-  if(K_ILK[p]){ K_ILK[p].forEach(l=>l.remove()); delete K_ILK[p]; }
+  if(K_ILK[p]){ K_ILK[p].forEach(([l,g])=>g.removeLayer(l)); delete K_ILK[p]; }
 }
 const yuklu=p=>KURATOR.includes(+p)||(YUK[p]&&YUK[p].durum==="hazir");
 const yukleniyor=p=>YUK[p]&&YUK[p].durum==="yukleniyor";
@@ -259,23 +259,30 @@ function katmanKur(){
   K.trSu.temel=L.layerGroup().addTo(K.trSu.grup);
   NE_GOL.forEach(g=>{ if(g.b[0]>40.9&&g.b[1]>34.1&&g.b[3]<38.2&&g.b[2]<42.2) return; L.polygon(g.h,{renderer:rc(),color:"#bfe3ff",weight:1,fillColor:SU_RENK[g.tip]||"#0891b2",fillOpacity:.55,interactive:false}).addTo(K.trSu.temel); });
   NE_NEHIR.forEach(n=>n.c.forEach(c=>L.polyline(c,{renderer:rc(),color:"#38bdf8",weight:2,opacity:.8,interactive:false}).addTo(K.trSu.temel)));
-  ilSinirCiz();
+  ilSinirCiz(); setTimeout(gorunurlukGuncelle,0);
 }
 function ilSinirCiz(){
-  if(!K||!K.trIl) return; const g=K.trIl.grup; g.clearLayers(); const s=new Set(secim);
-  const z=harita.getZoom(), ince=z<7;
-  IL.forEach(i=>{ const sec=s.has(i.p);
-    L.polygon(i.halka,{renderer:rc(),color:sec?"#14a39a":"#ffffff",weight:sec?2.4:(ince?.6:1),opacity:sec?.95:.45,dashArray:sec?null:"4 4",fill:sec,fillColor:"#14a39a",fillOpacity:.07,interactive:false}).addTo(g);
-    if(sec){ const b=i.b; L.marker([(b[0]+b[2])/2,(b[1]+b[3])/2],{interactive:false,icon:L.divIcon({className:"",html:'<div class="il-etiket">'+i.ad+'</div>',iconSize:[90,16],iconAnchor:[45,8]})}).addTo(g); }
-  });
+  if(!K||!K.trIl) return; const g=K.trIl.grup; g.clearLayers();
+  secim.forEach(p=>{ const i=ILP[p]; L.polygon(i.halka,{renderer:rc(),color:"#14a39a",weight:2.2,opacity:.9,fill:false,interactive:false}).addTo(g); });
+}
+// Yalnızca seçili illerin verisi görünür; seçim yoksa (Tüm Türkiye) genel görünüm
+const gorunur=p=>!secim.length||secim.includes(+p);
+const kurGizli=()=>secim.length>0&&!secim.some(p=>KURATOR.includes(p));
+function gorunurlukGuncelle(){
+  if(!K||!K.trSu) return;
+  Object.keys(K_ILK).forEach(p=>{ const v=gorunur(p); K_ILK[p].forEach(([l,g])=>{ if(v) g.addLayer(l); else g.removeLayer(l); }); });
+  if(secim.length) K.trSu.grup.removeLayer(K.trSu.temel); else K.trSu.grup.addLayer(K.trSu.temel);
+  if(K.kiyi&&K.kiyi.kur){ if(kurGizli()) K.kiyi.grup.removeLayer(K.kiyi.kur); else K.kiyi.grup.addLayer(K.kiyi.kur); }
+  if(typeof katmanListesi==="function") try{ katmanListesi(); }catch(e){}
 }
 function katmanEkle(p,v){
-  if(!K||!K.trSu) return; const l=K_ILK[p]=[];
-  v.su.forEach(s=>{ l.push(L.polygon(s.h,{renderer:rc(),color:"#bfe3ff",weight:1,opacity:.9,fillColor:SU_RENK[s.tip]||"#0891b2",fillOpacity:.55,fillRule:"evenodd",interactive:false}).addTo(K.trSu.grup)); });
-  v.ak.forEach(a=>{ const can=a.tip==="canal"; a.c.forEach(c=>{ l.push(L.polyline(c,{renderer:rc(),color:can?"#93c5fd":"#38bdf8",weight:can?1.6:2,opacity:.9,dashArray:can?"5 3":null,interactive:false}).addTo(K.trSu.grup)); }); });
-  if(v.kiyi.length&&K.kiyi) v.kiyi.forEach(c=>{ l.push(L.polyline(c,{renderer:rc(),color:"#ffffff",weight:1.4,opacity:.9,interactive:false}).addTo(K.kiyi.grup)); });
+  if(!K||!K.trSu) return; const l=K_ILK[p]=[], vis=gorunur(p);
+  const ekle=(lay,g)=>{ l.push([lay,g]); if(vis) g.addLayer(lay); };
+  v.su.forEach(s=>ekle(L.polygon(s.h,{renderer:rc(),color:"#bfe3ff",weight:1,opacity:.9,fillColor:SU_RENK[s.tip]||"#0891b2",fillOpacity:.55,fillRule:"evenodd",interactive:false}),K.trSu.grup));
+  v.ak.forEach(a=>{ const can=a.tip==="canal"; a.c.forEach(c=>ekle(L.polyline(c,{renderer:rc(),color:can?"#93c5fd":"#38bdf8",weight:can?1.6:2,opacity:.9,dashArray:can?"5 3":null,interactive:false}),K.trSu.grup)); });
+  if(v.kiyi.length&&K.kiyi) v.kiyi.forEach(c=>ekle(L.polyline(c,{renderer:rc(),color:"#ffffff",weight:1.4,opacity:.9,interactive:false}),K.kiyi.grup));
   v.nk.forEach(n=>{ const m=L.circleMarker(n.k,{renderer:rc(),radius:5,color:"#fff",weight:1.5,fillColor:n.tip==="balik"?"#16a34a":"#8b5cf6",fillOpacity:.95,bubblingMouseEvents:false});
-    m.on("click",e=>{ L.DomEvent.stop(e); if(typeof haritaTik==="function") haritaTik(L.latLng(n.k[0],n.k[1]),{nokta:n}); }); l.push(m.addTo(K.trNokta.grup)); });
+    m.on("click",e=>{ L.DomEvent.stop(e); if(typeof haritaTik==="function") haritaTik(L.latLng(n.k[0],n.k[1]),{nokta:n}); }); ekle(m,K.trNokta.grup); });
 }
 
 // --- bilgi ---
@@ -294,97 +301,30 @@ function ilOzet(p){
 
 return {IL,ILP,IL_ADA,KURATOR,DENIZ_AD,HAVZA_AD,NE_GOL,KARA,
   ilBul,ilYakin,denizBolgesi,sinifla,normal,kiyiBul,karadaNE,suBul,
-  get secim(){ return secim.slice(); }, secimAyarla(l){ secim=[...new Set(l.map(Number))].filter(p=>ILP[p]).sort((a,b)=>a-b); secimKaydet(); ilSinirCiz(); olay(); },
+  get secim(){ return secim.slice(); }, secimAyarla(l){ secim=[...new Set(l.map(Number))].filter(p=>ILP[p]).sort((a,b)=>a-b); secimKaydet(); ilSinirCiz(); gorunurlukGuncelle(); olay(); },
   secimBolge,ilBolge,turBolgede,secimEtiket,
   ilYukle,yuklu,yukleniyor,durum:p=>YUK[p]||null,ilOzet,
-  katmanKur,ilSinirCiz,SU_RENK,NK_AD,NOKTA,SU,AKAR,yakinNokta,
+  katmanKur,ilSinirCiz,gorunurlukGuncelle,kurGizli,SU_RENK,NK_AD,NOKTA,SU,AKAR,yakinNokta,
   kutu:kutuHesap,pip,km
 };
 })();
 
-/* ---------- İl seçme kutusu ve il bilgileri ---------- */
+/* ---------- İl seçme kutusu (sade: yalnızca il adları) ---------- */
 const TR_UI=(()=>{
-let gorunum="sec", taslak=null, ara="";
-const ILK_SIRA=TR.IL.slice().sort((a,b)=>a.ad.localeCompare(b.ad,"tr"));
-const denizler=il=>[...il.d].map(x=>TR.DENIZ_AD[x]);
-const ayNo=()=>{ try{ return seciliAy(); }catch(e){ return new Date().getMonth(); } };
-function turCipleri(liste,ay){ return liste.length?liste.map(t=>'<span class="cip '+(t.a[ay]===2?"sicak":"")+'">'+t.ad+'</span>').join(""):'<span class="soluk kucuk">Bu ay belirgin tür yok</span>'; }
-function bolgeTurleri(sb,ay,tatli){ return TURLER.filter(t=>!!t.tatli===tatli&&!t.zehir&&t.a[ay]>0&&TR.turBolgede(t,sb)).sort((a,b)=>b.a[ay]-a.a[ay]); }
-function uyarilar(il){
-  const n=[], d=il?il.d:"KMEA";
-  if(/[AE]/.test(d)) n.push('⚠ <b>Balon balığı</b> görülür: zehirlidir, pişirmek zehri yok etmez, asla yeme. Dişleri misinayı keser, eldivenle tut.');
-  if(/A/.test(d)) n.push('⚠ <b>Aslan balığı</b> (istilacı): dikenleri zehirli, eldivensiz tutma. Dikenleri ayıklanınca eti yenir.');
-  if(/K/.test(d)) n.push('Kalkanda bahar yasağı ve 45 cm boy sınırı var; lüferde 20 cm, palamutta 25 cm sınırına dikkat.');
-  if(!il||il.h!=="van") n.push('İç sularda genel av yasağı <b>15 Mart – 15 Haziran</b> (sazan, yayın, kızılkanat, siraz, tatlısu kefali, kadife). Doğal alabalıkta genellikle 1 Ekim – 1 Mart. İl bazında farklılık olabilir; il tarım ve orman müdürlüğüne teyit et.');
-  if(!il||il.h==="van") n.push('Van Gölü havzasında <b>inci kefali</b> için ilkbahar–yaz göç döneminde uzun av yasağı uygulanır; dere ağızlarında avlanmak yasaktır.');
-  return n;
-}
-function kutuGit(b){ if(typeof harita==="undefined"||!harita) return; harita.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:[30,30],maxZoom:14}); if(window.matchMedia("(max-width:860px)").matches) panel(false); }
-function ilKart(il){
-  const ay=ayNo(), p=il.p, sb=TR.ilBolge(il), dur=TR.durum(p), kur=TR.KURATOR.includes(p);
-  let h='<div class="ilk"><div class="ilk-bas"><span class="plk">'+String(p).padStart(2,"0")+'</span><b>'+esc(il.ad)+'</b>'
-    +denizler(il).map(x=>'<span class="cip mavi">'+x+'</span>').join("")+'<span class="cip">İç su: '+TR.HAVZA_AD[il.h]+'</span></div>';
-  if(kur){
-    const ilde=x=>TR.pip(x,il.halka[0])||il.halka.some(r=>TR.pip(x,r));
-    const su=SULAR.filter(s=>ilde(s.halkalar[0][0])).sort((a,b)=>(b.A||0)-(a.A||0)), nk=NOKTALAR.filter(n=>n.il===il.ad);
-    h+='<div class="ilk-izgara"><div><small>Ayrıntı</small><b>El verisi</b></div><div><small>Göl / baraj</small><b>'+su.length+'</b></div><div><small>Av noktası</small><b>'+nk.length+'</b></div><div><small>Taban şeridi</small><b>Var</b></div></div>';
-    if(su.length) h+='<div class="ilk-su">'+su.slice(0,8).map(s=>{ const b=TR.kutu([].concat(...s.halkalar)); return '<button data-git="'+b.join(",")+'">'+esc(s.ad||"Göl")+'</button>'; }).join("")+'</div>';
-  } else if(!dur){
-    h+='<div class="ilk-durum">Ayrıntılı göl, baraj, gölet, kanal'+(il.d?', kıyı ve mendirek':'')+' verisi henüz yüklenmedi. <button data-yukle="'+p+'">Yükle</button></div>';
-  } else if(dur.durum==="yukleniyor"){
-    h+='<div class="ilk-durum"><span class="donen"></span> OpenStreetMap verisi indiriliyor… (büyük illerde 10–60 sn)</div>';
-  } else if(dur.durum==="hata"){
-    h+='<div class="ilk-durum hata">Veri alınamadı ('+esc(dur.hata)+'). <button data-yukle="'+p+'">Tekrar dene</button></div>';
-  } else {
-    const o=TR.ilOzet(p), sayi=t=>o.su.filter(s=>s.tip===t).length;
-    h+='<div class="ilk-izgara">'+(il.d?'<div><small>Kıyı</small><b>~'+fmt(o.kiyiKm)+' km</b></div>':'')
-      +'<div><small>Göl / lagün</small><b>'+(sayi("gol")+sayi("lagun"))+'</b></div><div><small>Baraj</small><b>'+sayi("baraj")+'</b></div><div><small>Gölet</small><b>'+sayi("golet")+'</b></div>'
-      +'<div><small>Irmak / kanal</small><b>'+o.ak.length+'</b></div>'+(il.d?'<div><small>Mendirek / iskele</small><b>'+o.nk.filter(n=>n.tip!=="balik").length+'</b></div>':'')+'</div>';
-    const adli=o.su.filter(s=>s.ad).slice(0,10);
-    if(adli.length) h+='<div class="bas">Büyük su alanları</div><div class="ilk-su">'+adli.map(s=>'<button data-git="'+TR.kutu([].concat(...s.h)).join(",")+'">'+esc(s.ad)+' <small>'+(s.A>=1?fmt(s.A,1)+' km²':fmt(s.A*100)+' ha')+'</small></button>').join("")+'</div>';
-    const ak=o.ak.filter(a=>a.ad); const akAd=[...new Set(ak.map(a=>a.ad))].slice(0,10);
-    if(akAd.length) h+='<div class="alt" style="margin-top:6px"><b>Irmak ve kanallar:</b> '+akAd.map(esc).join(", ")+'</div>';
-  }
-  if(il.d) h+='<div class="bas">'+AYLAR[ay]+' · denizde</div><div>'+turCipleri(bolgeTurleri({deniz:new Set([...il.d]),havza:new Set()},ay,false).slice(0,10),ay)+'</div>';
-  h+='<div class="bas">'+AYLAR[ay]+' · tatlı suda</div><div>'+turCipleri(bolgeTurleri({deniz:new Set(),havza:new Set([il.h])},ay,true).slice(0,8),ay)+'</div>';
-  h+='<ul class="ilk-not">'+uyarilar(il).map(x=>'<li>'+x+'</li>').join("")+'</ul>';
-  h+='<div class="ilk-dugme"><button data-git="'+il.b.join(",")+'">Haritada göster</button>'+(!kur&&dur&&dur.durum==="hazir"?'<button data-yenile="'+p+'" class="ikincil">Veriyi yenile</button>':'')+'</div></div>';
-  return h;
-}
-function turkiyeOzet(){
-  const ay=ayNo(); let h='<p class="kucuk soluk" style="margin:0 0 10px">Tüm Türkiye gösteriliyor. Bir veya birkaç il seçersen o illerin göl, baraj, gölet, kanal, ırmak, kıyı ve mendirek verisi yüklenir; haritada bir yere dokunduğunda o ilin verisi de kendiliğinden gelir.</p>';
-  [["K","Karadeniz"],["M","Marmara"],["E","Ege"],["A","Akdeniz"]].forEach(([k,ad])=>{
-    const iller=TR.IL.filter(i=>i.d.includes(k)).map(i=>i.ad).sort((a,b)=>a.localeCompare(b,"tr"));
-    h+='<div class="ilk"><div class="ilk-bas"><b>'+ad+'</b><span class="cip">'+iller.length+' il</span></div><div class="alt">'+iller.join(", ")+'</div>'
-      +'<div class="bas">'+AYLAR[ay]+' ayında</div><div>'+turCipleri(bolgeTurleri({deniz:new Set([k]),havza:new Set()},ay,false).slice(0,10),ay)+'</div>'
-      +(k==="A"||k==="E"?'<ul class="ilk-not"><li>'+uyarilar({d:k,h:"x"})[0]+'</li></ul>':'')
-      +'<div class="ilk-dugme"><button data-bolge="'+k+'">Bu kıyının illerini seç</button></div></div>';
-  });
-  h+='<div class="ilk"><div class="ilk-bas"><b>İç sular</b></div><div class="ilk-su">'
-    +TR.NE_GOL.filter(g=>g.ad).sort((a,b)=>b.A-a.A).slice(0,24).map(g=>'<button data-git="'+g.b.join(",")+'">'+esc(g.ad)+'</button>').join("")+'</div>'
-    +'<div class="bas">'+AYLAR[ay]+' ayında</div><div>'+turCipleri(bolgeTurleri(TR.secimBolge(),ay,true).slice(0,10),ay)+'</div>'
-    +'<ul class="ilk-not"><li>'+uyarilar({d:"",h:"x"}).slice(-1)[0]+'</li></ul></div>';
-  return h;
-}
-function secHtml(){
+let taslak=new Set(), ara="";
+const SIRA=TR.IL.slice().sort((a,b)=>a.ad.localeCompare(b.ad,"tr"));
+function liste(){
   const q=ara.trim().toLocaleLowerCase("tr");
-  const l=ILK_SIRA.filter(i=>!q||i.ad.toLocaleLowerCase("tr").includes(q)||String(i.p).padStart(2,"0")===q.padStart(2,"0"));
-  return '<input id="ilp-ara" type="search" placeholder="İl ara (ad veya plaka)" value="'+esc(ara)+'" autocomplete="off">'
-   +'<div class="ilp-hizli"><button data-hizli="tum" class="'+(!taslak.size?"secili":"")+'">Tüm Türkiye</button><button data-hizli="K">Karadeniz</button><button data-hizli="M">Marmara</button><button data-hizli="E">Ege</button><button data-hizli="A">Akdeniz</button></div>'
-   +'<div class="ilp-liste">'+l.map(i=>'<label class="ilp-satir"><input type="checkbox" value="'+i.p+'"'+(taslak.has(i.p)?" checked":"")+'><span class="plk">'+String(i.p).padStart(2,"0")+'</span><span class="ilp-ad">'+esc(i.ad)+'</span><small>'+(i.d?denizler(i).join(" · "):"iç su")+'</small></label>').join("")+(l.length?"":'<div class="soluk kucuk" style="padding:10px">Eşleşen il yok</div>')+'</div>';
+  const l=SIRA.filter(i=>!q||i.ad.toLocaleLowerCase("tr").includes(q));
+  return (q?'':'<label class="ilp-satir"><input type="checkbox" data-tum'+(taslak.size?"":" checked")+'><span class="ilp-ad"><b>Tüm Türkiye</b></span></label>')
+    +l.map(i=>{ const d=TR.durum(i.p), hata=taslak.has(i.p)&&d&&d.durum==="hata";
+      return '<label class="ilp-satir"><input type="checkbox" value="'+i.p+'"'+(taslak.has(i.p)?" checked":"")+'><span class="ilp-ad">'+esc(i.ad)+'</span>'
+        +(hata?'<button class="ilp-tekrar" data-yukle="'+i.p+'">⚠ Tekrar dene</button>':'')+'</label>'; }).join("")
+    +(l.length?"":'<div class="soluk kucuk" style="padding:10px">Eşleşen il yok</div>');
 }
-function ciz(){
-  const p=document.getElementById("il-panel"); if(!p) return;
-  p.querySelectorAll(".ilp-sekme button").forEach(b=>b.classList.toggle("secili",b.dataset.s===gorunum));
-  const g=p.querySelector(".ilp-govde"), ayak=p.querySelector(".ilp-ayak");
-  if(gorunum==="sec"){ g.innerHTML=secHtml(); ayak.hidden=false; ayak.querySelector("span").textContent=taslak.size?taslak.size+" il seçili":"Tüm Türkiye";
-    const a=g.querySelector("#ilp-ara"); a.oninput=()=>{ ara=a.value; const s=a.selectionStart; ciz(); const b=document.getElementById("ilp-ara"); b.focus(); try{ b.setSelectionRange(s,s); }catch(e){} }; }
-  else { const sc=TR.secim; g.innerHTML=sc.length?sc.map(x=>ilKart(TR.ILP[x])).join(""):turkiyeOzet(); ayak.hidden=true; }
-}
-function uygula(){
-  TR.secimAyarla([...taslak]); etiket(); gorunum="bilgi"; ciz(); git(); yukleSirayla(TR.secim);
-  try{ aktifTurlerCiz(); }catch(e){} try{ turlerCiz(); }catch(e){} try{ ntIlDoldur(); neTutulur(); }catch(e){}
-}
+function ciz(){ const p=document.getElementById("il-panel"); if(!p) return; p.querySelector(".ilp-liste").innerHTML=liste(); }
+function uygula(){ TR.secimAyarla([...taslak]); etiket(); panel(false); git(); yukleSirayla(TR.secim);
+  try{ aktifTurlerCiz(); }catch(e){} try{ turlerCiz(); }catch(e){} try{ ntIlDoldur(); neTutulur(); }catch(e){} }
 function git(){
   if(typeof harita==="undefined"||!harita) return; const s=TR.secim;
   if(!s.length){ harita.fitBounds([[35.85,25.9],[42.1,44.8]]); return; }
@@ -392,31 +332,31 @@ function git(){
   harita.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:[20,20]});
 }
 async function yukleSirayla(l){ for(const p of l){ if(!TR.yuklu(p)) await TR.ilYukle(p); } }
-function etiket(){ const e=document.getElementById("il-etiket"); if(e) e.textContent=TR.secimEtiket(); const b=document.querySelector("#bolge-sec [data-il]"); if(b) b.classList.toggle("secili",!!TR.secim.length); }
+function etiket(){
+  const e=document.getElementById("il-etiket"); const sc=TR.secim;
+  const yuk=sc.some(p=>TR.yukleniyor(p)), hata=sc.some(p=>{ const d=TR.durum(p); return d&&d.durum==="hata"; });
+  if(e) e.innerHTML=(yuk?'<span class="donen"></span> ':hata?'⚠ ':'')+esc(TR.secimEtiket());
+  const b=document.querySelector("#bolge-sec [data-il]"); if(b){ b.classList.toggle("secili",!!sc.length); b.title=hata?"Bir ilin verisi alınamadı; tekrar denemek için aç":"İl seç"; }
+}
 function panel(ac){
   let p=document.getElementById("il-panel");
   if(ac===false||(ac==null&&p&&!p.hidden)){ if(p) p.hidden=true; return; }
   if(!p){
-    p=document.createElement("div"); p.id="il-panel"; p.setAttribute("role","dialog"); p.setAttribute("aria-label","İl seçimi");
-    p.innerHTML='<div class="ilp-bas"><b>Bölge</b><div class="seg ilp-sekme"><button data-s="sec">İl seç</button><button data-s="bilgi">Bilgi</button></div><button class="ilp-kapat" aria-label="Kapat">✕</button></div><div class="ilp-govde"></div><div class="ilp-ayak"><span></span><button class="ilp-temizle ikincil">Temizle</button><button class="ilp-uygula">Göster</button></div>';
-    document.getElementById("harita").parentNode.appendChild(p); if(window.L) L.DomEvent.disableClickPropagation(p), L.DomEvent.disableScrollPropagation(p);
-    p.addEventListener("click",e=>{
-      const b=e.target.closest("button"); if(!b) return;
+    p=document.createElement("div"); p.id="il-panel"; p.setAttribute("role","dialog"); p.setAttribute("aria-label","İl seç");
+    p.innerHTML='<div class="ilp-bas"><b>İl seç</b><button class="ilp-kapat" aria-label="Kapat">✕</button></div><div class="ilp-govde"><input id="ilp-ara" type="search" placeholder="İl ara" autocomplete="off"><div class="ilp-liste"></div></div><div class="ilp-ayak"><button class="ilp-temizle ikincil">Temizle</button><button class="ilp-uygula">Göster</button></div>';
+    document.getElementById("harita").parentNode.appendChild(p); if(window.L){ L.DomEvent.disableClickPropagation(p); L.DomEvent.disableScrollPropagation(p); }
+    p.querySelector("#ilp-ara").addEventListener("input",e=>{ ara=e.target.value; ciz(); });
+    p.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return;
       if(b.classList.contains("ilp-kapat")) return panel(false);
-      if(b.dataset.s){ gorunum=b.dataset.s; if(gorunum==="sec") taslak=new Set(TR.secim); return ciz(); }
       if(b.classList.contains("ilp-uygula")) return uygula();
       if(b.classList.contains("ilp-temizle")){ taslak.clear(); return ciz(); }
-      if(b.dataset.hizli){ const k=b.dataset.hizli; if(k==="tum") taslak.clear(); else { const l=TR.IL.filter(i=>i.d.includes(k)).map(i=>i.p); const hepsi=l.every(x=>taslak.has(x)); l.forEach(x=>hepsi?taslak.delete(x):taslak.add(x)); } return ciz(); }
-      if(b.dataset.bolge){ taslak=new Set(TR.IL.filter(i=>i.d.includes(b.dataset.bolge)).map(i=>i.p)); return uygula(); }
-      if(b.dataset.git) return kutuGit(b.dataset.git.split(",").map(Number));
-      if(b.dataset.yukle){ TR.ilYukle(+b.dataset.yukle); return; }
-      if(b.dataset.yenile){ TR.ilYukle(+b.dataset.yenile,true); return; }
-    });
-    p.addEventListener("change",e=>{ const c=e.target; if(c.type!=="checkbox") return; const v=+c.value; c.checked?taslak.add(v):taslak.delete(v); const s=p.querySelector(".ilp-ayak span"); if(s) s.textContent=taslak.size?taslak.size+" il seçili":"Tüm Türkiye"; p.querySelectorAll("[data-hizli=tum]").forEach(x=>x.classList.toggle("secili",!taslak.size)); });
+      if(b.dataset.yukle){ e.preventDefault(); TR.ilYukle(+b.dataset.yukle,true); } });
+    p.addEventListener("change",e=>{ const c=e.target; if(c.type!=="checkbox") return;
+      if(c.dataset.tum!=null){ taslak.clear(); return ciz(); }
+      const v=+c.value; c.checked?taslak.add(v):taslak.delete(v); const t=p.querySelector("[data-tum]"); if(t) t.checked=!taslak.size; });
   }
-  taslak=new Set(TR.secim); gorunum=ac==="bilgi"?"bilgi":(TR.secim.length?"bilgi":"sec");
-  p.hidden=false; ciz();
+  taslak=new Set(TR.secim); ara=""; p.querySelector("#ilp-ara").value=""; p.hidden=false; ciz();
 }
-window.addEventListener("tr-veri",()=>{ const p=document.getElementById("il-panel"); if(p&&!p.hidden&&gorunum==="bilgi") ciz(); });
-return {panel,etiket,git,yukleSirayla,ciz};
+window.addEventListener("tr-veri",()=>{ etiket(); const p=document.getElementById("il-panel"); if(p&&!p.hidden) ciz(); });
+return {panel,etiket,git,yukleSirayla};
 })();
