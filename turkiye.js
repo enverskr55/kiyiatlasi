@@ -4,7 +4,7 @@
 const TR=(()=>{
 "use strict";
 const V=window.TR_VERI||{iller:[],kara:[],goller:[],nehir:[]};
-const SURUM=2;
+const SURUM=3;
 function coz(s){ const o=[]; let i=0,la=0,lo=0; while(i<s.length){ for(let k=0;k<2;k++){ let sh=0,r=0,b; do{ b=s.charCodeAt(i++)-63; r|=(b&31)<<sh; sh+=5; }while(b>=32); const d=(r&1)?~(r>>1):(r>>1); if(k===0) la+=d; else lo+=d; } o.push([la/1e5,lo/1e5]); } return o; }
 
 const DENIZ_AD={K:"Karadeniz",M:"Marmara",E:"Ege",A:"Akdeniz"};
@@ -111,19 +111,20 @@ function db(){ return dbSoz||(dbSoz=new Promise((ok,no)=>{ try{ const r=indexedD
 async function dbOku(k){ try{ const d=await db(); return await new Promise(ok=>{ const q=d.transaction("il").objectStore("il").get(k); q.onsuccess=()=>ok(q.result||null); q.onerror=()=>ok(null); }); }catch(e){ return null; } }
 async function dbYaz(k,v){ try{ const d=await db(); await new Promise(ok=>{ const t=d.transaction("il","readwrite"); t.objectStore("il").put(v,k); t.oncomplete=ok; t.onerror=ok; }); }catch(e){} }
 function sorgu(il){
+  // Alan (area) sorgusu bazı yansı sunucularda boş dönüyor; bu yüzden kutu ile alıp il sınırına göre istemcide süzüyoruz
   const b=il.b, bb=[b[0]-.03,b[1]-.03,b[2]+.03,b[3]+.03].map(v=>v.toFixed(3)).join(","), kiyi=!!il.d;
-  return '[out:json][timeout:150];area["ISO3166-2"="TR-'+String(il.p).padStart(2,"0")+'"]->.a;('
-    +(kiyi?'way["natural"="coastline"]('+bb+');nwr["man_made"~"^(breakwater|pier|groyne)$"]('+bb+');':'')
-    +'nwr["natural"="water"](area.a);nwr["landuse"="reservoir"](area.a);way["waterway"~"^(river|canal)$"](area.a);nwr["leisure"="fishing"](area.a););out geom qt;';
+  return '[out:json][timeout:170][bbox:'+bb+'];('
+    +(kiyi?'way["natural"="coastline"];nwr["man_made"~"^(breakwater|pier|groyne)$"];':'')
+    +'nwr["natural"="water"];nwr["landuse"="reservoir"];way["waterway"~"^(river|canal)$"];nwr["leisure"="fishing"];);out geom qt;';
 }
 async function getir(q){
   let son=null;
-  for(const u of SUNUCU){
-    const ac=new AbortController(), zm=setTimeout(()=>ac.abort(),170000);
+  for(const u of SUNUCU) for(let deneme=0;deneme<2;deneme++){
+    const ac=new AbortController(), zm=setTimeout(()=>ac.abort(),180000);
     try{ const r=await fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ac.signal});
-      clearTimeout(zm); if(!r.ok){ son=new Error("Sunucu "+r.status); continue; }
-      const j=await r.json(); if(j.remark&&/runtime error|timed out/i.test(j.remark)&&!(j.elements||[]).length){ son=new Error("Sorgu zaman aşımı"); continue; } return j;
-    }catch(e){ clearTimeout(zm); son=e; }
+      clearTimeout(zm); if(!r.ok){ son=new Error("Sunucu "+r.status); if([429,502,503,504].includes(r.status)&&!deneme){ await new Promise(k=>setTimeout(k,4000)); continue; } break; }
+      const j=await r.json(); if(j.remark&&/runtime error|timed out|out of memory/i.test(j.remark)){ son=new Error("Sorgu zaman aşımı"); break; } return j;
+    }catch(e){ clearTimeout(zm); son=e; break; }
   }
   throw son||new Error("Veri alınamadı");
 }
@@ -143,20 +144,22 @@ const geo=e=>(e.geometry||[]).filter(Boolean).map(g=>[g.lat,g.lon]);
 const ISTENMEYEN=/^(river|stream|canal|ditch|drain|wastewater|fishpond|basin|lock|moat|reflecting_pool|swimming_pool|stream_pool|tidal|salt_pool|evaporator)$/;
 function isle(j,il){
   const v={s:SURUM,t:Date.now(),p:il.p,kiyi:[],su:[],ak:[],nk:[]}, akar=new Map();
+  const ilde=pt=>il.halka.some(r=>pip(pt,r));
+  const ildeMi=g=>{ if(!g.length) return false; const adim=Math.max(1,Math.floor(g.length/12)); for(let i=0;i<g.length;i+=adim) if(ilde(g[i])) return true; return ilde(g[g.length-1]); };
   (j.elements||[]).forEach(e=>{
     const t=e.tags||{}, ad=t["name:tr"]||t.name||"";
     if(t.natural==="coastline"&&e.type==="way"){ const c=dp(geo(e),0.00006); if(c.length>1) v.kiyi.push(c); return; }
-    if(t.waterway==="river"||t.waterway==="canal"){ if(e.type!=="way") return; const c=dp(geo(e),0.00015); if(c.length<2) return;
+    if(t.waterway==="river"||t.waterway==="canal"){ if(e.type!=="way") return; const g=geo(e); if(!ildeMi(g)) return; const c=dp(g,0.00015); if(c.length<2) return;
       const k=t.waterway+"|"+(ad||"#"+e.id); let o=akar.get(k); if(!o){ o={ad,tip:t.waterway,c:[]}; akar.set(k,o); } o.c.push(c); return; }
     if(t.man_made||t.leisure==="fishing"){
       let k=null; if(e.type==="node") k=[e.lat,e.lon]; else { const g=geo(e); if(g.length){ const b=kutuHesap(g); k=[(b[0]+b[2])/2,(b[1]+b[3])/2]; } else if(e.bounds) k=[(e.bounds.minlat+e.bounds.maxlat)/2,(e.bounds.minlon+e.bounds.maxlon)/2]; }
-      if(!k) return; const tip=t.leisure==="fishing"?"balik":t.man_made; v.nk.push({ad,tip,k:[+k[0].toFixed(5),+k[1].toFixed(5)]}); return; }
+      if(!k) return; if(!ilde(k)&&(t.leisure==="fishing"||ilYakin(k,8)!==il)) return; const tip=t.leisure==="fishing"?"balik":t.man_made; v.nk.push({ad,tip,k:[+k[0].toFixed(5),+k[1].toFixed(5)]}); return; }
     if(t.natural==="water"||t.landuse==="reservoir"){
       if(t.water&&ISTENMEYEN.test(t.water)) return; if(e.type==="node") return;
       let h=[];
       if(e.type==="way"){ const g=geo(e); if(g.length>=4&&esitN(g[0],g[g.length-1])) h=[g]; }
       else if(e.type==="relation"){ const dis=[],ic=[]; (e.members||[]).forEach(m=>{ if(m.type!=="way"||!m.geometry) return; (m.role==="inner"?ic:dis).push(geo(m)); }); h=halkala(dis).concat(halkala(ic)); }
-      if(!h.length) return;
+      if(!h.length||!ildeMi(h[0])) return;
       const A=h.reduce((s,r)=>s+alanKm2(r),0)-0; const adli=!!ad;
       if(A<0.004&&!adli) return; // 0,4 hektardan küçük isimsiz su birikintileri
       let tip="gol"; const w=t.water||"";
