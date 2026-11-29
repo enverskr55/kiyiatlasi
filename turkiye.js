@@ -225,7 +225,7 @@ function ilYukle(p,zorla){
 }
 function veriSil(p){ // yeniden yüklemede eskisini çıkar (kıyı dizini yeniden kurulur)
   for(const A of [SU,AKAR,NOKTA]) for(let i=A.length-1;i>=0;i--) if(A[i].p===p) A.splice(i,1);
-  if(K_ILK[p]){ K_ILK[p].forEach(([l,g])=>g.removeLayer(l)); delete K_ILK[p]; }
+  if(K_ILK[p]){ K_ILK[p].forEach(([l,g])=>{ g.removeLayer(l); const i=KIYI_L.indexOf(l); if(i>=0) KIYI_L.splice(i,1); }); delete K_ILK[p]; }
   for(let i=NK_M.length-1;i>=0;i--) if(NK_M[i].p===p){ if(K.trNokta) K.trNokta.grup.removeLayer(NK_M[i].m); NK_M.splice(i,1); }
 }
 // Seçimden çıkan illerin verisi bellekten atılır (cihazdaki kayıt kalır, tekrar seçilince hemen gelir)
@@ -289,6 +289,28 @@ const NK_TATLI=new Set(["gol_kiyi","baraj_kiyi","golet_kiyi","lagun_kiyi","irmak
 const nkRenk=t=>t==="balik"?"#16a34a":t==="agiz"?"#b7791f":NK_TATLI.has(t)?"#2563eb":"#14a39a";
 const NK_ONCELIK={balik:0,agiz:1,baraj_kiyi:2,gol_kiyi:2,burun:3,breakwater:3,marina:4,liman:4,pier:4,irmak:5,lagun_kiyi:5,golet_kiyi:6,kanal:6,groyne:7};
 function rc(){ return rCanvas||(rCanvas=L.canvas({pane:"tatli",padding:.3})); }
+// --- Kıyı çizgisi: deniz tarafında yumuşak parıltı + koyu hale + ince açık çizgi; kalınlık yakınlığa göre ---
+let rKiyi=null; const KIYI_L=[];
+function rk(){ return rKiyi||(rKiyi=L.canvas({pane:"kiyicizgi",padding:.4,tolerance:0})); }
+function kiyiAgirlik(z){ return z<=7?[0,1.6,.7]:z<=9?[3,2.4,1]:z<=11?[6,3,1.25]:z<=13?[9,3.6,1.5]:[13,4.4,1.9]; }
+function kiyiKatman(c){
+  const [g,h,l]=kiyiAgirlik(typeof harita!=="undefined"&&harita?harita.getZoom():9), o={renderer:rk(),interactive:false,lineCap:"round",lineJoin:"round",smoothFactor:.6};
+  const a=[L.polyline(c,Object.assign({color:"#7dd3fc",weight:g,opacity:g?.16:0},o)),
+           L.polyline(c,Object.assign({color:"#04121c",weight:h,opacity:.6},o)),
+           L.polyline(c,Object.assign({color:"#f1f9fc",weight:l,opacity:.97},o))];
+  a.forEach((x,i)=>{ x._kk=i; KIYI_L.push(x); }); return a;
+}
+function kiyiStil(){ if(typeof harita==="undefined"||!harita) return; const w=kiyiAgirlik(harita.getZoom());
+  for(const x of KIYI_L) if(x._map) x.setStyle({weight:w[x._kk],opacity:x._kk===0?(w[0]?.16:0):x._kk===1?.6:.97}); }
+// OSM kıyı yolları uç uca bağlı küçük parçalar: tek çizgide birleştir (eklem yerlerinde kesik ve düğüm görünmesin)
+function kiyiBirlestir(cz){
+  const ak=x=>x[0].toFixed(6)+","+x[1].toFixed(6), bas=new Map(), kul=new Set(), out=[];
+  cz.forEach((c,i)=>{ if(c.length>1) bas.set(ak(c[0]),i); });
+  cz.forEach((c,i)=>{ if(kul.has(i)||c.length<2) return; kul.add(i); let h=c.slice(), j;
+    while((j=bas.get(ak(h[h.length-1])))!=null&&!kul.has(j)){ kul.add(j); h=h.concat(cz[j].slice(1)); }
+    out.push(h); });
+  return out;
+}
 function katmanKur(){
   if(typeof harita==="undefined"||!harita) return;
   K.trIl={ad:"İl sınırları",alt:"Seçili iller vurgulanır",renk:"#f8fafc",acik:true,grup:L.layerGroup()};
@@ -339,7 +361,7 @@ function katmanEkle(p,v){
   const ekle=(lay,g)=>{ l.push([lay,g]); if(vis) g.addLayer(lay); };
   v.su.forEach(s=>ekle(L.polygon(s.h,{renderer:rc(),color:"#bfe3ff",weight:1,opacity:.9,fillColor:SU_RENK[s.tip]||"#0891b2",fillOpacity:.55,fillRule:"evenodd",interactive:false}),K.trSu.grup));
   v.ak.forEach(a=>{ const can=a.tip==="canal"; a.c.forEach(c=>ekle(L.polyline(c,{renderer:rc(),color:can?"#93c5fd":"#38bdf8",weight:can?1.6:2,opacity:.9,dashArray:can?"5 3":null,interactive:false}),K.trSu.grup)); });
-  if(v.kiyi.length&&K.kiyi) ilKiyisi(ILP[p],v.kiyi).forEach(c=>ekle(L.polyline(c,{renderer:rc(),color:"#ffffff",weight:1.4,opacity:.9,interactive:false}),K.kiyi.grup));
+  if(v.kiyi.length&&K.kiyi) ilKiyisi(ILP[p],kiyiBirlestir(v.kiyi)).forEach(c=>kiyiKatman(c).forEach(x=>ekle(x,K.kiyi.grup)));
   v.nk.forEach(n=>{ const m=L.marker(n.k,{icon:noktaIkon(n.tip),bubblingMouseEvents:false,title:(n.ad||NK_AD[n.tip]||"")});
     m.on("click",e=>{ L.DomEvent.stop(e); if(typeof haritaTik==="function") haritaTik(L.latLng(n.k[0],n.k[1]),{nokta:n}); }); NK_M.push({m,p,n,pr:(NK_ONCELIK[n.tip]??8)-(n.ad?.5:0)}); });
   NK_M.sort((a,b)=>a.pr-b.pr); zoomUygula();
@@ -369,7 +391,7 @@ function kurParcala(c,maxKm){ const o={}; let cur=[],cp;
   c.forEach(q=>{ const p=kurIl(q,maxKm); if(p!==cp){ if(cur.length>1&&cp!=null) (o[cp]=o[cp]||[]).push(cur); cur=cur.length&&p!=null&&cp!=null?[cur[cur.length-1]]:[]; cp=p; } cur.push(q); });
   if(cur&&cur.length>1&&cp!=null) (o[cp]=o[cp]||[]).push(cur); return o; }
 
-return {IL,ILP,kurIl,kurParcala,gorunur,NK_TATLI,IL_ADA,KURATOR,DENIZ_AD,HAVZA_AD,NE_GOL,KARA,
+return {IL,ILP,kurIl,kurParcala,gorunur,NK_TATLI,kiyiKatman,kiyiStil,kiyiBirlestir,IL_ADA,KURATOR,DENIZ_AD,HAVZA_AD,NE_GOL,KARA,
   ilBul,ilYakin,denizBolgesi,sinifla,normal,kiyiBul,karadaNE,suBul,
   get secim(){ return secim.slice(); }, secimAyarla(l){ secim=[...new Set(l.map(Number))].filter(p=>ILP[p]).sort((a,b)=>a-b); secimKaydet(); bosalt(); ilSinirCiz(); gorunurlukGuncelle(); olay(); },
   secimBolge,ilBolge,turBolgede,secimEtiket,

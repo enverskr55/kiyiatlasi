@@ -920,3 +920,72 @@ window.paylasimHaritaVeri=async()=>{ await baslat(); const l=CANLI?(sb?await can
   return l.map(g=>Object.assign(g,{zaman:once(g.olusturma)})); };
 window.paylasimProfilAc=uid=>{ location.hash="#paylasim"; setTimeout(()=>{ baslat().then(()=>profilAc(uid)); },150); };
 })();
+
+/* =================== BALIK NOKTASI PUAN VE YORUMLARI =================== */
+// Haritadaki nokta penceresinde <div class="ny" data-ny="anahtar" data-ad data-il data-k="enlem,boylam"> yer tutucusu kendiliğinden doldurulur
+const NY_ON=new Map();
+const yildiz=(n,b)=>'<span class="ny-y'+(b?" b":"")+'" aria-label="'+n+' / 5">'+[1,2,3,4,5].map(i=>i<=Math.round(n)?"★":"☆").join("")+'</span>';
+const mesafeKm=(a,b)=>{ const r=Math.PI/180, d1=(b[0]-a[0])*r, d2=(b[1]-a[1])*r, x=Math.sin(d1/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(d2/2)**2; return 12742*Math.asin(Math.sqrt(x)); };
+async function nyGetir(k,zorla){
+  const o=NY_ON.get(k); if(!zorla&&o&&Date.now()-o.t<60000) return o.v;
+  const {data,error}=await sb.from("nokta_yorumlar").select("id,kullanici_id,puan,metin,yerinde,guncelleme").eq("nokta",k).order("guncelleme",{ascending:false}).limit(60);
+  if(error) throw error;
+  const ids=[...new Set(data.map(x=>x.kullanici_id))];
+  const pr=ids.length?Object.fromEntries(((await sb.from("profiller").select("id,kullanici_adi,avatar_yol").in("id",ids)).data||[]).map(x=>[x.id,x])):{};
+  const liste=data.filter(x=>pr[x.kullanici_id]).map(x=>Object.assign(x,{ad:pr[x.kullanici_id].kullanici_adi,avatar:pr[x.kullanici_id].avatar_yol}));
+  const v={liste,n:liste.length,ort:liste.length?liste.reduce((s,x)=>s+x.puan,0)/liste.length:0}; NY_ON.set(k,{t:Date.now(),v}); return v;
+}
+async function noktaYorumYukle(el,zorla){
+  el.dataset.yuklendi="1"; const k=el.dataset.ny; if(!k) return;
+  await baslat(); if(!CANLI||!sb){ el.innerHTML=""; return; }
+  if(!el.innerHTML) el.innerHTML='<div class="soluk kucuk">Yorumlar yükleniyor…</div>';
+  let v; try{ v=await nyGetir(k,zorla); }catch(e){ el.innerHTML='<div class="soluk kucuk">Yorumlar yüklenemedi.</div>'; return; }
+  const benim=ben&&v.liste.find(x=>x.kullanici_id===ben.id), tum=el.dataset.tum==="1", goster=tum?v.liste:v.liste.slice(0,3);
+  el.innerHTML='<div class="ny-ozet">'+(v.n?'<b>'+v.ort.toFixed(1).replace(".",",")+'</b>'+yildiz(v.ort,1)+'<span class="soluk kucuk">'+v.n+' değerlendirme</span>':'<span class="soluk kucuk">Henüz değerlendirme yok. İlk yorumu sen yaz.</span>')+'</div>'
+    +goster.map(x=>'<div class="ny-oge"><div class="ny-bas">'+avatarHtml(x.ad,x.avatar,"kucuk")+'<button class="pay-kisi ny-ad" data-kisi="'+esc(x.kullanici_id)+'">@'+esc(x.ad)+'</button>'+yildiz(x.puan)
+        +(x.yerinde?'<span class="ny-yer" title="Puanı verirken bu noktanın yakınındaydı">📍 yerinde</span>':'')+'<span class="soluk kucuk ny-z">'+once(x.guncelleme)+'</span></div>'
+        +(x.metin?'<p>'+esc(x.metin)+'</p>':'')
+        +(ben&&x.kullanici_id===ben.id?'<div class="ny-eylem"><button data-ny-yaz>Düzenle</button><button data-ny-sil="'+x.id+'">Sil</button></div>':ben?'<div class="ny-eylem"><button data-ny-sikayet="'+x.id+'">Şikâyet et</button></div>':'')+'</div>').join("")
+    +(v.n>3&&!tum?'<button class="ny-tumu" data-ny-tumu>Tüm yorumlar ('+v.n+')</button>':'')
+    +'<button class="ana ny-yaz" data-ny-yaz>'+(benim?"Değerlendirmeni güncelle":"★ Puan ver, yorum yaz")+'</button>';
+}
+window.noktaYorumYukle=noktaYorumYukle;
+new MutationObserver(()=>{ document.querySelectorAll(".ny[data-ny]:not([data-yuklendi])").forEach(el=>noktaYorumYukle(el)); }).observe(document.body,{childList:true,subtree:true});
+function nyYenile(k){ NY_ON.delete(k); document.querySelectorAll('.ny[data-ny="'+CSS.escape(k)+'"]').forEach(el=>noktaYorumYukle(el,true)); }
+function nyModal(el){
+  if(!ben) return girisIste();
+  const k=el.dataset.ny, ad=el.dataset.ad||"Balık noktası", v=(NY_ON.get(k)||{}).v, onceki=v&&v.liste.find(x=>x.kullanici_id===ben.id);
+  let puan=onceki?onceki.puan:0;
+  const d=document.createElement("div"); d.className="ny-modal"; d.innerHTML='<div class="ny-kutu" role="dialog" aria-modal="true" aria-label="Nokta değerlendirmesi"><div class="ny-mbas"><b>'+esc(ad)+'</b><button class="ny-kapat" aria-label="Kapat">✕</button></div>'
+    +'<p class="soluk kucuk" style="margin:2px 0 10px">Burada balık tuttuysan deneyimini paylaş: nasıl bir yer, ne tuttun, nelere dikkat etmeli?</p>'
+    +'<div class="ny-sec" role="radiogroup" aria-label="Puan">'+[1,2,3,4,5].map(i=>'<button data-p="'+i+'" aria-label="'+i+' yıldız">★</button>').join("")+'</div><div class="ny-pyazi soluk kucuk"></div>'
+    +'<textarea maxlength="400" rows="4" placeholder="Ör. Mendirek ucunda akşamüstü levrek geldi, park yeri var, kaya kaygan.">'+esc(onceki&&onceki.metin||"")+'</textarea>'
+    +'<label class="ny-konum"><input type="checkbox" checked> Konumumla doğrula <small>(şu an buradaysan “📍 yerinde” rozeti alırsın; konumun kaydedilmez)</small></label>'
+    +'<button class="ana ny-gonder" style="width:100%;justify-content:center">Gönder</button></div>';
+  document.body.appendChild(d);
+  const yaz=["","Kötü","Vasat","İdare eder","İyi","Harika"], boya=()=>{ d.querySelectorAll(".ny-sec button").forEach(b=>b.classList.toggle("on",+b.dataset.p<=puan)); d.querySelector(".ny-pyazi").textContent=puan?yaz[puan]:"Puan seç"; };
+  boya(); d.querySelector(".ny-sec").onclick=e=>{ const b=e.target.closest("[data-p]"); if(b){ puan=+b.dataset.p; boya(); } };
+  const kapat=()=>d.remove(); d.querySelector(".ny-kapat").onclick=kapat; d.onclick=e=>{ if(e.target===d) kapat(); };
+  d.querySelector(".ny-gonder").onclick=async e=>{
+    if(!puan) return bildir("Önce 1–5 arası puan seç.",1);
+    const btn=e.currentTarget; btn.disabled=true; btn.textContent="Gönderiliyor…";
+    const kk=(el.dataset.k||"").split(",").map(Number); let yerinde=false;
+    if(d.querySelector(".ny-konum input").checked&&kk.length===2&&navigator.geolocation)
+      yerinde=await new Promise(ok=>navigator.geolocation.getCurrentPosition(p=>ok(mesafeKm([p.coords.latitude,p.coords.longitude],kk)<=2),()=>ok(false),{timeout:9000,maximumAge:120000,enableHighAccuracy:false}));
+    const r=await sb.from("nokta_yorumlar").upsert({nokta:k,nokta_ad:ad.slice(0,80),il:+el.dataset.il||null,enlem:kk[0]||null,boylam:kk[1]||null,kullanici_id:ben.id,puan,
+      metin:d.querySelector("textarea").value.trim().slice(0,400)||null,yerinde:yerinde||!!(onceki&&onceki.yerinde),guncelleme:new Date().toISOString()},{onConflict:"nokta,kullanici_id"});
+    if(r.error){ btn.disabled=false; btn.textContent="Gönder"; return bildir("Gönderilemedi: "+r.error.message,1); }
+    kapat(); bildir(yerinde?"Teşekkürler! Değerlendirmen 📍 yerinde rozetiyle eklendi.":"Teşekkürler! Değerlendirmen eklendi."); nyYenile(k);
+  };
+}
+document.addEventListener("click",async e=>{
+  const ny=e.target.closest(".ny"); if(!ny) return;
+  if(e.target.closest("[data-ny-yaz]")) return nyModal(ny);
+  const pk=e.target.closest(".ny-ad"); if(pk){ e.stopPropagation(); return profilAc(pk.dataset.kisi); }
+  if(e.target.closest("[data-ny-tumu]")){ ny.dataset.tum="1"; return noktaYorumYukle(ny); }
+  const s=e.target.closest("[data-ny-sil]"); if(s){ if(!confirm("Değerlendirmen silinsin mi?")) return; const r=await sb.from("nokta_yorumlar").delete().eq("id",+s.dataset.nySil); if(r.error) return bildir(r.error.message,1); bildir("Silindi."); return nyYenile(ny.dataset.ny); }
+  const sk=e.target.closest("[data-ny-sikayet]"); if(sk){ const n=prompt("Şikâyet nedeni (ör. uygunsuz, yanıltıcı, spam):",""); if(n==null) return;
+    const x=((NY_ON.get(ny.dataset.ny)||{}).v||{liste:[]}).liste.find(y=>y.id===+sk.dataset.nySikayet);
+    const r=await sb.from("sikayetler").insert({sikayet_eden:ben.id,kullanici_id:x?x.kullanici_id:null,neden:("Nokta yorumu #"+sk.dataset.nySikayet+": "+n).slice(0,300)});
+    bildir(r.error?"Gönderilemedi: "+r.error.message:"Teşekkürler, şikâyetin incelenecek.",!!r.error); }
+},true); // yakalama aşaması: harita pencereleri tıklamanın yukarı yayılmasını durduruyor

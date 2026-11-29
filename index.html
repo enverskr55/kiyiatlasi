@@ -226,6 +226,29 @@ html[data-tema=koyu] .g-merhaba{color:#5eead4}
 .ust-ikon .ik{width:21px;height:21px}
 .rozet{position:absolute;top:3px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#e8684a;color:#fff;font:700 10px/17px system-ui,sans-serif;text-align:center;border:2px solid var(--lacivert)}
 .rozet[hidden]{display:none}
+/* Üst çubuktaki sayı rozeti: genel .rozet etiket stiliyle karışmasın */
+.ust-ikon .rozet{position:absolute;top:1px;right:0;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;
+  font:800 11px/15px system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:center;border:2px solid var(--lacivert);box-shadow:0 1px 4px rgba(0,0,0,.45);opacity:1}
+.ust-ikon .rozet[hidden]{display:none}
+/* Nokta puan ve yorumları */
+.ny-ozet{display:flex;align-items:center;gap:6px;margin:2px 0 6px}.ny-ozet b{font-size:18px}
+.ny-y{color:#f5a524;letter-spacing:1px;font-size:13px}.ny-y.b{font-size:16px}
+.ny-oge{border-top:1px solid var(--cizgi2);padding:7px 0}.ny-oge p{margin:4px 0 0;font-size:13px;overflow-wrap:anywhere}
+.ny-bas{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.ny-bas .avatar{width:22px;height:22px;font-size:11px}
+.ny-ad{border:none;background:none;padding:0;font-weight:700;font-size:13px;color:var(--metin);cursor:pointer}
+.ny-yer{font-size:11px;background:#dcfce7;color:#166534;border-radius:999px;padding:1px 6px}
+html[data-tema=koyu] .ny-yer{background:#14532d;color:#bbf7d0}
+.ny-z{margin-left:auto}.ny-eylem{display:flex;gap:6px;margin-top:4px}.ny-eylem button{padding:3px 8px;font-size:11.5px}
+.ny-tumu{border:none;background:none;color:#0e817a;font-weight:600;padding:4px 0;font-size:12.5px}
+.ny-yaz{width:100%;justify-content:center;margin-top:6px}
+.ny-modal{position:fixed;inset:0;z-index:3000;background:rgba(5,15,25,.55);display:flex;align-items:flex-end;justify-content:center}
+.ny-kutu{background:var(--kart);color:var(--metin);width:min(440px,100%);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.3)}
+@media (min-width:600px){ .ny-modal{align-items:center} .ny-kutu{border-radius:18px} }
+.ny-mbas{display:flex;align-items:center}.ny-mbas b{font-size:16px}.ny-kapat{margin-left:auto;border:none;background:none;font-size:18px;color:var(--metin2)}
+.ny-sec{display:flex;gap:6px;justify-content:center;margin:4px 0}.ny-sec button{border:none;background:none;font-size:34px;line-height:1;color:#cbd5e1;padding:2px;transition:transform .1s}
+.ny-sec button.on{color:#f5a524}.ny-sec button:active{transform:scale(.88)}.ny-pyazi{text-align:center;margin-bottom:8px}
+.ny-kutu textarea{width:100%;box-sizing:border-box;font-size:15px;padding:10px;border-radius:10px;margin-bottom:8px}
+.ny-konum{display:block;font-size:13px;margin-bottom:10px}.ny-konum small{color:var(--metin3)}
 @media (max-width:860px){ .ust-ikonlar{margin-left:auto} .durum{margin-left:4px!important} }
 @media (max-width:480px){ .durum span{display:none} .durum{padding:6px} }
 /* bilgi alt sekmeleri */
@@ -1114,7 +1137,7 @@ html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:br
 <script src="ayar.js?v=11"></script>
 <script src="veri.js"></script>
 <script src="tr-veri.js?v=27"></script>
-<script src="turkiye.js?v=38"></script>
+<script src="turkiye.js?v=39"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1724,6 +1747,7 @@ function haritaKur(){
 
   harita.on("zoomstart",()=>{ const p=harita.getPane("izobat"); if(p) p.style.visibility="hidden"; });
   harita.on("zoomend moveend",()=>{ TR.zoomUygula(); });
+  harita.on("zoomend",()=>TR.kiyiStil());
   setTimeout(()=>{ TR_UI.etiket(); TR_UI.yukleSirayla(TR.secim); },0);
   harita.on("zoomend moveend",()=>{ derinSayiCiz(); const p=harita.getPane("izobat"); if(p) p.style.visibility=""; });
   K.derinSayi.grup.on("add",derinSayiCiz);
@@ -1803,8 +1827,7 @@ function kiyiCizgisiCiz(){
   if(!K.kiyi.kur) K.kiyi.kur=L.layerGroup().addTo(K.kiyi.grup);
   kurTemizle(K.kiyi.kur);
   [KIYI].concat(ADALAR).forEach(z=>Object.entries(TR.kurParcala(z,4)).forEach(([p,parca])=>parca.forEach(c=>{
-    kurKoy(K.kiyi.kur,L.polyline(c,{pane:"kiyicizgi",color:"#06202e",weight:4,opacity:.55,interactive:false}),p);
-    kurKoy(K.kiyi.kur,L.polyline(c,{pane:"kiyicizgi",color:"#ffffff",weight:1.6,opacity:.95,interactive:false}),p);
+    TR.kiyiKatman(c).forEach(x=>kurKoy(K.kiyi.kur,x,p));
   })));
 }
 
@@ -1880,6 +1903,8 @@ function habitatTurleri(h){
   const ay=seciliAy(), l=TURLER.filter(t=>t.h.includes(h)&&t.a[ay]>0).sort((a,b)=>b.a[ay]-a.a[ay]);
   return '<div class="bas">'+AYLAR[ay]+' ayında</div>'+(l.length?l.map(t=>'<span class="cip '+(t.a[ay]===2?"sicak":"")+'">'+t.ad+'</span>').join(""):'<span class="soluk kucuk">Belirgin tür yok</span>');
 }
+// Balıkçı puan ve yorumları için yer tutucu (paylasim.js doldurur)
+function nyYer(anahtar,ad,il,k){ return '<div class="bas">Balıkçı yorumları</div><div class="ny" data-ny="'+esc(anahtar)+'" data-ad="'+esc(ad||"")+'" data-il="'+(il||"")+'" data-k="'+(k?(+k[0]).toFixed(5)+","+(+k[1]).toFixed(5):"")+'"></div>'; }
 function noktaPopup(n){
   const ay=seciliAy();
   const l=TURLER.filter(t=>t.kiyi&&!!t.tatli===!!n.tatli&&t.h.some(h=>n.tip.includes(h))&&t.a[ay]>0).sort((a,b)=>b.a[ay]-a.a[ay]);
@@ -1893,6 +1918,7 @@ function noktaPopup(n){
    +(!yasakAy&&Object.keys(takimSet).length?'<div class="bas">Önerilen takım</div>'+Object.keys(takimSet).map(x=>'<span class="cip yesil">'+TAKIMLAR[x].kisa+'</span>').join(""):"")
    +(n.tatli?"":'<div class="bas">Dalga aldığı rüzgârlar</div><span class="kucuk">'+(n.maruz.length?n.maruz.map(r=>RUZGARLAR[r].ad).join(", "):"—")+'</span>')
    +(n.dikkat?'<div class="uyari">'+ik("uyari")+' '+esc(n.dikkat)+'</div>':"")
+   +nyYer("k:"+n.id,n.ad,IL_NO[n.il],n.kGercek)
    +'<div class="alt mono" style="margin-top:8px">'+n.kGercek[0].toFixed(4)+', '+n.kGercek[1].toFixed(4)+" · OSM verisiyle konumlandı"+'</div></div>';
 }
 
@@ -2291,6 +2317,7 @@ async function noktaAnaliz(p,ek){
       if(y.tip==="deniz"&&y.kiyiKm*1000>150&&y.kiyiKm*1000<400) h+='<div class="alt">Kıyıdan atış mesafesinin biraz dışında (surf casting ~100–150 m).</div>';
       if(y.tip==="deniz"&&(y.bolge==="A"||y.bolge==="E")) h+='<div class="uyari">'+ik("uyari")+' Bu kıyıda zehirli <b>balon balığı</b> görülür: asla yeme, dişlerine dikkat.'+(y.bolge==="A"?' Aslan balığının dikenleri de zehirlidir.':'')+'</div>';
     }
+    if(nk) h+=nyYer("t:"+nk.k[0].toFixed(3)+","+nk.k[1].toFixed(3),nk.ad||TR.NK_AD[nk.tip],nk.p||ilP,nk.k);
     h+='<div class="bas">Şu an</div>'+havaOzetHtml(st.hava)+'</div>';
     analizPopup.setContent(h);
   };
@@ -2908,6 +2935,6 @@ function basla(){
 }
 basla();
 </script>
-<script src="paylasim.js?v=32"></script>
+<script src="paylasim.js?v=33"></script>
 </body>
 </html>
