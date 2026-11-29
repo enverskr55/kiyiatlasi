@@ -4,7 +4,7 @@
 const TR=(()=>{
 "use strict";
 const V=window.TR_VERI||{iller:[],kara:[],goller:[],nehir:[]};
-const SURUM=3;
+const SURUM=4;
 function coz(s){ const o=[]; let i=0,la=0,lo=0; while(i<s.length){ for(let k=0;k<2;k++){ let sh=0,r=0,b; do{ b=s.charCodeAt(i++)-63; r|=(b&31)<<sh; sh+=5; }while(b>=32); const d=(r&1)?~(r>>1):(r>>1); if(k===0) la+=d; else lo+=d; } o.push([la/1e5,lo/1e5]); } return o; }
 
 const DENIZ_AD={K:"Karadeniz",M:"Marmara",E:"Ege",A:"Akdeniz"};
@@ -104,7 +104,7 @@ function secimEtiket(){ if(!secim.length) return "Tüm Türkiye"; if(secim.lengt
 // --- il verisi (OpenStreetMap / Overpass) ---
 const SUNUCU=["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
 const YUK={}; // p → {durum, veri, hata}
-const OSM_KIYI=new Dizin(), KAPSAM=[]; // kıyı verisi yüklü il kutuları
+let OSM_KIYI=new Dizin(), KAPSAM=[]; // kıyı verisi yüklü il kutuları
 const SU=[], AKAR=[], NOKTA=[];
 let dbSoz=null;
 function db(){ return dbSoz||(dbSoz=new Promise((ok,no)=>{ try{ const r=indexedDB.open("kiyi_tr",1); r.onupgradeneeded=()=>r.result.createObjectStore("il"); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }catch(e){ no(e); } })); }
@@ -114,7 +114,7 @@ function sorgu(il){
   // Alan (area) sorgusu bazı yansı sunucularda boş dönüyor; bu yüzden kutu ile alıp il sınırına göre istemcide süzüyoruz
   const b=il.b, bb=[b[0]-.03,b[1]-.03,b[2]+.03,b[3]+.03].map(v=>v.toFixed(3)).join(","), kiyi=!!il.d;
   return '[out:json][timeout:170][bbox:'+bb+'];('
-    +(kiyi?'way["natural"="coastline"];nwr["man_made"~"^(breakwater|pier|groyne)$"];':'')
+    +(kiyi?'way["natural"="coastline"];nwr["man_made"~"^(breakwater|pier|groyne)$"];nwr["leisure"="marina"];nwr["harbour"];node["natural"="cape"];':'')
     +'nwr["natural"="water"];nwr["landuse"="reservoir"];way["waterway"~"^(river|canal)$"];nwr["leisure"="fishing"];);out geom qt;';
 }
 async function getir(q){
@@ -151,9 +151,9 @@ function isle(j,il){
     if(t.natural==="coastline"&&e.type==="way"){ const c=dp(geo(e),0.00006); if(c.length>1) v.kiyi.push(c); return; }
     if(t.waterway==="river"||t.waterway==="canal"){ if(e.type!=="way") return; const g=geo(e); if(!ildeMi(g)) return; const c=dp(g,0.00015); if(c.length<2) return;
       const k=t.waterway+"|"+(ad||"#"+e.id); let o=akar.get(k); if(!o){ o={ad,tip:t.waterway,c:[]}; akar.set(k,o); } o.c.push(c); return; }
-    if(t.man_made||t.leisure==="fishing"){
+    if(t.man_made||t.leisure==="fishing"||t.leisure==="marina"||t.harbour||t.natural==="cape"){
       let k=null; if(e.type==="node") k=[e.lat,e.lon]; else { const g=geo(e); if(g.length){ const b=kutuHesap(g); k=[(b[0]+b[2])/2,(b[1]+b[3])/2]; } else if(e.bounds) k=[(e.bounds.minlat+e.bounds.maxlat)/2,(e.bounds.minlon+e.bounds.maxlon)/2]; }
-      if(!k) return; if(!ilde(k)&&(t.leisure==="fishing"||ilYakin(k,8)!==il)) return; const tip=t.leisure==="fishing"?"balik":t.man_made; v.nk.push({ad,tip,k:[+k[0].toFixed(5),+k[1].toFixed(5)]}); return; }
+      if(!k) return; if(!ilde(k)&&(t.leisure==="fishing"||ilYakin(k,8)!==il)) return; const tip=t.leisure==="fishing"?"balik":t.leisure==="marina"?"marina":t.natural==="cape"?"burun":t.harbour?"liman":t.man_made; v.nk.push({ad,tip,k:[+k[0].toFixed(5),+k[1].toFixed(5)]}); return; }
     if(t.natural==="water"||t.landuse==="reservoir"){
       if(t.water&&ISTENMEYEN.test(t.water)) return; if(e.type==="node") return;
       let h=[];
@@ -170,7 +170,32 @@ function isle(j,il){
     }
   });
   akar.forEach(o=>v.ak.push(o));
+  noktaTuret(v,il,ilde);
   return v;
+}
+// OSM'de işaretli yerlere ek olarak her ilde balık tutulabilecek yerleri türet:
+// göl/baraj/gölet kıyıları, ırmak ve kanal kıyıları, ırmak ağızları
+function noktaTuret(v,il,ilde){
+  const yeni=[], hepsi=()=>v.nk.concat(yeni);
+  const ekle=(ad,tip,k,oz)=>{ if(!k||!ilde(k)) return false; k=[+k[0].toFixed(5),+k[1].toFixed(5)];
+    if(hepsi().some(n=>km(n.k,k)<(oz?0.12:0.35))) return false; yeni.push({ad,tip,k,tr:1}); return true; };
+  const icNokta=(h,q)=>{ // kıyı köşesini su içine 30-60 m kaydır
+    for(const m of [0.0004,0.0008]) for(let a=0;a<8;a++){ const c=[q[0]+Math.sin(a*Math.PI/4)*m,q[1]+Math.cos(a*Math.PI/4)*m*1.3];
+      let ic=false; h.forEach(r=>{ if(pip(c,r)) ic=!ic; }); if(ic) return c; } return null; };
+  v.su.slice().sort((a,b)=>b.A-a.A).forEach(s=>{
+    if(s.A<0.03&&!s.ad) return; const r=s.h[0], n=s.A>=5?4:s.A>=1?3:s.A>=0.2?2:1, tip=s.tip+"_kiyi";
+    for(let i=0;i<n;i++){ const q=r[Math.floor((i+0.5)*r.length/n)%r.length]; ekle(s.ad,tip,icNokta(s.h,q)); }
+  });
+  let kd=null; if(v.kiyi.length){ kd=new Dizin(); v.kiyi.forEach(c=>kd.ekle(c,true)); }
+  v.ak.forEach(a=>{
+    const L=a.c.reduce((s,c)=>{ for(let i=1;i<c.length;i++) s+=km(c[i-1],c[i]); return s; },0);
+    if(kd) a.c.forEach(c=>[c[0],c[c.length-1]].forEach(u=>{ const o=kd.enYakin(u,0.5); if(o&&o.d<0.5) ekle(a.ad?a.ad+" ağzı":null,"agiz",u,1); }));
+    if(!(a.ad&&L>=2)&&L<15) return;
+    const tip=a.tip==="canal"?"kanal":"irmak", n=Math.min(4,Math.max(1,Math.round(L/25)));
+    const uzun=a.c.slice().sort((x,y)=>y.length-x.length);
+    for(let i=0;i<n;i++){ const c=uzun[i%uzun.length]; ekle(a.ad,tip,c[Math.floor((i+1)*c.length/(n+1))%c.length]); }
+  });
+  v.nk=v.nk.concat(yeni);
 }
 async function indir(il){ return isle(await getir(sorgu(il)),il); }
 function veriEkle(p,v){
@@ -201,6 +226,14 @@ function ilYukle(p,zorla){
 function veriSil(p){ // yeniden yüklemede eskisini çıkar (kıyı dizini yeniden kurulur)
   for(const A of [SU,AKAR,NOKTA]) for(let i=A.length-1;i>=0;i--) if(A[i].p===p) A.splice(i,1);
   if(K_ILK[p]){ K_ILK[p].forEach(([l,g])=>g.removeLayer(l)); delete K_ILK[p]; }
+  for(let i=NK_M.length-1;i>=0;i--) if(NK_M[i].p===p){ if(K.trNokta) K.trNokta.grup.removeLayer(NK_M[i].m); NK_M.splice(i,1); }
+}
+// Seçimden çıkan illerin verisi bellekten atılır (cihazdaki kayıt kalır, tekrar seçilince hemen gelir)
+function bosalt(){
+  let degisti=false;
+  Object.keys(YUK).forEach(k=>{ const p=+k; if(secim.includes(p)) return; const y=YUK[p]; if(y.durum==="yukleniyor") return; veriSil(p); delete YUK[p]; degisti=true; });
+  if(!degisti) return; OSM_KIYI=new Dizin(); KAPSAM.length=0;
+  Object.keys(YUK).forEach(k=>{ const y=YUK[k]; if(y.durum!=="hazir"||!y.veri.kiyi.length) return; const il=ILP[k]; y.veri.kiyi.forEach(c=>OSM_KIYI.ekle(c,true)); KAPSAM.push([il.b[0]-.03,il.b[1]-.03,il.b[2]+.03,il.b[3]+.03]); });
 }
 const yuklu=p=>KURATOR.includes(+p)||(YUK[p]&&YUK[p].durum==="hazir");
 const yukleniyor=p=>YUK[p]&&YUK[p].durum==="yukleniyor";
@@ -225,7 +258,8 @@ function akarsuBul(p,maxKm){ let en=null,ed=maxKm;
   if(!en){ const m2=Math.max(maxKm,0.6); NE_NEHIR.forEach(a=>{ if(yuklu((ilBul(a.c[0][0])||{}).p)) return; if(!kutuda(p,a.b,m2/80)) return; a.c.forEach(c=>{ const d=cizgiUz(p,c); if(d<ed&&d<m2){ed=d;en=a;} }); }); }
   return en?{ad:en.ad,tip:en.tip,d:ed,ne:!!en.ne}:null;
 }
-function yakinNokta(p,maxKm){ let en=null,ed=maxKm; const g=maxKm/80; NOKTA.forEach(n=>{ if(n.tip==="balik"||Math.abs(n.k[0]-p[0])>g||Math.abs(n.k[1]-p[1])>g*1.3) return; const d=km(p,n.k); if(d<ed){ed=d;en=n;} }); return en?Object.assign({d:ed},en):null; }
+const YAPAY=new Set(["breakwater","pier","groyne","marina","liman"]);
+function yakinNokta(p,maxKm){ let en=null,ed=maxKm; const g=maxKm/80; NOKTA.forEach(n=>{ if(!YAPAY.has(n.tip)||Math.abs(n.k[0]-p[0])>g||Math.abs(n.k[1]-p[1])>g*1.3) return; const d=km(p,n.k); if(d<ed){ed=d;en=n;} }); return en?Object.assign({d:ed},en):null; }
 const SU_TIP={gol:"gol",baraj:"baraj",golet:"golet",lagun:"lagun"};
 function sinifla(p){
   const il=ilYakin(p,40), tem={tr:true,il,havza:il?il.h:null};
@@ -241,7 +275,7 @@ function sinifla(p){
     return Object.assign(tem,{tip:"kara",kiyiKm:k.d,kNokta:k.nokta,disarida:!il});
   }
   const yn=yakinNokta(p,0.35), ag=akarsuBul(p,6);
-  return Object.assign(tem,{tip:"deniz",kiyiKm:k.d==null?99:k.d,kNokta:k.nokta,nx:k.nx,ny:k.ny,bolge,hab:yn&&yn.tip!=="balik"?"yapay":null,
+  return Object.assign(tem,{tip:"deniz",kiyiKm:k.d==null?99:k.d,kNokta:k.nokta,nx:k.nx,ny:k.ny,bolge,hab:yn?"yapay":null,
     nehirKm:ag?ag.d:null,nehir:ag&&ag.ad,kaba:k.kaynak!=="osm"});
 }
 function normal(p){ const k=kiyiBul(p); if(!k||k.d==null) return null; const yon=(Math.atan2(k.nx,k.ny)*180/Math.PI+360)%360; return {i:null,d:k.d,nokta:k.nokta,nx:k.nx,ny:k.ny,yon}; }
@@ -249,13 +283,17 @@ function normal(p){ const k=kiyiBul(p); if(!k||k.d==null) return null; const yon
 // --- harita katmanları ---
 let rCanvas=null; const K_ILK={};
 const SU_RENK={gol:"#0891b2",baraj:"#2563eb",golet:"#3b82f6",lagun:"#0d9488"};
-const NK_AD={breakwater:"Mendirek",pier:"İskele",groyne:"Mahmuz (dalgakıran)",balik:"Balık tutma yeri"};
+const NK_AD={breakwater:"Mendirek",pier:"İskele",groyne:"Mahmuz (dalgakıran)",balik:"Balık tutma yeri",marina:"Marina",liman:"Liman",burun:"Burun",
+  gol_kiyi:"Göl kıyısı",baraj_kiyi:"Baraj gölü kıyısı",golet_kiyi:"Gölet kıyısı",lagun_kiyi:"Lagün kıyısı",irmak:"Irmak kıyısı",kanal:"Kanal kıyısı",agiz:"Irmak ağzı"};
+const NK_TATLI=new Set(["gol_kiyi","baraj_kiyi","golet_kiyi","lagun_kiyi","irmak","kanal"]);
+const nkRenk=t=>t==="balik"?"#16a34a":t==="agiz"?"#b7791f":NK_TATLI.has(t)?"#2563eb":"#14a39a";
+const NK_ONCELIK={balik:0,agiz:1,baraj_kiyi:2,gol_kiyi:2,burun:3,breakwater:3,marina:4,liman:4,pier:4,irmak:5,lagun_kiyi:5,golet_kiyi:6,kanal:6,groyne:7};
 function rc(){ return rCanvas||(rCanvas=L.canvas({pane:"tatli",padding:.3})); }
 function katmanKur(){
   if(typeof harita==="undefined"||!harita) return;
   K.trIl={ad:"İl sınırları",alt:"Seçili iller vurgulanır",renk:"#f8fafc",acik:true,grup:L.layerGroup()};
   K.trSu={ad:"Türkiye iç suları",alt:"Göl, baraj, gölet, kanal, ırmak",renk:"#0891b2",acik:true,grup:L.layerGroup()};
-  K.trNokta={ad:"Mendirek ve iskeleler",alt:"Seçili il · yakınlaşınca görünür",renk:"#8b5cf6",acik:true,grup:L.layerGroup()};
+  K.trNokta={ad:"Balık tutma noktaları",alt:"Seçili il · deniz, göl, baraj, ırmak",renk:"#14a39a",acik:true,grup:L.layerGroup()};
   K.trSu.temel=L.layerGroup().addTo(K.trSu.grup);
   NE_GOL.forEach(g=>{ if(g.b[0]>40.9&&g.b[1]>34.1&&g.b[3]<38.2&&g.b[2]<42.2) return; L.polygon(g.h,{renderer:rc(),color:"#bfe3ff",weight:1,fillColor:SU_RENK[g.tip]||"#0891b2",fillOpacity:.55,interactive:false}).addTo(K.trSu.temel); });
   NE_NEHIR.forEach(n=>n.c.forEach(c=>L.polyline(c,{renderer:rc(),color:"#38bdf8",weight:2,opacity:.8,interactive:false}).addTo(K.trSu.temel)));
@@ -284,16 +322,27 @@ function ilKiyisi(il,cizgiler){
   cizgiler.forEach(c=>{ let cur=[]; c.forEach(q=>{ if(icinde(q)) cur.push(q); else { if(cur.length>1) out.push(cur); cur=[]; } }); if(cur.length>1) out.push(cur); });
   return out;
 }
-function zoomUygula(){ if(typeof harita==="undefined"||!harita||!K.trNokta) return; const g=K.trNokta;
-  if(g.acik&&harita.getZoom()>=10) { if(!harita.hasLayer(g.grup)) g.grup.addTo(harita); } else if(harita.hasLayer(g.grup)) harita.removeLayer(g.grup); }
+// Noktalar her yakınlıkta görünür; üst üste binmesin diye ekranda ~34 px'e bir nokta (önemliler önce)
+const NK_M=[]; let zt=null;
+function zoomUygula(){ clearTimeout(zt); zt=setTimeout(noktaSeyrelt,60); }
+function noktaSeyrelt(){
+  if(typeof harita==="undefined"||!harita||!K.trNokta) return; const g=K.trNokta.grup;
+  if(!K.trNokta.acik){ g.clearLayers(); return; }
+  const z=harita.getZoom(), hucre=z>=14?0:z>=12?22:34, dolu=new Set(), b=harita.getBounds().pad(.3);
+  NK_M.forEach(o=>{ let goster=gorunur(o.p)&&b.contains(o.m.getLatLng());
+    if(goster&&hucre){ const pt=harita.project(o.m.getLatLng(),z), a=Math.floor(pt.x/hucre)+":"+Math.floor(pt.y/hucre); if(dolu.has(a)) goster=false; else dolu.add(a); }
+    if(goster) g.addLayer(o.m); else g.removeLayer(o.m); });
+}
+function noktaIkon(t){ return L.divIcon({className:"",html:'<div class="pin pin-k" style="background:'+nkRenk(t)+'"><svg viewBox="0 0 24 24"><use href="#i-olta"/></svg></div>',iconSize:[24,24],iconAnchor:[12,24]}); }
 function katmanEkle(p,v){
   if(!K||!K.trSu) return; const l=K_ILK[p]=[], vis=gorunur(p);
   const ekle=(lay,g)=>{ l.push([lay,g]); if(vis) g.addLayer(lay); };
   v.su.forEach(s=>ekle(L.polygon(s.h,{renderer:rc(),color:"#bfe3ff",weight:1,opacity:.9,fillColor:SU_RENK[s.tip]||"#0891b2",fillOpacity:.55,fillRule:"evenodd",interactive:false}),K.trSu.grup));
   v.ak.forEach(a=>{ const can=a.tip==="canal"; a.c.forEach(c=>ekle(L.polyline(c,{renderer:rc(),color:can?"#93c5fd":"#38bdf8",weight:can?1.6:2,opacity:.9,dashArray:can?"5 3":null,interactive:false}),K.trSu.grup)); });
   if(v.kiyi.length&&K.kiyi) ilKiyisi(ILP[p],v.kiyi).forEach(c=>ekle(L.polyline(c,{renderer:rc(),color:"#ffffff",weight:1.4,opacity:.9,interactive:false}),K.kiyi.grup));
-  v.nk.forEach(n=>{ const m=L.circleMarker(n.k,{renderer:rc(),radius:5,color:"#fff",weight:1.5,fillColor:n.tip==="balik"?"#16a34a":"#8b5cf6",fillOpacity:.95,bubblingMouseEvents:false});
-    m.on("click",e=>{ L.DomEvent.stop(e); if(typeof haritaTik==="function") haritaTik(L.latLng(n.k[0],n.k[1]),{nokta:n}); }); ekle(m,K.trNokta.grup); });
+  v.nk.forEach(n=>{ const m=L.marker(n.k,{icon:noktaIkon(n.tip),bubblingMouseEvents:false,title:(n.ad||NK_AD[n.tip]||"")});
+    m.on("click",e=>{ L.DomEvent.stop(e); if(typeof haritaTik==="function") haritaTik(L.latLng(n.k[0],n.k[1]),{nokta:n}); }); NK_M.push({m,p,n,pr:(NK_ONCELIK[n.tip]??8)-(n.ad?.5:0)}); });
+  NK_M.sort((a,b)=>a.pr-b.pr); zoomUygula();
 }
 
 // --- bilgi ---
@@ -310,9 +359,19 @@ function ilOzet(p){
   return o;
 }
 
-return {IL,ILP,IL_ADA,KURATOR,DENIZ_AD,HAVZA_AD,NE_GOL,KARA,
+// Sinop–Samsun–Ordu ayrıntılı verisi için: nokta hangi ile ait (yalnız bu üç il arasında)
+const kurOn=new Map();
+function kurIl(q,maxKm){ const a=(+q[0]).toFixed(3)+","+(+q[1]).toFixed(3); if(kurOn.has(a)) return kurOn.get(a);
+  let en=null,ed=maxKm||25; for(const p of KURATOR){ const i=ILP[p]; if(i.halka.some(r=>pip(q,r))){ en=p; break; } }
+  if(en==null) for(const p of KURATOR){ ILP[p].halka.forEach(r=>{ if(!kutuda(q,ILP[p].b,.4)) return; const d=cizgiUz(q,r.concat([r[0]])); if(d<ed){ed=d;en=p;} }); }
+  kurOn.set(a,en); return en; }
+function kurParcala(c,maxKm){ const o={}; let cur=null,cp=null;
+  c.forEach(q=>{ const p=kurIl(q,maxKm); if(p!==cp){ if(cur&&cur.length>1&&cp!=null) (o[cp]=o[cp]||[]).push(cur); cur=cur&&p!=null&&cp!=null?[cur[cur.length-1]]:[]; cp=p; } cur.push(q); });
+  if(cur&&cur.length>1&&cp!=null) (o[cp]=o[cp]||[]).push(cur); return o; }
+
+return {IL,ILP,kurIl,kurParcala,gorunur,NK_TATLI,IL_ADA,KURATOR,DENIZ_AD,HAVZA_AD,NE_GOL,KARA,
   ilBul,ilYakin,denizBolgesi,sinifla,normal,kiyiBul,karadaNE,suBul,
-  get secim(){ return secim.slice(); }, secimAyarla(l){ secim=[...new Set(l.map(Number))].filter(p=>ILP[p]).sort((a,b)=>a-b); secimKaydet(); ilSinirCiz(); gorunurlukGuncelle(); olay(); },
+  get secim(){ return secim.slice(); }, secimAyarla(l){ secim=[...new Set(l.map(Number))].filter(p=>ILP[p]).sort((a,b)=>a-b); secimKaydet(); bosalt(); ilSinirCiz(); gorunurlukGuncelle(); olay(); },
   secimBolge,ilBolge,turBolgede,secimEtiket,
   ilYukle,yuklu,yukleniyor,durum:p=>YUK[p]||null,ilOzet,
   katmanKur,ilSinirCiz,gorunurlukGuncelle,zoomUygula,kurGizli,SU_RENK,NK_AD,NOKTA,SU,AKAR,yakinNokta,

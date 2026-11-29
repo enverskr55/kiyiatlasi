@@ -575,7 +575,17 @@ div.tarif-gorsel,div.tur-gorsel{display:flex;align-items:center;justify-content:
 .g-foto-sec{display:flex;align-items:center;gap:10px}
 .g-foto-sec img{width:64px;height:64px;object-fit:cover;border-radius:10px}
 .kayit .g-kucuk{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none}
-.kayit>div:first-child{display:flex;gap:10px;align-items:flex-start;flex:1;min-width:0}
+.kayit>div:first-child{display:flex;gap:10px;align-items:flex-start;flex:1;min-width:0;overflow-wrap:anywhere}
+.kayit-eylem{display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:48%}
+@media(max-width:600px){.kayit{flex-wrap:wrap}.kayit-eylem{max-width:none;width:100%;justify-content:flex-start}.kayit-eylem button{flex:1;justify-content:center;padding:8px 6px}}
+.pin.pin-k{width:24px;height:24px;border-width:2px}.pin.pin-k svg{width:12px;height:12px}
+#canli-panel{max-height:calc(100% - 140px);overflow:auto}
+#canli-panel .cp-liste-bas{margin:10px 0 2px;font-weight:600;font-size:13px}
+#canli-panel .cp-kisi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:none;background:none;padding:8px 2px;border-top:1px solid var(--cizgi2);color:var(--metin);font-size:14px;border-radius:0}
+#canli-panel .cp-kisi .av{width:34px;height:34px;border-radius:50%;background:#0e817a;color:#fff;display:grid;place-items:center;font-weight:700;overflow:hidden;flex:none;border:2px solid #22c55e}
+#canli-panel .cp-kisi .av img{width:100%;height:100%;object-fit:cover}
+#canli-panel .cp-kisi span{flex:1;min-width:0}#canli-panel .cp-kisi small{color:var(--metin3)}
+#canli-panel .cp-kisi .git{flex:none;color:var(--vurgu,#0e817a);font-size:12.5px;font-weight:600}
 #canli-panel{position:absolute;top:54px;left:50%;transform:translateX(-50%);z-index:820;width:min(340px,calc(100% - 16px));background:var(--kart);color:var(--metin);border:1px solid var(--cizgi);border-radius:14px;box-shadow:var(--golge2);padding:12px 14px}
 #canli-panel .cp-bas{display:flex;align-items:center;margin-bottom:6px}
 #canli-panel .cp-kapat{margin-left:auto;border:none;background:none;font-size:16px;color:var(--metin2);padding:2px 6px}
@@ -1092,7 +1102,7 @@ html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:br
 <script src="ayar.js?v=11"></script>
 <script src="veri.js"></script>
 <script src="tr-veri.js?v=27"></script>
-<script src="turkiye.js?v=34"></script>
+<script src="turkiye.js?v=35"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1695,7 +1705,7 @@ function haritaKur(){
     +lj.filter(([k,h])=>h.tatli).map(([k,h])=>'<div class="katman" style="cursor:default"><span class="renk" style="background:'+h.renk+'"></span>'+h.ad+'</div>').join("");
 
   harita.on("zoomstart",()=>{ const p=harita.getPane("izobat"); if(p) p.style.visibility="hidden"; });
-  harita.on("zoomend",()=>{ TR.zoomUygula(); });
+  harita.on("zoomend moveend",()=>{ TR.zoomUygula(); });
   setTimeout(()=>{ TR_UI.etiket(); TR_UI.yukleSirayla(TR.secim); },0);
   harita.on("zoomend moveend",()=>{ derinSayiCiz(); const p=harita.getPane("izobat"); if(p) p.style.visibility=""; });
   K.derinSayi.grup.on("add",derinSayiCiz);
@@ -1709,7 +1719,7 @@ function haritaKur(){
   bs.addEventListener("click",e=>{const b=e.target.closest("button"); if(!b) return;
     if(b.dataset.il!=null){ derKapat(); return TR_UI.panel(); }
     if(b.dataset.pay!=null){ derKapat(); return payDegis(b); }
-    if(b.dataset.canli!=null){ derKapat(); return canliDegis(b); }
+    if(b.dataset.canli!=null){ derKapat(); const cp=document.getElementById("canli-panel"); if(CK.acik&&cp&&cp.hidden){ canliPanel(true); return; } return canliDegis(b); }
     if(b.dataset.hava!=null){ derKapat(); return havaPanelDegis(); }
     if(b.dataset.der!=null){ derMenu.hidden=!derMenu.hidden; derBtn.setAttribute("aria-expanded",String(!derMenu.hidden)); return; }
     if(b.dataset.dm!=null){ const m=b.dataset.dm; BOLGE.kiyi=m==="kiyi"||m==="ikisi"; BOLGE.acik=m==="acik"||m==="ikisi"; derKapat(); bolgeUygula(); }
@@ -1739,10 +1749,11 @@ function altlikSec(ad){
   $$(".altlik-sec button").forEach(b=>b.classList.toggle("secili",b.dataset.altlik===ad));
 }
 function katmanListesi(){
+  kurGorunurluk();
   const kl=$("#katman-listesi"); kl.innerHTML="";
   ["trIl","emodnet","bolge","derinSayi","konturlar","bantlar","karagolge","kiyi","habitat","tatli","trSu","bulanik","noktalar","tatliNokta","trNokta","tutus"].forEach(k=>{
     const o=K[k]; if(!o) return; const pasif=(o.cevrimici&&cevrimdisi)||(o.cevrimdisi&&!cevrimdisi&&karoYuklendi)
-      ||(["habitat","tatli","noktalar","tatliNokta","bulanik","derinSayi","bantlar","izobat"].includes(k)&&TR.kurGizli());
+      ||(["habitat","tatli","noktalar","tatliNokta","bulanik","derinSayi","bantlar","izobat","bolge","karagolge"].includes(k)&&TR.kurGizli());
     const lab=document.createElement("label"); lab.className="katman"+(pasif?" pasif":"");
     lab.innerHTML='<input type="checkbox" '+(o.acik&&!pasif?"checked":"")+'><span class="renk" style="background:'+o.renk+';'+(o.renk==="#ffffff"?"border:1px solid #9ab":"")+'"></span><span>'+o.ad+'<small>'+o.alt+'</small></span>';
     const cb=lab.querySelector("input");
@@ -1764,14 +1775,19 @@ function cevrimiciBasla(){
   durumGuncelle(); katmanListesi();
 }
 
+// --- Sinop / Samsun / Ordu ayrıntılı verisi il il ayrı alt gruplarda: yalnız seçili ilinki görünür ---
+const KUR_GR=new Set(), IL_NO={Sinop:57,Samsun:55,Ordu:52};
+function kurKoy(gr,lay,p){ if(p==null) return; p=+p; KUR_GR.add(gr); gr._il=gr._il||{}; const s=gr._il[p]||(gr._il[p]=L.layerGroup()); s.addLayer(lay); if(TR.gorunur(p)) gr.addLayer(s); }
+function kurTemizle(gr){ gr.clearLayers(); if(gr._il) Object.values(gr._il).forEach(s=>s.clearLayers()); }
+function kurGorunurluk(){ KUR_GR.forEach(gr=>Object.entries(gr._il||{}).forEach(([p,s])=>{ if(TR.gorunur(p)) gr.addLayer(s); else gr.removeLayer(s); })); }
 // --- Kıyı çizgisi (gömülü OSM verisi): koyu hale + beyaz çizgi ---
 function kiyiCizgisiCiz(){
   if(!K.kiyi.kur) K.kiyi.kur=L.layerGroup().addTo(K.kiyi.grup);
-  K.kiyi.kur.clearLayers();
-  [KIYI].concat(ADALAR).forEach(z=>{
-    L.polyline(z,{pane:"kiyicizgi",color:"#06202e",weight:4,opacity:.55,interactive:false}).addTo(K.kiyi.kur);
-    L.polyline(z,{pane:"kiyicizgi",color:"#ffffff",weight:1.6,opacity:.95,interactive:false}).addTo(K.kiyi.kur);
-  });
+  kurTemizle(K.kiyi.kur);
+  [KIYI].concat(ADALAR).forEach(z=>Object.entries(TR.kurParcala(z,4)).forEach(([p,parca])=>parca.forEach(c=>{
+    kurKoy(K.kiyi.kur,L.polyline(c,{pane:"kiyicizgi",color:"#06202e",weight:4,opacity:.55,interactive:false}),p);
+    kurKoy(K.kiyi.kur,L.polyline(c,{pane:"kiyicizgi",color:"#ffffff",weight:1.6,opacity:.95,interactive:false}),p);
+  })));
 }
 
 // --- Göller, barajlar ve ırmaklar ---
@@ -1786,48 +1802,47 @@ function tatliPopup(ad,tur,alanKm2){
    +'<div class="alt" style="margin-top:8px">OpenStreetMap verisi</div></div>';
 }
 function tatliCiz(){
-  K.tatli.grup.clearLayers();
+  kurTemizle(K.tatli.grup);
   SULAR.forEach(s=>{
-    const hab=s.tur==="baraj"?"baraj":"gol";
-    L.polygon(s.halkalar,{pane:"tatli",color:"#bfe3ff",weight:1,opacity:.9,fillColor:HABITAT[hab].renk,fillOpacity:.55,interactive:false}).addTo(K.tatli.grup);
+    const hab=s.tur==="baraj"?"baraj":"gol", h0=s.halkalar[0], m=h0[Math.floor(h0.length/2)];
+    kurKoy(K.tatli.grup,L.polygon(s.halkalar,{pane:"tatli",color:"#bfe3ff",weight:1,opacity:.9,fillColor:HABITAT[hab].renk,fillOpacity:.55,interactive:false}),TR.kurIl(m,3));
   });
   NEHIRLER.forEach(n=>{
     const ana=/Kızılırmak|Yeşilırmak/.test(n.ad);
-    n.cizgiler.forEach(c=>{
-      L.polyline(c,{pane:"tatli",color:"#06202e",weight:ana?6:4,opacity:.35,interactive:false}).addTo(K.tatli.grup);
-      L.polyline(c,{pane:"tatli",color:HABITAT.irmak.renk,weight:ana?3.2:2,opacity:.95,interactive:false}).addTo(K.tatli.grup);
-    });
+    n.cizgiler.forEach(c0=>Object.entries(TR.kurParcala(c0,2)).forEach(([p,parca])=>parca.forEach(c=>{
+      kurKoy(K.tatli.grup,L.polyline(c,{pane:"tatli",color:"#06202e",weight:ana?6:4,opacity:.35,interactive:false}),p);
+      kurKoy(K.tatli.grup,L.polyline(c,{pane:"tatli",color:HABITAT.irmak.renk,weight:ana?3.2:2,opacity:.95,interactive:false}),p);
+    })));
   });
 }
 
 // --- Kıyıya bağlı katmanlar (habitat şeridi, temsili bantlar) ---
 function kmIndeks(km){ let lo=0,hi=KIYI_KM.length-1; while(lo<hi){const m=(lo+hi)>>1; if(KIYI_KM[m]>km) lo=m+1; else hi=m;} return lo; }
 function kiyiyaBagliCiz(){
-  K.habitat.grup.clearLayers();
+  kurTemizle(K.habitat.grup);
   SEGMENTLER.forEach(([b,e,h,il,acik])=>{
     const i1=kmIndeks(e), i2=kmIndeks(b); // dizi doğudan batıya
     const parca=KIYI.slice(Math.min(i1,i2),Math.max(i1,i2)+1);
     if(parca.length<2) return;
     // Şeride dokunmak da haritaya dokunmak gibi: derinlik, kıyıya uzaklık, hava (ve seçim modunda işaretleme)
-    L.polygon(bant(parca,0,0.22,kiyiTaraf,0.25),{pane:"habitat",color:HABITAT[h].renk,weight:1,fillColor:HABITAT[h].renk,fillOpacity:.72})
-     .on("click",e=>{ L.DomEvent.stop(e); haritaTik(e.latlng); })
-     .addTo(K.habitat.grup);
+    kurKoy(K.habitat.grup,L.polygon(bant(parca,0,0.22,kiyiTaraf,0.25),{pane:"habitat",color:HABITAT[h].renk,weight:1,fillColor:HABITAT[h].renk,fillOpacity:.72})
+     .on("click",e=>{ L.DomEvent.stop(e); haritaTik(e.latlng); }),IL_NO[il]);
   });
-  K.bantlar.grup.clearLayers();
+  kurTemizle(K.bantlar.grup);
   const yumusak=sadelestir(anaKiyi,0.4);
+  Object.entries(TR.kurParcala(yumusak,4)).forEach(([p,parca])=>parca.forEach(c=>{ if(c.length<3) return;
   [[0,0.4,"0–5 m","#d6f4ff",.75],[0.4,1.2,"5–10 m","#8fd3f0",.6],[1.2,3,"10–20 m","#45a3d6",.5],[3,6,"20–50 m","#1f6aa8",.42]].forEach(([i,d,a,r,o])=>{
-    L.polygon(bant(yumusak,i,d,kiyiTaraf,1.2),{stroke:false,fillColor:r,fillOpacity:o}).bindTooltip("≈ "+a+" (temsili)",{sticky:true}).addTo(K.bantlar.grup);
-  });
+    kurKoy(K.bantlar.grup,L.polygon(bant(c,i,d,kiyiTaraf,1.2),{stroke:false,fillColor:r,fillOpacity:o}).bindTooltip("≈ "+a+" (temsili)",{sticky:true}),p);
+  }); }));
 }
 function bulanikCiz(){
   [[[41.775,35.965],7,4.2,20,"Kızılırmak"],[[41.415,36.675],5.5,3.5,35,"Yeşilırmak"],[[41.222,37.050],2.2,1.3,60,"Terme Çayı"],[[41.965,34.585],1.8,1.1,0,"Ayancık Çayı"],[[40.998,37.935],2,1.2,0,"Melet Irmağı"]].forEach(([m,rx,ry,a,ad])=>{
-    L.polygon(elips(m,rx,ry,a),{color:"#8c5a2b",weight:1,dashArray:"4 4",fillColor:"#b08968",fillOpacity:.3})
-     .bindPopup('<div class="pp"><h4>'+ad+' bulanıklık yayılımı</h4><p>Taşkın ve yağmur sonrası tipik yayılım alanı (temsili). Levrek ve lüfer, bulanık suyun temiz suyla birleştiği sınırda avlanır.</p></div>')
-     .addTo(K.bulanik.grup);
+    kurKoy(K.bulanik.grup,L.polygon(elips(m,rx,ry,a),{color:"#8c5a2b",weight:1,dashArray:"4 4",fillColor:"#b08968",fillOpacity:.3})
+     .bindPopup('<div class="pp"><h4>'+ad+' bulanıklık yayılımı</h4><p>Taşkın ve yağmur sonrası tipik yayılım alanı (temsili). Levrek ve lüfer, bulanık suyun temiz suyla birleştiği sınırda avlanır.</p></div>'),TR.kurIl(m,20));
   });
 }
 function noktalarCiz(){
-  K.noktalar.grup.clearLayers(); K.tatliNokta.grup.clearLayers();
+  kurTemizle(K.noktalar.grup); kurTemizle(K.tatliNokta.grup);
   NOKTALAR.forEach(n=>{
     let k=n.k;
     if(!n.tatli){
@@ -1838,9 +1853,8 @@ function noktalarCiz(){
     n.kGercek=k;
     const renk=n.yasak?"#dc2626":n.tatli?HABITAT[n.tip[0]].renk:(HABITAT[n.tip[0]]?.renk||"#14a39a");
     const ikon=L.divIcon({className:"",html:'<div class="pin" style="background:'+renk+'"><svg viewBox="0 0 24 24"><use href="#i-'+(n.yasak?"uyari":"olta")+'"/></svg></div>',iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28]});
-    L.marker(k,{icon:ikon,bubblingMouseEvents:false}).bindPopup(()=>noktaPopup(n),{maxWidth:320})
-      .on("click",()=>havaNoktaSec({ad:n.ad,k:k,tatli:!!n.tatli}))
-      .addTo(n.tatli?K.tatliNokta.grup:K.noktalar.grup);
+    kurKoy(n.tatli?K.tatliNokta.grup:K.noktalar.grup,L.marker(k,{icon:ikon,bubblingMouseEvents:false}).bindPopup(()=>noktaPopup(n),{maxWidth:320})
+      .on("click",()=>havaNoktaSec({ad:n.ad,k:k,tatli:!!n.tatli})),IL_NO[n.il]);
   });
 }
 const seciliAy=()=>+$("#ay-sec").value;
@@ -1921,7 +1935,7 @@ function derinSayiCiz(){
   const adim=Math.max(1,Math.ceil(70/pxKm)), aralikPx=z>=13?16:20;
   const konan=[], bos=(q)=>{ const pt=harita.latLngToLayerPoint(q); if(konan.some(k=>Math.abs(k.x-pt.x)<24&&Math.abs(k.y-pt.y)<15)) return false; konan.push(pt); return true; };
   ISTASYONLAR.forEach(st=>{
-    if(st.km%adim!==0||!b.contains(st.p)) return;
+    if(st.km%adim!==0||!b.contains(st.p)||!TR.gorunur(TR.kurIl(st.p,15))) return;
     let son=-1e9;
     SAYI_SEV.forEach(sv=>{
       const m=st.m[sv]; if(m==null) return;
@@ -1983,17 +1997,28 @@ async function canliCiz(ilk){
   if(!CK.acik) return;
   if(r.giris){ CK.grup.clearLayers(); if(ilk) haritaNotu("Canlı konumları görmek için giriş yap."); return; }
   const acikPop=[]; CK.grup.eachLayer(m=>{ if(m.isPopupOpen&&m.isPopupOpen()) acikPop.push(m._kid); });
-  CK.grup.clearLayers();
+  CK.grup.clearLayers(); CK.liste=r.liste; CK.isaret={};
   r.liste.forEach(k=>{ const ic=k.avatar?'<img src="'+esc(k.avatar)+'" alt="">':esc((k.kullanici_adi||"?")[0].toUpperCase());
     const m=L.marker([k.enlem,k.boylam],{zIndexOffset:1000,icon:L.divIcon({className:"",html:'<div class="canli-pin'+(k.ben?" ben":"")+'"><div class="ic">'+ic+'</div></div>',iconSize:[44,44],iconAnchor:[22,22]})})
       .bindPopup('<div class="canli-pop"><b>@'+esc(k.kullanici_adi)+'</b>'+(k.ben?' <span class="cip">sen</span>':'')+'<div class="soluk kucuk">son konum '+esc(k.zaman)+' · ~100 m</div>'+(k.not_metin?'<p>'+esc(k.not_metin)+'</p>':'')
         +(k.ben?'':'<div class="eylem"><button class="pay-kisi" data-kisi="'+esc(k.kullanici_id)+'">Profili gör</button><button data-canli-mesaj="'+esc(k.kullanici_id)+'">Mesaj</button></div>')+'</div>',{minWidth:190});
-    m._kid=k.kullanici_id; m.addTo(CK.grup); if(acikPop.includes(k.kullanici_id)) m.openPopup(); });
+    m._kid=k.kullanici_id; CK.isaret[k.kullanici_id]=m; m.addTo(CK.grup); if(acikPop.includes(k.kullanici_id)) m.openPopup(); });
+  canliListeCiz();
   if(ilk){ const digerleri=r.liste.filter(k=>!k.ben).length;
     haritaNotu(digerleri?digerleri+" balıkçının konumu görünüyor.":"Şu an konumunu paylaşan balıkçı yok."); }
 }
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-canli-mesaj]"); if(b&&window.paylasimSohbetAc) window.paylasimSohbetAc(b.dataset.canliMesaj); });
 window.addEventListener("canli-degisti",()=>{ if(CK.acik){ canliCiz(false); canliPanel(true); } });
+// Konumunu açan balıkçıların listesi: dokununca haritada yerine gider
+function canliListeCiz(){
+  const d=document.getElementById("cp-liste"); if(!d) return; const l=(CK.liste||[]).slice().sort((a,b)=>(b.ben?1:0)-(a.ben?1:0)||String(b.guncelleme).localeCompare(String(a.guncelleme)));
+  if(!CK.liste){ d.innerHTML='<p class="soluk kucuk">Yükleniyor…</p>'; return; }
+  d.innerHTML='<div class="cp-liste-bas">Konumu açık olanlar ('+l.length+')</div>'+(l.length?l.map(k=>'<button class="cp-kisi" data-cp-kisi="'+esc(k.kullanici_id)+'"><span class="av">'+(k.avatar?'<img src="'+esc(k.avatar)+'" alt="">':esc((k.kullanici_adi||"?")[0].toUpperCase()))+'</span><span>@'+esc(k.kullanici_adi)+(k.ben?' <small>(sen)</small>':'')+'<br><small>'+esc(k.zaman)+(k.not_metin?' · '+esc(k.not_metin):'')+'</small></span><span class="git">Göster ›</span></button>').join(""):'<p class="soluk kucuk" style="margin:4px 0">Şu an konumunu paylaşan kimse yok.</p>');
+}
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-cp-kisi]"); if(!b) return; const k=(CK.liste||[]).find(x=>x.kullanici_id===b.dataset.cpKisi); if(!k) return;
+  harita.setView([k.enlem,k.boylam],Math.max(harita.getZoom(),14));
+  if(window.matchMedia("(max-width:860px)").matches){ const d=document.getElementById("canli-panel"); if(d) d.hidden=true; }
+  const m=CK.isaret&&CK.isaret[k.kullanici_id]; if(m) setTimeout(()=>m.openPopup(),350); });
 function canliPanel(ac){
   let d=document.getElementById("canli-panel");
   if(!ac){ if(d) d.hidden=true; return; }
@@ -2006,9 +2031,10 @@ function canliPanel(ac){
     +'<label class="cp-satir"><span><b>👻 Hayalet avcı</b><small>'+(st.hayalet?'Açık: konumun kimseye görünmüyor.':'Kapalı: konumun paylaşılıyor (~100 m). Sen açana kadar açık kalır.')+'</small></span><span class="anahtar"><input type="checkbox" id="cp-hayalet"'+(st.hayalet?" checked":"")+'><i></i></span></label>'
     +'<div class="cp-satir"><span>Kimler görsün?</span><div class="seg3" id="cp-gor"><button data-v="takipci" class="'+(st.gor==="takipci"?"secili":"")+'">Takipçilerim</button><button data-v="herkes" class="'+(st.gor==="herkes"?"secili":"")+'">Herkes</button></div></div>'
     +'<input id="cp-not" maxlength="80" placeholder="Kısa not: Ör. mendirek ucu, levrek bakıyorum" value="'+esc(st.not)+'">'
-    +'<p class="soluk kucuk" style="margin:6px 0 0">Uygulama kapalıyken son konumun görünmeye devam eder; uygulamayı açınca güncellenir.</p>';
+    +'<p class="soluk kucuk" style="margin:6px 0 0">Uygulama kapalıyken son konumun görünmeye devam eder; uygulamayı açınca güncellenir.</p><div id="cp-liste"></div>';
   d.querySelector(".cp-kapat").onclick=()=>{ const b=document.querySelector("#bolge-sec [data-canli]"); if(b&&CK.acik) canliDegis(b); else d.hidden=true; };
   if(!st.giris) return;
+  canliListeCiz();
   $("#cp-hayalet").onchange=async e=>{ e.target.disabled=true; const ok=await ck.hayalet(e.target.checked); if(!ok) e.target.checked=!e.target.checked; e.target.disabled=false; canliPanel(true); };
   $("#cp-gor").onclick=e=>{ const b=e.target.closest("[data-v]"); if(!b) return; $$("#cp-gor button").forEach(x=>x.classList.toggle("secili",x===b)); ck.gor(b.dataset.v); };
   let zt; $("#cp-not").oninput=e=>{ clearTimeout(zt); zt=setTimeout(()=>ck.not(e.target.value),700); };
@@ -2283,6 +2309,11 @@ function aktifTurlerCiz(){
 function haritaTik(ll,ek){
   const p=[+ll.lat.toFixed(5),+ll.lng.toFixed(5)];
   if(secimModu){ harita.closePopup(); secimModuKapat(); secilenKonum=p; tutusModalAc(); return; }
+  // Yalnız seçili ilin içinde (ya da kıyısındaki denizde) dokununca bilgi verilir
+  if(!(ek&&ek.nokta)){ const s=TR.secim;
+    if(!s.length){ haritaNotu("Bilgi görmek için üstten bir il seç."); return; }
+    const il=TR.ilYakin(p,25);
+    if(!il||!s.includes(il.p)){ haritaNotu((il?il.ad+" seçili değil":"Bu nokta seçili ilin dışında")+". Bilgi için üstten il seç."); return; } }
   noktaAnaliz(p,ek);
 }
 function secimModuAc(){ location.hash="#harita"; secimModu=true; $("#ipucu-bant").style.display="block"; if(harita){ harita.closePopup(); harita.getContainer().classList.add("leaflet-crosshair","secim-aktif"); } }
@@ -2741,7 +2772,7 @@ function gunlukCiz(){
     +'<div class="kart"><b>'+(etk&&TAKIMLAR[etk[0]]?TAKIMLAR[etk[0]].kisa:"—")+'</b><span>en verimli takım</span></div>';
   if(!n){ $("#g-liste").innerHTML='<div class="bos">Henüz kayıt yok. “Haritadan tutuş ekle” ile ilk tutuşunu işaretle.</div>'; return; }
   $("#g-liste").innerHTML=gunluk.slice().sort((a,b)=>(b.tarih||"").localeCompare(a.tarih||"")).map(k=>{const t=turBul(k.tur);
-    return '<div class="kayit"><div>'+(k.foto?'<img class="g-kucuk" data-gfoto="'+k.id+'" alt="Tutuş fotoğrafı">':'')+'<div><b>'+esc(t?t.ad:"Nokta")+'</b> × '+esc(k.adet)+'<br><small>'+esc(k.tarih)+' · '+esc(RUZGARLAR[k.ruzgar]?.ad||"")+' · su: '+esc(k.su)+(k.takim&&TAKIMLAR[k.takim]?' · '+TAKIMLAR[k.takim].kisa:'')+'</small>'+(k.not?'<br><small>'+esc(k.not)+'</small>':'')+'</div></div><div style="display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap;justify-content:flex-end"><button class="ana" data-gpay="'+k.id+'">'+ik("gonder")+' Paylaş</button><button data-git="'+k.id+'">Haritada</button><button data-sil="'+k.id+'">Sil</button></div></div>';}).join("");
+    return '<div class="kayit"><div>'+(k.foto?'<img class="g-kucuk" data-gfoto="'+k.id+'" alt="Tutuş fotoğrafı">':'')+'<div><b>'+esc(t?t.ad:"Nokta")+'</b> × '+esc(k.adet)+'<br><small>'+esc(k.tarih)+' · '+esc(RUZGARLAR[k.ruzgar]?.ad||"")+' · su: '+esc(k.su)+(k.takim&&TAKIMLAR[k.takim]?' · '+TAKIMLAR[k.takim].kisa:'')+'</small>'+(k.not?'<br><small>'+esc(k.not)+'</small>':'')+'</div></div><div class="kayit-eylem"><button class="ana" data-gpay="'+k.id+'">'+ik("gonder")+' Paylaş</button><button data-git="'+k.id+'">Haritada</button><button data-sil="'+k.id+'">Sil</button></div></div>';}).join("");
   gFotoKucukler();
 }
 function gunlukKaydet(){ depoYaz(DEPO_G,gunluk); tutusKatmaniCiz(); gunlukCiz(); }
