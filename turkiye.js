@@ -338,6 +338,7 @@ function uygula(){ TR.secimAyarla([...taslak]); etiket(); panel(false); git(); y
   try{ aktifTurlerCiz(); }catch(e){} try{ turlerCiz(); }catch(e){} try{ ntIlDoldur(); neTutulur(); }catch(e){} }
 function git(){
   if(typeof harita==="undefined"||!harita) return; const s=TR.secim;
+  harita.invalidateSize(); const bo=harita.getSize(); if(bo.x<50||bo.y<50){ setTimeout(git,250); return; }
   if(!s.length){ harita.fitBounds([[35.85,25.9],[42.1,44.8]]); return; }
   const b=[90,180,-90,-180]; s.forEach(p=>{ const k=TR.ILP[p].b; b[0]=Math.min(b[0],k[0]); b[1]=Math.min(b[1],k[1]); b[2]=Math.max(b[2],k[2]); b[3]=Math.max(b[3],k[3]); });
   harita.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:[20,20]});

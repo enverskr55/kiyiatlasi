@@ -1092,7 +1092,7 @@ html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:br
 <script src="ayar.js?v=11"></script>
 <script src="veri.js"></script>
 <script src="tr-veri.js?v=27"></script>
-<script src="turkiye.js?v=33"></script>
+<script src="turkiye.js?v=34"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1652,7 +1652,7 @@ function haritaKur(){
   }
   harita=L.map("harita",{zoomControl:false,minZoom:5,maxZoom:18,preferCanvas:false,
     rotate:true,bearing:0,touchRotate:true,shiftKeyRotate:true,rotateControl:{closeOnZeroBearing:true,position:"bottomright"}});
-  if(TR.secim.length) setTimeout(()=>TR_UI.git(),0); else harita.fitBounds([[35.85,25.9],[42.1,44.8]]);
+  harita.setView([39.0,35.2],6); setTimeout(()=>TR_UI.git(),150);
   L.control.zoom({position:"bottomright"}).addTo(harita);
   L.control.scale({imperial:false,position:"bottomright"}).addTo(harita);
   const pane=(ad,z,gecirgen)=>{ const p=harita.createPane(ad,harita._rotatePane||undefined); p.style.zIndex=z; if(gecirgen) p.style.pointerEvents="none"; return p; };
