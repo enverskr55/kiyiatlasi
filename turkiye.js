@@ -102,7 +102,7 @@ function turBolgede(t,sb){ sb=sb||secimBolge(); if(t.tatli) return !t.hv||t.hv.s
 function secimEtiket(){ if(!secim.length) return "Tüm Türkiye"; if(secim.length===1) return ILP[secim[0]].ad; return secim.length+" il"; }
 
 // --- il verisi (OpenStreetMap / Overpass) ---
-const SUNUCU=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://overpass.private.coffee/api/interpreter"];
+const SUNUCU=["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.private.coffee/api/interpreter"];
 const YUK={}; // p → {durum, veri, hata}
 const OSM_KIYI=new Dizin(), KAPSAM=[]; // kıyı verisi yüklü il kutuları
 const SU=[], AKAR=[], NOKTA=[];
