@@ -1054,40 +1054,37 @@ function maruzHesapla(p){
   return out;
 }
 
-// EMODnet derinlik: görünür alan için tek görüntü, kara poligonuyla kırpılır (karaya taşma olmaz)
-const DerinlikKatmani=L.Layer?L.Layer.extend({
-  initialize(o){ this.o=o; this._tok=0; },
-  onAdd(map){
-    this._map=map; this._c=L.DomUtil.create("canvas","derinlik-tuval"); this._c.style.position="absolute"; this._c.style.opacity=this.o.opacity;
-    map.getPane("derinlik").appendChild(this._c);
-    map.on("moveend",this._ciz,this); map.on("zoomstart",this._gizle,this); this._ciz();
-  },
-  onRemove(map){ L.DomUtil.remove(this._c); map.off("moveend",this._ciz,this); map.off("zoomstart",this._gizle,this); },
-  getAttribution(){ return "Derinlik © EMODnet Bathymetry"; },
-  _gizle(){ if(this._c) this._c.style.visibility="hidden"; },
-  _ciz(){
-    const map=this._map; if(!map) return;
-    const sz=map.getSize(), b=map.getBounds(), dpr=Math.min(2,window.devicePixelRatio||1);
-    const w=Math.min(2048,Math.round(sz.x*dpr)), h=Math.min(2048,Math.round(sz.y*dpr));
-    const sw=L.CRS.EPSG3857.project(b.getSouthWest()), ne=L.CRS.EPSG3857.project(b.getNorthEast());
-    const url="https://ows.emodnet-bathymetry.eu/wms?service=WMS&request=GetMap&version=1.3.0&layers="+this.o.katman+"&styles=&format=image/png&transparent=true&crs=EPSG:3857&bbox="
-      +[sw.x,sw.y,ne.x,ne.y].map(v=>v.toFixed(1)).join(",")+"&width="+w+"&height="+h;
-    const tok=++this._tok, img=new Image(), merkez=map.getCenter(), zoom=map.getZoom();
+// EMODnet derinlik: WMS karoları tuvale çizilir, kara poligonu karodan silinir (karaya taşmaz)
+const _karaPx={};
+function karaPiksel(z){ // zoom başına projekte edilmiş kara halkaları
+  if(_karaPx[z]) return _karaPx[z];
+  return _karaPx[z]=[KARA_HALKASI].concat(ADALAR).map(r=>{
+    const pts=r.map(p=>L.CRS.EPSG3857.latLngToPoint(L.latLng(p[0],p[1]),z));
+    let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12; pts.forEach(q=>{if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y;});
+    return {pts,x0,y0,x1,y1};
+  });
+}
+const DerinlikKatmani=L.GridLayer?L.GridLayer.extend({
+  initialize(o){ L.setOptions(this,Object.assign({pane:"derinlik",attribution:"Derinlik © EMODnet Bathymetry"},o)); },
+  createTile(c,done){
+    const ts=this.getTileSize(), cv=document.createElement("canvas"); cv.width=ts.x; cv.height=ts.y;
+    const nw=c.scaleBy(ts), se=nw.add(ts);
+    const a=L.CRS.EPSG3857.project(L.CRS.EPSG3857.pointToLatLng(L.point(nw.x,se.y),c.z)), b=L.CRS.EPSG3857.project(L.CRS.EPSG3857.pointToLatLng(L.point(se.x,nw.y),c.z));
+    const url="https://ows.emodnet-bathymetry.eu/wms?service=WMS&request=GetMap&version=1.3.0&layers="+this.options.katman+"&styles=&format=image/png&transparent=true&crs=EPSG:3857&bbox="
+      +[a.x,a.y,b.x,b.y].map(v=>v.toFixed(2)).join(",")+"&width="+ts.x+"&height="+ts.y;
+    const img=new Image();
     img.onload=()=>{
-      if(tok!==this._tok||!this._map) return;
-      const c=this._c; c.width=w; c.height=h; c.style.width=sz.x+"px"; c.style.height=sz.y+"px";
-      // görüntü istendiğinde haritanın durumu ile çiz
-      const tl=map.containerPointToLayerPoint([0,0]); L.DomUtil.setPosition(c,tl);
-      const ctx=c.getContext("2d"); ctx.clearRect(0,0,w,h); ctx.drawImage(img,0,0,w,h);
-      ctx.globalCompositeOperation="destination-out"; ctx.beginPath();
-      const sx=w/sz.x, sy=h/sz.y;
-      [KARA_HALKASI].concat(ADALAR).forEach(r=>{ r.forEach((p,i)=>{ const q=map.latLngToContainerPoint(p); i?ctx.lineTo(q.x*sx,q.y*sy):ctx.moveTo(q.x*sx,q.y*sy); }); ctx.closePath(); });
-      ctx.fill(); ctx.globalCompositeOperation="source-over";
-      c.style.visibility=(map.getZoom()===zoom&&map.getCenter().equals(merkez))?"visible":"hidden";
-      this.fire("load");
+      const ctx=cv.getContext("2d"); ctx.drawImage(img,0,0);
+      ctx.globalCompositeOperation="destination-out"; ctx.beginPath(); let var_=false;
+      karaPiksel(c.z).forEach(r=>{
+        if(r.x1<nw.x||r.x0>se.x||r.y1<nw.y||r.y0>se.y) return; var_=true;
+        r.pts.forEach((q,i)=>{ const x=q.x-nw.x,y=q.y-nw.y; i?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.closePath();
+      });
+      if(var_) ctx.fill();
+      ctx.globalCompositeOperation="source-over"; done(null,cv);
     };
-    img.onerror=()=>this.fire("tileerror");
-    img.src=url;
+    img.onerror=()=>done(new Error("karo"),cv);
+    img.src=url; return cv;
   }
 }):null;
 
