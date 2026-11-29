@@ -1,7 +1,7 @@
 {
-  "name": "Samsun Kıyı Balıkçılık Atlası",
+  "name": "Kıyı Atlası · Sinop – Samsun – Ordu",
   "short_name": "Kıyı Atlası",
-  "description": "Samsun kıyısı balıkçılık haritası: derinlik, taban tipi, av noktaları, canlı hava ve deniz durumu.",
+  "description": "Sinop, Samsun ve Ordu kıyıları, göller ve barajlar için balıkçılık haritası: derinlik, taban tipi, av noktaları, canlı hava ve deniz durumu.",
   "lang": "tr",
   "id": "./",
   "start_url": "./#harita",
