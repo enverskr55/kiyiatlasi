@@ -151,7 +151,7 @@ function isle(j,il){
     if(t.natural==="coastline"&&e.type==="way"){ const c=dp(geo(e),0.00006); if(c.length>1) v.kiyi.push(c); return; }
     if(t.waterway==="river"||t.waterway==="canal"){ if(e.type!=="way") return; const g=geo(e); if(!ildeMi(g)) return; const c=dp(g,0.00015); if(c.length<2) return;
       const k=t.waterway+"|"+(ad||"#"+e.id); let o=akar.get(k); if(!o){ o={ad,tip:t.waterway,c:[]}; akar.set(k,o); } o.c.push(c); return; }
-    if(t.man_made||t.leisure==="fishing"||t.leisure==="marina"||t.harbour||t.natural==="cape"){
+    if(/^(breakwater|pier|groyne)$/.test(t.man_made||"")||t.leisure==="fishing"||t.leisure==="marina"||t.harbour||t.natural==="cape"){
       let k=null; if(e.type==="node") k=[e.lat,e.lon]; else { const g=geo(e); if(g.length){ const b=kutuHesap(g); k=[(b[0]+b[2])/2,(b[1]+b[3])/2]; } else if(e.bounds) k=[(e.bounds.minlat+e.bounds.maxlat)/2,(e.bounds.minlon+e.bounds.maxlon)/2]; }
       if(!k) return; if(!ilde(k)&&(t.leisure==="fishing"||ilYakin(k,8)!==il)) return; const tip=t.leisure==="fishing"?"balik":t.leisure==="marina"?"marina":t.natural==="cape"?"burun":t.harbour?"liman":t.man_made; v.nk.push({ad,tip,k:[+k[0].toFixed(5),+k[1].toFixed(5)]}); return; }
     if(t.natural==="water"||t.landuse==="reservoir"){
@@ -203,7 +203,7 @@ function veriEkle(p,v){
   if(v.kiyi.length){ v.kiyi.forEach(c=>OSM_KIYI.ekle(c,true)); KAPSAM.push([il.b[0]-.03,il.b[1]-.03,il.b[2]+.03,il.b[3]+.03]); }
   v.su.forEach(s=>SU.push(Object.assign({},s,{p,b:kutuHesap([].concat(...s.h))})));
   v.ak.forEach(a=>{ const L=a.c.reduce((s,c)=>{ let x=0; for(let i=1;i<c.length;i++) x+=km(c[i-1],c[i]); return s+x; },0); AKAR.push(Object.assign({},a,{p,L,b:kutuHesap([].concat(...a.c))})); });
-  v.nk.forEach(n=>NOKTA.push(Object.assign({},n,{p})));
+  v.nk=v.nk.filter(n=>NK_AD[n.tip]); v.nk.forEach(n=>NOKTA.push(Object.assign({},n,{p})));
   katmanEkle(p,v);
 }
 function olay(){ window.dispatchEvent(new CustomEvent("tr-veri")); }
