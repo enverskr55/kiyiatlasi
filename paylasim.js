@@ -716,10 +716,22 @@ function ckDurdur(sil){
   if(sil&&ben&&sb) sb.from("canli_konumlar").delete().eq("kullanici_id",ben.id).then(ckHaber);
 }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") ckBaslat(); else if(ckIzle!=null){ navigator.geolocation.clearWatch(ckIzle); ckIzle=null; } });
+// Hayalet avcı: açıkken konum gizli (silinir), kapalıyken konum kişi kapatana kadar paylaşılır
+window.canliKontrol={
+  durum:()=>({giris:!!(CANLI&&ben&&benProfil),hayalet:!ckAyar.acik,gor:ckAyar.gor,not:ckAyar.not||""}),
+  giris:()=>girisIste(),
+  hayalet(ac){ return new Promise(res=>{
+    if(ac){ ckAyar.acik=false; ckKaydet(); ckDurdur(true); bildir("Hayalet avcı açık: konumun gizlendi."); return res(true); }
+    if(!navigator.geolocation){ bildir("Bu cihaz konum desteklemiyor.",1); return res(false); }
+    navigator.geolocation.getCurrentPosition(async p=>{ ckAyar.acik=true; ckKaydet(); ckBaslat(); await ckGonder(p,true); bildir("Konumun paylaşılıyor. Hayalet avcıyı açana kadar açık kalır."); res(true); },
+      er=>{ bildir(er.code===1?"Konum izni verilmedi. Telefon ayarlarından bu siteye konum izni ver.":"Konum alınamadı. GPS'i aç.",1); res(false); },{enableHighAccuracy:true,timeout:15000}); }); },
+  gor(v){ ckAyar.gor=v; ckKaydet(); if(ckAyar.acik&&ben) sb.from("canli_konumlar").update({gorunurluk:v}).eq("kullanici_id",ben.id).then(ckHaber); },
+  not(t){ ckAyar.not=(t||"").trim().slice(0,80); ckKaydet(); if(ckAyar.acik&&ben) sb.from("canli_konumlar").update({not_metin:ckAyar.not||null}).eq("kullanici_id",ben.id).then(ckHaber); }
+};
 window.canliKonumVeri=async()=>{
   await baslat(); if(!CANLI||!ben) return {giris:true};
   const {data,error}=await sb.from("canli_konumlar").select("*").limit(300); if(error) throw error;
-  const taze=(data||[]).filter(k=>Date.now()-new Date(k.guncelleme)<20*60000);
+  const taze=data||[];
   const ids=taze.map(k=>k.kullanici_id); const pr=ids.length?Object.fromEntries(((await sb.from("profiller").select("id,kullanici_adi,avatar_yol").in("id",ids)).data||[]).map(x=>[x.id,x])):{};
   return {liste:taze.filter(k=>pr[k.kullanici_id]).map(k=>Object.assign({},k,{kullanici_adi:pr[k.kullanici_id].kullanici_adi,avatar:avatarUrl(pr[k.kullanici_id].avatar_yol),ben:k.kullanici_id===ben.id,zaman:once(k.guncelleme)}))};
 };
@@ -770,10 +782,7 @@ async function ayarlarSayfa(){
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent), kurulu=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   let h='<div class="ay-grup"><h3>Görünüm</h3><div class="ay-satir"><span>Tema<small>Koyu tema gece avında gözü yormaz.</small></span>'+seg("tema",tema,[["acik","Açık"],["koyu","Koyu"],["sistem","Otomatik"]])+'</div></div>';
   if(giris){
-    h+='<div class="ay-grup"><h3>Canlı konum</h3>'
-      +'<div class="ay-satir"><span>Konumumu canlı paylaş<small>Uygulama açıkken ~100 m hassasiyetle haritada görünürsün. Kapatınca hemen silinir; 20 dk güncellenmezse kendiliğinden gizlenir.</small></span><label class="anahtar"><input type="checkbox" id="ay-ck"'+(ckAyar.acik?" checked":"")+'><i></i></label></div>'
-      +'<div class="ay-satir"><span>Kimler görsün?</span>'+seg("ckgor",ckAyar.gor,[["takipci","Takipçilerim"],["herkes","Herkes"]])+'</div>'
-      +'<div class="ay-form"><label class="lbl" for="ay-cknot">Kısa not (isteğe bağlı)</label><input id="ay-cknot" maxlength="80" placeholder="Ör. Mendirek ucu, levrek bakıyorum" value="'+esc(ckAyar.not||"")+'"></div></div>';
+    h+='<div class="ay-grup"><h3>Konum</h3><div class="ay-satir"><span>Hayalet avcı modu '+(ckAyar.acik?'<b style="color:#16a34a">kapalı · konumun paylaşılıyor</b>':'<b>açık · konumun gizli</b>')+'<small>Haritadaki “Canlı” düğmesinden açıp kapatabilir, kimlerin göreceğini seçebilirsin.</small></span><button id="ay-canli-git">Aç</button></div></div>';
     h+='<div class="ay-grup"><h3>Hesap</h3>'
       +'<div class="ay-satir"><span>E-posta<small>'+esc(ben.email||"")+'</small></span></div>'
       +'<details class="ay-satir" style="display:block"><summary style="cursor:pointer">Kullanıcı adını değiştir <span class="soluk kucuk">(@'+esc(benProfil.kullanici_adi)+')</span></summary><div class="ay-form" style="padding:10px 0 0"><input id="ay-kadi" value="'+esc(benProfil.kullanici_adi)+'" maxlength="20" autocapitalize="none" autocomplete="off"><span class="soluk kucuk">3–20 karakter: küçük harf, rakam, nokta, alt çizgi. Eski QR kodların ve bağlantıların çalışmaz olur.</span><button class="ana" id="ay-kadi-kaydet">Kaydet</button></div></details>'
@@ -791,15 +800,12 @@ async function ayarlarSayfa(){
   a.innerHTML=h;
   a.querySelectorAll("[data-seg]").forEach(sg=>sg.onclick=e=>{ const b=e.target.closest("[data-v]"); if(!b) return; sg.querySelectorAll("button").forEach(x=>x.classList.toggle("secili",x===b));
     if(sg.dataset.seg==="tema") temaUygula(b.dataset.v);
-    if(sg.dataset.seg==="ckgor"){ ckAyar.gor=b.dataset.v; ckKaydet(); if(ckAyar.acik&&ckSon) sb.from("canli_konumlar").update({gorunurluk:ckAyar.gor}).eq("kullanici_id",ben.id).then(ckHaber); } });
+  });
   if($("#ay-rehber")) $("#ay-rehber").onclick=()=>{ const d=$("#rehber-ac"); d.open=true; d.scrollIntoView({behavior:"smooth"}); };
   if($("#ay-kur")) $("#ay-kur").onclick=async()=>{ if(kurulumIstegi){ kurulumIstegi.prompt(); await kurulumIstegi.userChoice; kurulumIstegi=null; } else bildir("Tarayıcı menüsünden “Ana ekrana ekle” ya da “Uygulamayı yükle”yi seç."); };
   if($("#ay-giris")) $("#ay-giris").onclick=()=>girisAc("giris");
   if(!giris) return;
-  $("#ay-ck").onchange=e=>{ ckAyar.acik=e.target.checked; ckKaydet();
-    if(ckAyar.acik){ ckBaslat(); navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>{ ckGonder(p,true); bildir("Canlı konum açık. Haritadaki “Canlı” düğmesiyle gör."); },er=>{ if(er.code===1){ ckAyar.acik=false; ckKaydet(); e.target.checked=false; bildir("Konum izni verilmedi. Telefon ayarlarından izin ver.",1); } },{enableHighAccuracy:true,timeout:15000}); }
-    else { ckDurdur(true); bildir("Canlı konum kapatıldı ve silindi."); } };
-  let nz; $("#ay-cknot").oninput=e=>{ clearTimeout(nz); nz=setTimeout(()=>{ ckAyar.not=e.target.value.trim(); ckKaydet(); if(ckAyar.acik&&ckSon) sb.from("canli_konumlar").update({not_metin:ckAyar.not||null}).eq("kullanici_id",ben.id).then(ckHaber); },600); };
+  $("#ay-canli-git").onclick=()=>{ location.hash="#harita"; setTimeout(()=>window.canliAc&&window.canliAc(),300); };
   $("#ay-kadi-kaydet").onclick=async e=>{ const ad=$("#ay-kadi").value.trim().toLowerCase();
     if(ad===benProfil.kullanici_adi) return; if(!/^[a-z0-9_.]{3,20}$/.test(ad)) return bildir("Kullanıcı adı uygun değil: 3–20 karakter, küçük harf, rakam, nokta, alt çizgi.",1);
     e.currentTarget.disabled=true; const r=await sb.from("profiller").update({kullanici_adi:ad}).eq("id",ben.id).select("id");

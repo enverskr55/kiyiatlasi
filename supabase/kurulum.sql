@@ -357,7 +357,7 @@ create policy "mesaj gönder" on public.mesajlar for insert to authenticated
 revoke update on public.profiller from anon, authenticated;
 grant update (ad, avatar_yol, biyografi, kullanici_adi) on public.profiller to authenticated;
 
--- Canlı konum: yalnızca açan kullanıcı, ~100 m'ye yuvarlanmış, 20 dk sonra görünmez
+-- Canlı konum (Hayalet avcı kapalıyken): ~100 m'ye yuvarlanmış, kişi kapatana kadar görünür
 create table if not exists public.canli_konumlar (
   kullanici_id uuid primary key references public.profiller(id) on delete cascade,
   enlem double precision not null,
@@ -374,8 +374,7 @@ grant select, insert, update, delete on public.canli_konumlar to authenticated;
 drop policy if exists "canlı konum görünür" on public.canli_konumlar;
 create policy "canlı konum görünür" on public.canli_konumlar for select to authenticated using (
   kullanici_id = (select auth.uid())
-  or (guncelleme > now() - interval '20 minutes'
-      and not ozel.engel_var(kullanici_id, (select auth.uid()))
+  or (not ozel.engel_var(kullanici_id, (select auth.uid()))
       and (gorunurluk = 'herkes' or exists (select 1 from public.takipler t where t.takip_eden = (select auth.uid()) and t.takip_edilen = kullanici_id))));
 drop policy if exists "canlı konum kendin ekle" on public.canli_konumlar;
 create policy "canlı konum kendin ekle" on public.canli_konumlar for insert to authenticated with check (kullanici_id = (select auth.uid()));

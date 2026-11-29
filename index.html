@@ -283,7 +283,7 @@ label.lbl{font-size:11.5px;font-weight:600;color:var(--metin3);text-transform:up
   .bolge-kutu button[data-der] small{max-width:62px;overflow:hidden;text-overflow:ellipsis}
 }
 .bolge-kutu button[data-pay].secili{background:#e0782a}
-#harita-notu{display:none;position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:800;background:rgba(10,28,42,.85);color:#fff;font:500 12px system-ui,sans-serif;padding:7px 12px;border-radius:10px;max-width:86%;text-align:center}
+#harita-notu{display:none;position:absolute;bottom:96px;left:50%;transform:translateX(-50%);z-index:800;background:rgba(10,28,42,.85);color:#fff;font:500 12px system-ui,sans-serif;padding:7px 12px;border-radius:10px;max-width:86%;text-align:center}
 .pay-pin{width:42px;height:42px;border-radius:50%;border:3px solid #fff;background:#e0782a;box-shadow:0 2px 8px rgba(0,0,0,.4);overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font:700 16px system-ui,sans-serif;position:relative}
 .pay-pin img{width:100%;height:100%;object-fit:cover}
 .pay-pin b{position:absolute;right:-2px;bottom:-2px;background:#0a1c2a;color:#fff;font-size:10px;border-radius:999px;padding:1px 5px;border:2px solid #fff}
@@ -576,6 +576,17 @@ div.tarif-gorsel,div.tur-gorsel{display:flex;align-items:center;justify-content:
 .g-foto-sec img{width:64px;height:64px;object-fit:cover;border-radius:10px}
 .kayit .g-kucuk{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none}
 .kayit>div:first-child{display:flex;gap:10px;align-items:flex-start;flex:1;min-width:0}
+#canli-panel{position:absolute;top:54px;left:50%;transform:translateX(-50%);z-index:820;width:min(340px,calc(100% - 16px));background:var(--kart);color:var(--metin);border:1px solid var(--cizgi);border-radius:14px;box-shadow:var(--golge2);padding:12px 14px}
+#canli-panel .cp-bas{display:flex;align-items:center;margin-bottom:6px}
+#canli-panel .cp-kapat{margin-left:auto;border:none;background:none;font-size:16px;color:var(--metin2);padding:2px 6px}
+#canli-panel .cp-satir{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--cizgi2);font-size:14px}
+#canli-panel .cp-satir>span:first-child{flex:1}#canli-panel small{display:block;color:var(--metin3);font-size:12px;margin-top:2px}
+#canli-panel .seg3{display:flex;gap:3px;background:var(--cizgi2);padding:3px;border-radius:10px}
+#canli-panel .seg3 button{border:none!important;background:transparent!important;padding:6px 9px;border-radius:8px;font-size:12.5px;color:var(--metin2)!important}
+#canli-panel .seg3 button.secili{background:var(--kart)!important;color:var(--metin)!important;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+#canli-panel input#cp-not{width:100%;padding:9px 10px;font-size:15px;margin-top:6px}
+/* Av günlüğü yer seçimi: katmanlar ve işaretler dokunuşu haritaya geçirsin */
+.secim-aktif .leaflet-interactive,.secim-aktif .leaflet-marker-icon{pointer-events:none!important}
 /* ===== Koyu tema ===== */
 html[data-tema=koyu]{--metin:#e4edf1;--metin2:#a7bac5;--metin3:#7d93a1;--zemin:#0b1720;--kart:#13232f;--cizgi:#25394a;--cizgi2:#1a2c3a;--vurgu-acik:#0f3433;--golge:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);color-scheme:dark}
 html[data-tema=koyu] input,html[data-tema=koyu] textarea,html[data-tema=koyu] select{background:#0f1d28;color:var(--metin);border-color:var(--cizgi)}
@@ -1543,11 +1554,7 @@ function haritaKur(){
   document.addEventListener("click",e=>{ if(!bs.contains(e.target)) derKapat(); });
   window.addEventListener("paylasim-degisti",()=>{ if(PAY.acik) payCiz(); });
   setTimeout(bolgeUygula,0);
-  harita.on("click",e=>{
-    const p=[+e.latlng.lat.toFixed(5),+e.latlng.lng.toFixed(5)];
-    if(secimModu){ secimModuKapat(); secilenKonum=p; tutusModalAc(); return; }
-    noktaAnaliz(p);
-  });
+  harita.on("click",e=>haritaTik(e.latlng));
 }
 
 function karaCiz(){
@@ -1635,8 +1642,9 @@ function kiyiyaBagliCiz(){
     const i1=kmIndeks(e), i2=kmIndeks(b); // dizi doğudan batıya
     const parca=KIYI.slice(Math.min(i1,i2),Math.max(i1,i2)+1);
     if(parca.length<2) return;
+    // Şeride dokunmak da haritaya dokunmak gibi: derinlik, kıyıya uzaklık, hava (ve seçim modunda işaretleme)
     L.polygon(bant(parca,0,0.22,kiyiTaraf,0.25),{pane:"habitat",color:HABITAT[h].renk,weight:1,fillColor:HABITAT[h].renk,fillOpacity:.72})
-     .bindPopup(()=>'<div class="pp"><h4>'+esc(HABITAT[h].ad)+'</h4><div class="alt">'+il+'</div><p>'+esc(acik)+'</p>'+habitatTurleri(h)+'<div class="alt" style="margin-top:8px">Taban tipi genel gözleme dayanır; sahada doğrula.</div></div>',{maxWidth:300})
+     .on("click",e=>{ L.DomEvent.stop(e); haritaTik(e.latlng); })
      .addTo(K.habitat.grup);
   });
   K.bantlar.grup.clearLayers();
@@ -1799,7 +1807,7 @@ async function payCiz(){
 }
 /* ---------- Canlı konum katmanı: konumunu paylaşan balıkçılar ---------- */
 const CK={acik:false,grup:L.layerGroup(),zt:null};
-function canliDegis(b){ CK.acik=!CK.acik; b.classList.toggle("secili",CK.acik);
+function canliDegis(b){ CK.acik=!CK.acik; b.classList.toggle("secili",CK.acik); canliPanel(CK.acik);
   if(CK.acik){ CK.grup.addTo(harita); canliCiz(true); clearInterval(CK.zt); CK.zt=setInterval(()=>{ const h=location.hash.replace("#",""); if(document.visibilityState==="visible"&&(h===""||h==="harita")) canliCiz(false); },30000); }
   else { clearInterval(CK.zt); CK.grup.remove(); CK.grup.clearLayers(); } }
 window.canliAc=()=>{ const b=document.querySelector("#bolge-sec [data-canli]"); if(b&&!CK.acik) canliDegis(b); };
@@ -1812,14 +1820,33 @@ async function canliCiz(ilk){
   CK.grup.clearLayers();
   r.liste.forEach(k=>{ const ic=k.avatar?'<img src="'+esc(k.avatar)+'" alt="">':esc((k.kullanici_adi||"?")[0].toUpperCase());
     const m=L.marker([k.enlem,k.boylam],{zIndexOffset:1000,icon:L.divIcon({className:"",html:'<div class="canli-pin'+(k.ben?" ben":"")+'"><div class="ic">'+ic+'</div></div>',iconSize:[44,44],iconAnchor:[22,22]})})
-      .bindPopup('<div class="canli-pop"><b>@'+esc(k.kullanici_adi)+'</b>'+(k.ben?' <span class="cip">sen</span>':'')+'<div class="soluk kucuk">'+esc(k.zaman)+' · konum ~100 m</div>'+(k.not_metin?'<p>'+esc(k.not_metin)+'</p>':'')
+      .bindPopup('<div class="canli-pop"><b>@'+esc(k.kullanici_adi)+'</b>'+(k.ben?' <span class="cip">sen</span>':'')+'<div class="soluk kucuk">son konum '+esc(k.zaman)+' · ~100 m</div>'+(k.not_metin?'<p>'+esc(k.not_metin)+'</p>':'')
         +(k.ben?'':'<div class="eylem"><button class="pay-kisi" data-kisi="'+esc(k.kullanici_id)+'">Profili gör</button><button data-canli-mesaj="'+esc(k.kullanici_id)+'">Mesaj</button></div>')+'</div>',{minWidth:190});
     m._kid=k.kullanici_id; m.addTo(CK.grup); if(acikPop.includes(k.kullanici_id)) m.openPopup(); });
   if(ilk){ const digerleri=r.liste.filter(k=>!k.ben).length;
-    haritaNotu(digerleri?digerleri+" balıkçı şu an konumunu paylaşıyor.":"Şu an konumunu paylaşan balıkçı yok. Kendi konumunu Profil › Ayarlar'dan açabilirsin."); }
+    haritaNotu(digerleri?digerleri+" balıkçının konumu görünüyor.":"Şu an konumunu paylaşan balıkçı yok."); }
 }
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-canli-mesaj]"); if(b&&window.paylasimSohbetAc) window.paylasimSohbetAc(b.dataset.canliMesaj); });
-window.addEventListener("canli-degisti",()=>{ if(CK.acik) canliCiz(false); });
+window.addEventListener("canli-degisti",()=>{ if(CK.acik){ canliCiz(false); canliPanel(true); } });
+function canliPanel(ac){
+  let d=document.getElementById("canli-panel");
+  if(!ac){ if(d) d.hidden=true; return; }
+  if(!d){ d=document.createElement("div"); d.id="canli-panel"; $("#harita").parentNode.appendChild(d); L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); }
+  d.hidden=false;
+  const ck=window.canliKontrol, st=ck?ck.durum():{giris:false};
+  if(!st.giris){ d.innerHTML='<div class="cp-bas"><b>Canlı balıkçılar</b><button class="cp-kapat" aria-label="Kapat">✕</button></div><p class="kucuk" style="margin:4px 0 8px">Konumunu paylaşan balıkçıları görmek ve kendi konumunu paylaşmak için giriş yap.</p><button class="ana" id="cp-giris" style="width:100%;justify-content:center">Giriş yap</button>';
+    $("#cp-giris").onclick=()=>ck&&ck.giris(); }
+  else d.innerHTML='<div class="cp-bas"><b>Canlı balıkçılar</b><button class="cp-kapat" aria-label="Kapat">✕</button></div>'
+    +'<label class="cp-satir"><span><b>👻 Hayalet avcı</b><small>'+(st.hayalet?'Açık: konumun kimseye görünmüyor.':'Kapalı: konumun paylaşılıyor (~100 m). Sen açana kadar açık kalır.')+'</small></span><span class="anahtar"><input type="checkbox" id="cp-hayalet"'+(st.hayalet?" checked":"")+'><i></i></span></label>'
+    +'<div class="cp-satir"><span>Kimler görsün?</span><div class="seg3" id="cp-gor"><button data-v="takipci" class="'+(st.gor==="takipci"?"secili":"")+'">Takipçilerim</button><button data-v="herkes" class="'+(st.gor==="herkes"?"secili":"")+'">Herkes</button></div></div>'
+    +'<input id="cp-not" maxlength="80" placeholder="Kısa not: Ör. mendirek ucu, levrek bakıyorum" value="'+esc(st.not)+'">'
+    +'<p class="soluk kucuk" style="margin:6px 0 0">Uygulama kapalıyken son konumun görünmeye devam eder; uygulamayı açınca güncellenir.</p>';
+  d.querySelector(".cp-kapat").onclick=()=>{ const b=document.querySelector("#bolge-sec [data-canli]"); if(b&&CK.acik) canliDegis(b); else d.hidden=true; };
+  if(!st.giris) return;
+  $("#cp-hayalet").onchange=async e=>{ e.target.disabled=true; const ok=await ck.hayalet(e.target.checked); if(!ok) e.target.checked=!e.target.checked; e.target.disabled=false; canliPanel(true); };
+  $("#cp-gor").onclick=e=>{ const b=e.target.closest("[data-v]"); if(!b) return; $$("#cp-gor button").forEach(x=>x.classList.toggle("secili",x===b)); ck.gor(b.dataset.v); };
+  let zt; $("#cp-not").oninput=e=>{ clearTimeout(zt); zt=setTimeout(()=>ck.not(e.target.value),700); };
+}
 
 function haritaNotu(m){ let d=document.getElementById("harita-notu"); if(!d){ d=document.createElement("div"); d.id="harita-notu"; $("#harita").parentNode.appendChild(d); }
   d.textContent=m; d.style.display="block"; clearTimeout(haritaNotu.t); haritaNotu.t=setTimeout(()=>d.style.display="none",4000); }
@@ -2006,6 +2033,7 @@ async function noktaAnaliz(p){
       if(bA) h+='<div style="margin-top:8px"><span class="cip '+(bA==="kiyi"?"yesil":"mavi")+'">'+(bA==="kiyi"?"Kıyı balıkçılığı bölgesi (0–50 m)":"Açık deniz balıkçılığı (50 m+)")+'</span></div>';
       h+='<div class="ah-ozet"><div><small>Derinlik</small><b>'+(st.derinlik!=null?fmt(Math.max(0,-st.derinlik),1)+' m':'—')+'</b><i>'+(st.canliDer?'EMODnet ölçüm':'kıyı tablosundan tahmin')+'</i></div>'
         +'<div><small>Kıyıya uzaklık</small><b>'+(y.kiyida||m<15?'Kıyı çizgisinde':m<1000?fmt(m)+' m':fmt(m/1000,1)+' km')+'</b><i>'+(seg&&m<2000?HABITAT[seg[2]].ad:m>=2000?fmt(m/1852,1)+" deniz mili":"")+'</i></div></div>';
+      if(seg&&m<400&&seg[4]) h+='<div class="alt" style="margin-top:6px"><b>'+esc(HABITAT[seg[2]].ad)+':</b> '+esc(seg[4])+'</div>';
       h+='<div class="bas">Kıyıdan açığa derinlik</div>'+(st.profil?profilSvg(st.profil.deg,st.profil.uzun,m):(st.ist?profilSvg([0].concat(st.ist[4]),5000,m)+'<div class="alt">Kaba önizleme, ölçüm profili yükleniyor…</div>':'<div class="soluk kucuk">Profil yükleniyor…</div>'));
       if(m>150||(st.derinlik!=null&&-st.derinlik>50)) h+=tekneHtml(y,st,m);
       if(st.ist&&st.ist[3]) h+='<div class="alt">Bu kıyıda 5 m: '+(st.ist[3][1]!=null?fmt(st.ist[3][1])+' m':'>12 km')+' · 10 m: '+(st.ist[3][2]!=null?fmt(st.ist[3][2])+' m':'—')+' · 20 m: '+(st.ist[3][3]!=null?fmt(st.ist[3][3])+' m':'—')+' açıkta</div>';
@@ -2053,8 +2081,13 @@ function aktifTurlerCiz(){
   const ay=seciliAy(), l=TURLER.filter(t=>t.a[ay]>0).sort((a,b)=>b.a[ay]-a.a[ay]);
   $("#aktif-turler").innerHTML=l.map(t=>'<span class="cip '+(t.a[ay]===2?"sicak":"")+'" title="'+(t.a[ay]===2?"Bol":"Var")+'">'+t.ad+(t.tatli?" 💧":t.kiyi?"":" ⛵")+'</span>').join("")+'<div class="soluk" style="font-size:11px;margin-top:4px">Turuncu: bol · ⛵ tekneden</div>';
 }
-function secimModuAc(){ location.hash="#harita"; secimModu=true; $("#ipucu-bant").style.display="block"; if(harita) harita.getContainer().classList.add("leaflet-crosshair"); }
-function secimModuKapat(){ secimModu=false; $("#ipucu-bant").style.display="none"; if(harita) harita.getContainer().classList.remove("leaflet-crosshair"); }
+function haritaTik(ll){
+  const p=[+ll.lat.toFixed(5),+ll.lng.toFixed(5)];
+  if(secimModu){ harita.closePopup(); secimModuKapat(); secilenKonum=p; tutusModalAc(); return; }
+  noktaAnaliz(p);
+}
+function secimModuAc(){ location.hash="#harita"; secimModu=true; $("#ipucu-bant").style.display="block"; if(harita){ harita.closePopup(); harita.getContainer().classList.add("leaflet-crosshair","secim-aktif"); } }
+function secimModuKapat(){ secimModu=false; $("#ipucu-bant").style.display="none"; if(harita) harita.getContainer().classList.remove("leaflet-crosshair","secim-aktif"); }
 
 /* ============================================================
    5. CANLI HAVA VE DENİZ (Open-Meteo)
@@ -2515,6 +2548,6 @@ function basla(){
 }
 basla();
 </script>
-<script src="paylasim.js?v=22"></script>
+<script src="paylasim.js?v=25"></script>
 </body>
 </html>
