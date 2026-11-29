@@ -365,8 +365,8 @@ function kurIl(q,maxKm){ const a=(+q[0]).toFixed(3)+","+(+q[1]).toFixed(3); if(k
   let en=null,ed=maxKm||25; for(const p of KURATOR){ const i=ILP[p]; if(i.halka.some(r=>pip(q,r))){ en=p; break; } }
   if(en==null) for(const p of KURATOR){ ILP[p].halka.forEach(r=>{ if(!kutuda(q,ILP[p].b,.4)) return; const d=cizgiUz(q,r.concat([r[0]])); if(d<ed){ed=d;en=p;} }); }
   kurOn.set(a,en); return en; }
-function kurParcala(c,maxKm){ const o={}; let cur=null,cp=null;
-  c.forEach(q=>{ const p=kurIl(q,maxKm); if(p!==cp){ if(cur&&cur.length>1&&cp!=null) (o[cp]=o[cp]||[]).push(cur); cur=cur&&p!=null&&cp!=null?[cur[cur.length-1]]:[]; cp=p; } cur.push(q); });
+function kurParcala(c,maxKm){ const o={}; let cur=[],cp;
+  c.forEach(q=>{ const p=kurIl(q,maxKm); if(p!==cp){ if(cur.length>1&&cp!=null) (o[cp]=o[cp]||[]).push(cur); cur=cur.length&&p!=null&&cp!=null?[cur[cur.length-1]]:[]; cp=p; } cur.push(q); });
   if(cur&&cur.length>1&&cp!=null) (o[cp]=o[cp]||[]).push(cur); return o; }
 
 return {IL,ILP,kurIl,kurParcala,gorunur,NK_TATLI,IL_ADA,KURATOR,DENIZ_AD,HAVZA_AD,NE_GOL,KARA,
