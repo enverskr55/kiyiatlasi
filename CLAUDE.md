@@ -8,6 +8,7 @@ Uygulamada kullanıcıya görünen her değişiklikten sonra:
 1. Kılavuzun ilgili bölümünü güncelle (docs araçlarıyla; önce oku, sadece değişen yeri düzenle).
 2. "Değişiklik geçmişi" tablosunun en üstüne tarih · sürüm (sw.js SURUM) · tek satır ekle.
 3. Girişteki "Bu kılavuz uygulamanın N. sürümünü anlatır." cümlesini güncelle.
+4. Altyapı/güvenlik/dosya değişikliklerini "Yönetici notları" sekmesine işle (sır, şifre, anahtar yazma).
 Kullanıcıyla Türkçe konuş.
 
 ## Yayınlama
