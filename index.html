@@ -1141,7 +1141,7 @@ function havaCiz(){
   if(dalga!=null&&dalga>=1.5) y.push(["uyari","<b>Dalga yüksek ("+fmt(dalga,1)+" m).</b> Mendirek ve kayalıklara çıkma."]);
   if(egilim!=null&&egilim<=-1) y.push(["basinc","<b>Basınç düşüyor</b> ("+fmt(egilim,1)+" hPa/3 sa). Cephe öncesi balık aktifleşebilir."]);
   else if(egilim!=null&&egilim>=1.5) y.push(["basinc","<b>Basınç hızla yükseliyor.</b> Hava düzeliyor, deniz yatışırken levrek fırsatı."]);
-  if(R) y.push(["ruzgar","<b>"+R.ad+":</b> "+(R.kiyidan?"Karadan esiyor, kıyı sakin.":"Denizden esiyor, dalga vuran kıyılar: "+NOKTALAR.filter(n=>n.maruz.includes(ruzKey)).map(n=>n.ad.split(" ")[0]).slice(0,4).join(", ")+".")]);
+  if(R) y.push(["ruzgar","<b>"+R.ad+":</b> "+(R.kiyidan?"Karadan esiyor, kıyı sakin.":"Denizden esiyor, dalga vuran kıyılar: "+NOKTALAR.filter(n=>n.maruz.includes(ruzKey)).map(n=>n.ad.replace(/ (Kıyısı.*|Ağzı|Dalgakıranları|Sahili|Kayalık Kıyı)$/,"")).slice(0,4).join(", ")+".")]);
   if(c.wind_gusts_10m>=50) y.push(["uyari","<b>Sert hamle ("+fmt(c.wind_gusts_10m)+" km/sa).</b> Tekneyle çıkma."]);
   $("#hava-zaman").textContent="Güncelleme "+c.time.slice(11,16)+" · "+havaYer.k[0].toFixed(3)+", "+havaYer.k[1].toFixed(3);
   $("#hava-icerik").innerHTML=
