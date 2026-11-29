@@ -919,8 +919,6 @@ qrAcilis();
 window.paylasimHaritaVeri=async()=>{ await baslat(); const l=CANLI?(sb?await canli.haritaListe():[]):await yerel.haritaListe();
   return l.map(g=>Object.assign(g,{zaman:once(g.olusturma)})); };
 window.paylasimProfilAc=uid=>{ location.hash="#paylasim"; setTimeout(()=>{ baslat().then(()=>profilAc(uid)); },150); };
-})();
-
 /* =================== BALIK NOKTASI PUAN VE YORUMLARI =================== */
 // Haritadaki nokta penceresinde <div class="ny" data-ny="anahtar" data-ad data-il data-k="enlem,boylam"> yer tutucusu kendiliğinden doldurulur
 const NY_ON=new Map();
@@ -989,3 +987,5 @@ document.addEventListener("click",async e=>{
     const r=await sb.from("sikayetler").insert({sikayet_eden:ben.id,kullanici_id:x?x.kullanici_id:null,neden:("Nokta yorumu #"+sk.dataset.nySikayet+": "+n).slice(0,300)});
     bildir(r.error?"Gönderilemedi: "+r.error.message:"Teşekkürler, şikâyetin incelenecek.",!!r.error); }
 },true); // yakalama aşaması: harita pencereleri tıklamanın yukarı yayılmasını durduruyor
+
+})();

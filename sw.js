@@ -1,7 +1,7 @@
 // Kıyı Atlası – çevrimdışı önbellek
-const SURUM = "kiyi-atlasi-v42";
+const SURUM = "kiyi-atlasi-v43";
 const KABUK = SURUM + "-kabuk", KARO = SURUM + "-karo", VERI = SURUM + "-veri";
-const CEKIRDEK = ["./", "./index.html", "./ayar.js?v=11", "./veri.js", "./tr-veri.js?v=27", "./turkiye.js?v=39", "./paylasim.js?v=33", "./gizlilik.html", "./kosullar.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
+const CEKIRDEK = ["./", "./index.html", "./ayar.js?v=11", "./veri.js", "./tr-veri.js?v=27", "./turkiye.js?v=39", "./paylasim.js?v=34", "./gizlilik.html", "./kosullar.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js", "https://cdn.jsdelivr.net/npm/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"];
 const KARO_LIMIT = 2500;
 
