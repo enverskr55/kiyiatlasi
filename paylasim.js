@@ -9,7 +9,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const avatarUrl=yol=>(yol&&sb)?sb.storage.from("fotograflar").getPublicUrl(yol).data.publicUrl:null;
 const avatarHtml=(ad,yol,cls)=>'<span class="avatar'+(cls?" "+cls:"")+'">'+(avatarUrl(yol)?'<img src="'+esc(avatarUrl(yol))+'" alt="" loading="lazy">':esc(((ad||"?")[0]||"?").toUpperCase()))+'</span>';
 const ik=(id)=>'<svg class="ik"><use href="#i-'+id+'"/></svg>';
-let profilHedef=null, hedefGonderi=null, hedefYorum=false, prListe=[];
+let profilHedef=null, hedefGonderi=null, hedefYorum=false, prListe=[], prSekme="gonderi";
 let sb=null, ben=null, benProfil=null, mod="herkes", profilId=null, hazir=false, secilenFoto=null, secilenVideo=false, onizlemeUrl=null;
 const urlHavuzu=[], haritaHavuzu=[];
 
@@ -176,6 +176,7 @@ function hesapCiz(){
     return;
   }
   if(ben&&benProfil){
+    k.innerHTML=""; girisKapat(); bekleyenProfilAc(); return;
     k.innerHTML='<div class="p-ben"><div class="avatar">'+esc(benProfil.kullanici_adi[0].toUpperCase())+'</div><div><b>@'+esc(benProfil.kullanici_adi)+'</b><div class="soluk kucuk">'+esc(ben.email||"")+'</div></div>'
       +'<div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button id="p-profilim">Profilim</button><button id="p-cikis">Çıkış</button></div></div>';
     $("#p-cikis").onclick=async()=>{ await sb.auth.signOut(); };
@@ -369,7 +370,9 @@ function yeniKur(){
   const turSec=$("#p-tur");
   turSec.innerHTML='<option value="">Tür (isteğe bağlı)</option>'+(typeof TURLER!=="undefined"?TURLER:[]).map(t=>'<option>'+esc(t.ad)+'</option>').join("")+'<option>Manzara / bölge</option>';
   $("#p-foto-btn").onclick=()=>$("#p-foto").click();
-  $("#p-yeni-ac").onclick=()=>{ const k=$("#p-yeni"); k.hidden=!k.hidden; if(!k.hidden) $("#p-metin").focus(); };
+  $("#p-yeni-ac").onclick=()=>{ if(CANLI&&!(ben&&benProfil)) return girisIste(); const k=$("#p-yeni"); k.hidden=!k.hidden; if(!k.hidden){ window.scrollTo({top:0,behavior:"smooth"}); $("#p-metin").focus(); } };
+  $("#p-yeni-kapat").onclick=()=>{ $("#p-yeni").hidden=true; };
+  aramaKur();
   $("#p-foto").onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
     try{
       if(f.type.startsWith("video/")){
@@ -389,10 +392,12 @@ function yeniKur(){
     try{
       let enlem=null,boylam=null; const k=$("#p-konum").value;
       if(k==="harita"){ if(typeof analizNokta==="undefined"||!analizNokta) throw new Error("Önce haritada bir yere dokun."); [enlem,boylam]=analizNokta; }
+      if(k==="gunluk"&&taslakKonum) [enlem,boylam]=taslakKonum;
       if(k==="gps"){ const p=await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{timeout:10000})); enlem=p.coords.latitude; boylam=p.coords.longitude; }
       if(enlem!=null){ enlem=Math.round(enlem*100)/100; boylam=Math.round(boylam*100)/100; } // ~1 km: tam av noktası paylaşılmaz
       await api().paylas({blob:secilenFoto,video:secilenVideo,metin:$("#p-metin").value.trim().slice(0,1000),tur:$("#p-tur").value||null,enlem,boylam});
       secilenFoto=null; secilenVideo=false; $("#p-yeni").hidden=true; $("#p-onizleme").innerHTML=""; $("#p-foto").value=""; $("#p-metin").value=""; $("#p-tur").value="";
+      taslakKonum=null; $('#p-konum option[value="gunluk"]').hidden=true; $("#p-konum").value="";
       bildir("Paylaşıldı."); degisti(); mod="herkes"; profilId=null; sekmeIsaretle(); akisYenile();
     }catch(x){ bildir(x.code===1?"Konum izni verilmedi.":"Paylaşılamadı: "+(x.message||x),1); }
     b.disabled=false; b.innerHTML=ik("gonder")+" Paylaş";
@@ -434,7 +439,8 @@ async function baslaDevam(){
       sb=window.supabase.createClient(AYAR.supabaseUrl,AYAR.supabaseAnonKey);
       const {data}=await sb.auth.getSession(); ben=data.session?data.session.user:null; await profilYukle();
       if(!(ben&&benProfil)){ let gec=false; try{ gec=sessionStorage.getItem("kiyi_giris_gec")==="1"; }catch(e){} if(!gec) girisAc(ben?null:"kayit"); }
-      sb.auth.onAuthStateChange(async(_e,s)=>{ const once_=ben&&ben.id; ben=s?s.user:null; await profilYukle(); hesapCiz(); akisYenile(); rozetGuncelle(); if((ben&&ben.id)!==once_) sosyalYenile(); });
+      sb.auth.onAuthStateChange(async(_e,s)=>{ const once_=ben&&ben.id; ben=s?s.user:null; await profilYukle(); hesapCiz(); akisYenile(); rozetGuncelle(); if((ben&&ben.id)!==once_){ sosyalYenile(); if(ben) ckBaslat(); else ckDurdur(false); window.dispatchEvent(new Event("canli-degisti")); } });
+      if(ben) ckBaslat();
       rozetGuncelle(); setInterval(()=>{ if(document.visibilityState==="visible") rozetGuncelle(); },45000);
       document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") rozetGuncelle(); });
     }catch(e){ $("#p-hesap").innerHTML='<div class="dikkat-kutu">Sunucuya bağlanılamadı. İnternet bağlantını kontrol et.</div>'; }
@@ -458,16 +464,19 @@ async function profilSayfa(){
   if(!p){ alan.innerHTML='<div class="kart pr-kart">Bu profil bulunamadı.</div>'; ak.innerHTML=""; return; }
   const benim=!!(ben&&ben.id===uid), s=await canli.sayac(uid), takipte=!benim&&ben?await canli.takipDurum(uid):false;
   const av=avatarUrl(p.avatar_yol);
-  alan.innerHTML='<div class="kart pr-kart">'
-    +(profilHedef&&!benim&&ben?'<button class="baglanti kucuk" id="pr-geri" style="float:left">← Profilim</button>':'')
+  alan.innerHTML=(!ben?'<div class="katil-bant"><div><b>Kıyı Atlası’na hoş geldin</b><small>@'+esc(p.kullanici_adi)+' seni bekliyor. Ücretsiz kayıt ol, takip et.</small></div><button data-giris>Kayıt ol</button></div>':'')
+    +'<div class="kart pr-kart"><div class="pr-ust">'
+    +(profilHedef&&!benim&&ben?'<button id="pr-geri" style="margin-right:auto;width:auto;padding:0 10px" aria-label="Profilime dön">← Profilim</button>':'')
+    +'<button id="pr-paylas" title="Profili paylaş" aria-label="Profili paylaş">'+ik("qr")+'</button>'
+    +(benim?'<a href="#ayarlar" title="Ayarlar" aria-label="Ayarlar">'+ik("ayar")+'</a>':'')+'</div>'
     +'<div class="pr-avatar">'+(av?'<img src="'+esc(av)+'" alt="Profil fotoğrafı">':esc(p.kullanici_adi[0].toUpperCase()))+'</div>'
     +'<p class="pr-ad">'+esc(p.ad||("@"+p.kullanici_adi))+'</p>'+(p.ad?'<p class="pr-kadi">@'+esc(p.kullanici_adi)+'</p>':'')
     +(p.biyografi?'<p class="pr-bio">'+esc(p.biyografi)+'</p>':(benim?'<p class="pr-bio soluk">Kendini tanıtan kısa bir yazı ekle.</p>':''))
     +'<div class="pr-sayac"><button disabled><b>'+s.gonderi+'</b>gönderi</button><button data-liste="takipci"><b>'+s.takipci+'</b>takipçi</button><button data-liste="takip"><b>'+s.takip+'</b>takip</button></div>'
     +'<div class="pr-eylem">'+(benim
-      ?'<button class="ana" id="pr-duzenle-ac">Profili düzenle</button><a class="dugme" href="#mesajlar">'+ik("mesaj")+' Mesajlar</a><button id="pr-cikis">Çıkış</button>'
-      :(ben?'<button class="'+(takipte?"":"ana")+'" id="pr-takip">'+(takipte?"Takibi bırak":"Takip et")+'</button><button id="pr-mesaj">'+ik("mesaj")+' Mesaj</button><button id="pr-diger" aria-label="Diğer">⋯</button>'
-        :'<button class="ana" data-giris>Takip etmek için giriş yap</button>'))+'</div>'
+      ?'<button class="ana" id="pr-duzenle-ac">Profili düzenle</button><button id="pr-paylas2">'+ik("qr")+' Profili paylaş</button>'
+      :(ben?'<button class="'+(takipte?"":"ana")+'" id="pr-takip">'+(takipte?"Takibi bırak":"Takip et")+'</button><button id="pr-mesaj">'+ik("mesaj")+' Mesaj</button><button id="pr-diger" aria-label="Şikâyet et / engelle">⋯</button>'
+        :'<button class="ana" data-giris>Takip etmek için kayıt ol</button>'))+'</div>'
     +'<div id="pr-kisi-liste"></div>'
     +(benim?'<div class="pr-duzen" id="pr-duzen" hidden>'
       +'<div class="pr-foto-sec"><div class="pr-avatar" style="width:64px;height:64px;line-height:64px;font-size:26px;margin:0" id="pr-foto-on">'+(av?'<img src="'+esc(av)+'" alt="">':esc(p.kullanici_adi[0].toUpperCase()))+'</div>'
@@ -475,18 +484,18 @@ async function profilSayfa(){
       +'<label class="lbl">Görünen ad</label><input type="text" id="pr-ad" maxlength="40" value="'+esc(p.ad||"")+'" placeholder="Ör. Ahmet Yılmaz">'
       +'<label class="lbl">Biyografi <span class="soluk" id="pr-bio-say"></span></label><textarea id="pr-bio" rows="3" maxlength="200" placeholder="Ör. Samsun · Kıyıdan levrek ve lüfer · LRF sever">'+esc(p.biyografi||"")+'</textarea>'
       +'<div style="display:flex;gap:8px;margin-top:10px"><button class="ana" id="pr-kaydet">Kaydet</button><button id="pr-vazgec">Vazgeç</button></div>'
-      +'<details class="kucuk" style="margin-top:16px"><summary>Hesap ayarları</summary><p class="soluk">Hesabını sildiğinde gönderilerin, fotoğrafların, videoların, yorumların, mesajların, beğenilerin ve takiplerin kalıcı olarak silinir.</p><button id="pr-hesap-sil" class="tehlike">Hesabımı ve verilerimi sil</button></details>'
+      +'<p class="soluk kucuk" style="margin:10px 0 0">Kullanıcı adı, şifre, tema ve konum paylaşımı için sağ üstteki ⚙ Ayarlar’a gir.</p>'
       +'</div>':'')
     +'</div>';
-  if(alan.querySelector("[data-giris]")) alan.querySelector("[data-giris]").onclick=()=>girisAc("kayit");
+  alan.querySelectorAll("[data-giris]").forEach(b=>b.onclick=()=>{ try{ localStorage.setItem("kiyi_bekleyen_profil",uid); }catch(e){} girisAc("kayit"); });
   $$("#pr-alan [data-liste]").forEach(b=>b.onclick=()=>kisiListesi(uid,b.dataset.liste));
+  $("#pr-paylas").onclick=()=>profilPaylas(p); if($("#pr-paylas2")) $("#pr-paylas2").onclick=()=>profilPaylas(p);
   if($("#pr-geri")) $("#pr-geri").onclick=()=>{ profilHedef=null; profilSayfa(); };
   if($("#pr-takip")) $("#pr-takip").onclick=async()=>{ try{ await canli.takip(uid,!takipte); profilSayfa(); }catch(e){ bildir(e.message,1); } };
   if($("#pr-mesaj")) $("#pr-mesaj").onclick=()=>sohbetAc(uid);
   if($("#pr-diger")) $("#pr-diger").onclick=async()=>{ const n=prompt("Bu kullanıcıyı şikâyet etmek için nedenini yaz (boş bırakıp Tamam dersen yalnızca engellenir):",""); if(n==null) return;
     try{ if(n.trim()) await sb.from("sikayetler").insert({sikayet_eden:ben.id,kullanici_id:uid,neden:n.slice(0,300)}); await canli.engelle(uid); bildir("@"+p.kullanici_adi+" engellendi"+(n.trim()?" ve şikâyetin alındı.":".")); profilHedef=null; profilSayfa(); }catch(e){ bildir(e.message,1); } };
   if(benim){
-    $("#pr-cikis").onclick=async()=>{ await sb.auth.signOut(); profilHedef=null; profilSayfa(); };
     $("#pr-duzenle-ac").onclick=()=>{ const d=$("#pr-duzen"); d.hidden=!d.hidden; };
     $("#pr-vazgec").onclick=()=>{ $("#pr-duzen").hidden=true; };
     const bioSay=()=>$("#pr-bio-say").textContent=$("#pr-bio").value.length+"/200"; $("#pr-bio").oninput=bioSay; bioSay();
@@ -503,17 +512,20 @@ async function profilSayfa(){
         if(("avatar_yol" in g)&&p.avatar_yol) await sb.storage.from("fotograflar").remove([p.avatar_yol]);
         await profilYukle(); hesapCiz(); bildir("Profil güncellendi."); profilSayfa();
       }catch(x){ bildir("Kaydedilemedi: "+x.message,1); b.disabled=false; } };
-    $("#pr-hesap-sil").onclick=async e=>{ const b=e.currentTarget;
-      if(!b.dataset.onay){ b.dataset.onay=1; b.textContent="Emin misin? Geri alınamaz. Tekrar bas."; return; }
-      try{ await canli.hesapSil(); profilHedef=null; bildir("Hesabın ve verilerin silindi."); profilSayfa(); }catch(x){ bildir("Silinemedi: "+x.message,1); } };
   }
-  // gönderiler
-  ak.innerHTML='<h3 style="margin:18px 4px 10px">'+(benim?"Gönderilerin":"Gönderileri")+'</h3><div class="soluk kucuk" style="padding:0 4px">Yükleniyor…</div>';
+  // gönderiler / kaydedilenler
+  const baslik=benim?'<div class="pr-sekme" id="pr-sekme"><button data-ps="gonderi" class="'+(prSekme==="gonderi"?"secili":"")+'">Gönderilerin</button><button data-ps="kayit" class="'+(prSekme==="kayit"?"secili":"")+'">Kaydedilenler</button></div>':'<h3 style="margin:18px 4px 10px">Gönderileri</h3>';
+  ak.innerHTML=baslik+'<div class="soluk kucuk" style="padding:0 4px">Yükleniyor…</div>';
+  if(benim) ak.querySelector("#pr-sekme").onclick=e=>{ const b=e.target.closest("[data-ps]"); if(!b) return; prSekme=b.dataset.ps; profilSayfa(); };
   try{
-    prListe=(await canli.kisilerAkisi([uid])).map(g=>canli.bicim(g));
-    ak.innerHTML='<h3 style="margin:18px 4px 10px">'+(benim?"Gönderilerin":"Gönderileri")+'</h3>'+(prListe.length?prListe.map(gonderiHtml).join(""):'<div class="kart bos">'+(benim?"Henüz gönderin yok. Paylaş sekmesinden ilk avını paylaş.":"Henüz gönderi yok.")+'</div>');
+    if(benim&&prSekme==="kayit"){ const k=await sb.from("kaydedilenler").select("gonderi_id").eq("kullanici_id",ben.id).order("olusturma",{ascending:false}).limit(60);
+      const ids=(k.data||[]).map(x=>x.gonderi_id); const gm=Object.fromEntries((await canli.akisIdler(ids)).map(x=>[x.id,x])); prListe=ids.map(i=>gm[i]).filter(Boolean).map(g=>canli.bicim(g)); }
+    else prListe=(await canli.kisilerAkisi([uid])).map(g=>canli.bicim(g));
+    const bos=benim?(prSekme==="kayit"?"Kaydettiğin gönderi yok. Beğendiğin gönderilerdeki 🔖 ile kaydet.":"Henüz gönderin yok. Akış’taki + düğmesiyle ya da Av günlüğünden ilk avını paylaş."):"Henüz gönderi yok.";
+    ak.innerHTML=baslik+(prListe.length?prListe.map(gonderiHtml).join(""):'<div class="kart bos">'+bos+'</div>');
+    if(benim) ak.querySelector("#pr-sekme").onclick=e=>{ const b=e.target.closest("[data-ps]"); if(!b) return; prSekme=b.dataset.ps; profilSayfa(); };
     if(hedefGonderi){ const a=ak.querySelector('.p-gonderi[data-id="'+hedefGonderi+'"]'); if(a){ setTimeout(()=>a.scrollIntoView({behavior:"smooth",block:"start"}),100); a.classList.add("vurgulu"); if(hedefYorum){ const g=prListe.find(x=>x.id==hedefGonderi); if(g) yorumlarAc(g,a.querySelector(".p-yorumlar")); } } hedefGonderi=null; hedefYorum=false; }
-  }catch(e){ ak.innerHTML='<div class="kart bos">Gönderiler yüklenemedi.</div>'; }
+  }catch(e){ ak.innerHTML=baslik+'<div class="kart bos">Gönderiler yüklenemedi.</div>'; }
 }
 async function kareFoto(dosya){
   let bmp; try{ bmp=await createImageBitmap(dosya,{imageOrientation:"from-image"}); }catch(e){ bmp=await new Promise((res,rej)=>{const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=URL.createObjectURL(dosya);}); }
@@ -644,13 +656,191 @@ function iletAc(g){
     bildir(ids.length===1?"Gönderi iletildi.":"Gönderi "+ids.length+" kişiye iletildi."); }});
 }
 
+/* =================== AKIŞ ARAMA =================== */
+function aramaKur(){
+  const g=$("#p-ara"), k=$("#p-ara-sonuc"); if(!g||g.dataset.kurulu) return; g.dataset.kurulu=1;
+  let zt=null, sira=0;
+  const kapat=()=>{ k.hidden=true; };
+  g.addEventListener("input",()=>{ clearTimeout(zt); const q=g.value.trim().toLowerCase().replace(/[^a-z0-9_.çğıöşü ]/gi,"").slice(0,30);
+    if(q.length<2){ k.hidden=true; return; }
+    zt=setTimeout(async()=>{ const n=++sira;
+      if(!CANLI||!sb){ k.hidden=false; k.innerHTML='<div class="soluk kucuk" style="padding:8px">Arama, hesaplar açılınca çalışır.</div>'; return; }
+      const r=await sb.from("profiller").select("id,kullanici_adi,ad,avatar_yol,biyografi").or("kullanici_adi.ilike.%"+q.replace(/ /g,"")+"%,ad.ilike.%"+q+"%").limit(20);
+      if(n!==sira) return; const l=r.data||[];
+      k.hidden=false; k.innerHTML=l.length?l.map(x=>'<button class="ilet-kisi" data-kisi="'+x.id+'">'+avatarHtml(x.kullanici_adi,x.avatar_yol)+'<span style="min-width:0"><b>@'+esc(x.kullanici_adi)+'</b>'+(x.ad?' <span class="soluk">'+esc(x.ad)+'</span>':'')+(x.biyografi?'<div class="soluk kucuk" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(x.biyografi)+'</div>':'')+'</span></button>').join("")
+        :'<div class="soluk kucuk" style="padding:8px">“'+esc(q)+'” ile eşleşen balıkçı bulunamadı.</div>';
+      k.querySelectorAll("[data-kisi]").forEach(b=>b.onclick=()=>{ kapat(); g.value=""; profilAc(b.dataset.kisi); });
+    },250); });
+  g.addEventListener("keydown",e=>{ if(e.key==="Escape"){ g.value=""; kapat(); } });
+  document.addEventListener("click",e=>{ if(!e.target.closest(".p-ara-kutu")) kapat(); });
+}
+
+/* =================== GÜNLÜKTEN TASLAK =================== */
+let taslakKonum=null;
+window.paylasimTaslak=async o=>{
+  await baslat(); location.hash="#paylasim";
+  if(CANLI&&!(ben&&benProfil)) return girisIste();
+  $("#p-yeni").hidden=false; $("#p-metin").value=(o.metin||"").slice(0,1000);
+  if(o.tur){ const s=$("#p-tur"); if(![...s.options].some(x=>x.value===o.tur||x.text===o.tur)) s.add(new Option(o.tur,o.tur)); s.value=o.tur; }
+  if(o.blob){ secilenFoto=o.blob; secilenVideo=false; if(onizlemeUrl) URL.revokeObjectURL(onizlemeUrl); onizlemeUrl=URL.createObjectURL(o.blob);
+    $("#p-onizleme").innerHTML='<img src="'+onizlemeUrl+'" alt="Tutuş fotoğrafı"><button id="p-foto-kaldir" aria-label="Kaldır">✕</button>';
+    $("#p-foto-kaldir").onclick=()=>{ secilenFoto=null; $("#p-onizleme").innerHTML=""; $("#p-foto").value=""; }; }
+  const ko=$('#p-konum option[value="gunluk"]');
+  if(o.konum){ taslakKonum=o.konum; ko.hidden=false; $("#p-konum").value="gunluk"; } else { ko.hidden=true; taslakKonum=null; $("#p-konum").value=""; }
+  window.scrollTo({top:0,behavior:"smooth"}); bildir("Taslak hazır. Kontrol edip “Paylaş”a bas.");
+};
+
+/* =================== CANLI KONUM =================== */
+const CK_ANAHTAR="kiyi_canli_konum";
+let ckAyar=(()=>{ try{ return Object.assign({acik:false,gor:"takipci",not:""},JSON.parse(localStorage.getItem(CK_ANAHTAR)||"{}")); }catch(e){ return {acik:false,gor:"takipci",not:""}; } })();
+let ckIzle=null, ckSon=null, ckNabiz=null;
+const ckKaydet=()=>{ try{ localStorage.setItem(CK_ANAHTAR,JSON.stringify(ckAyar)); }catch(e){} };
+const ckHaber=()=>window.dispatchEvent(new Event("canli-degisti"));
+async function ckGonder(p,zorla){
+  if(!ckAyar.acik||!ben||!sb) return;
+  const la=Math.round(p.coords.latitude*1000)/1000, lo=Math.round(p.coords.longitude*1000)/1000, t=Date.now(); // ~100 m
+  if(!zorla&&ckSon&&(t-ckSon.t<20000||(ckSon.la===la&&ckSon.lo===lo&&t-ckSon.t<240000))) return;
+  ckSon={t,la,lo};
+  const r=await sb.from("canli_konumlar").upsert({kullanici_id:ben.id,enlem:la,boylam:lo,gorunurluk:ckAyar.gor,not_metin:(ckAyar.not||"").slice(0,80)||null,guncelleme:new Date().toISOString()});
+  if(r.error){ if(r.error.code==="23514") bildir("Konumun hizmet bölgesinin dışında görünüyor; paylaşılamadı.",1); return; }
+  ckHaber();
+}
+function ckBaslat(){
+  if(!ckAyar.acik||!ben||!sb||document.visibilityState!=="visible") return;
+  if(!navigator.geolocation){ bildir("Bu cihaz konum desteklemiyor.",1); return; }
+  if(ckIzle==null) ckIzle=navigator.geolocation.watchPosition(p=>ckGonder(p,false),e=>{ if(e.code===1){ ckAyar.acik=false; ckKaydet(); ckDurdur(true); bildir("Konum izni verilmedi. Canlı konum kapatıldı.",1); if(sosyalSon==="ayarlar") ayarlarSayfa(); } },{enableHighAccuracy:true,maximumAge:30000,timeout:30000});
+  clearInterval(ckNabiz); ckNabiz=setInterval(()=>{ if(ckAyar.acik&&document.visibilityState==="visible") navigator.geolocation.getCurrentPosition(p=>ckGonder(p,true),()=>{},{maximumAge:60000,timeout:20000}); },5*60000);
+}
+function ckDurdur(sil){
+  if(ckIzle!=null) navigator.geolocation.clearWatch(ckIzle); ckIzle=null; clearInterval(ckNabiz); ckSon=null;
+  if(sil&&ben&&sb) sb.from("canli_konumlar").delete().eq("kullanici_id",ben.id).then(ckHaber);
+}
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") ckBaslat(); else if(ckIzle!=null){ navigator.geolocation.clearWatch(ckIzle); ckIzle=null; } });
+window.canliKonumVeri=async()=>{
+  await baslat(); if(!CANLI||!ben) return {giris:true};
+  const {data,error}=await sb.from("canli_konumlar").select("*").limit(300); if(error) throw error;
+  const taze=(data||[]).filter(k=>Date.now()-new Date(k.guncelleme)<20*60000);
+  const ids=taze.map(k=>k.kullanici_id); const pr=ids.length?Object.fromEntries(((await sb.from("profiller").select("id,kullanici_adi,avatar_yol").in("id",ids)).data||[]).map(x=>[x.id,x])):{};
+  return {liste:taze.filter(k=>pr[k.kullanici_id]).map(k=>Object.assign({},k,{kullanici_adi:pr[k.kullanici_id].kullanici_adi,avatar:avatarUrl(pr[k.kullanici_id].avatar_yol),ben:k.kullanici_id===ben.id,zaman:once(k.guncelleme)}))};
+};
+
+/* =================== PROFİL PAYLAŞ / QR =================== */
+let kurulumIstegi=null;
+window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); kurulumIstegi=e; });
+const profilLinki=p=>location.origin+location.pathname+"?u="+encodeURIComponent(p.kullanici_adi);
+async function qrCiz(metin,alt){
+  if(!window.qrcode) await scriptYukle("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js");
+  const q=window.qrcode(0,"M"); q.addData(metin); q.make();
+  const n=q.getModuleCount(), h=10, kenar=4, boy=(n+kenar*2)*h, altY=alt?56:0;
+  const c=document.createElement("canvas"); c.width=boy; c.height=boy+altY; const x=c.getContext("2d");
+  x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.fillStyle="#0a1c2a";
+  for(let r=0;r<n;r++) for(let k=0;k<n;k++) if(q.isDark(r,k)) x.fillRect((k+kenar)*h,(r+kenar)*h,h,h);
+  if(alt){ x.fillStyle="#0e817a"; x.font="bold 22px system-ui,sans-serif"; x.textAlign="center"; x.fillText(alt,boy/2,boy+18); x.fillStyle="#4a5f6d"; x.font="15px system-ui,sans-serif"; x.fillText("Kıyı Atlası",boy/2,boy+42); }
+  return c;
+}
+async function profilPaylas(p){
+  const url=profilLinki(p);
+  let m=$("#qr-modal"); if(!m){ m=document.createElement("div"); m.id="qr-modal"; m.className="modal-arka"; document.body.appendChild(m); }
+  m.hidden=false;
+  m.innerHTML='<div class="modal-kutu qr-kutu" role="dialog" aria-modal="true" aria-label="Profili paylaş"><div style="display:flex;align-items:center"><b style="font-size:16px">@'+esc(p.kullanici_adi)+' profilini paylaş</b><button class="baglanti" id="qr-kapat" style="margin-left:auto" aria-label="Kapat">✕</button></div>'
+    +'<div class="qr" id="qr-yer"><span class="soluk kucuk">QR hazırlanıyor…</span></div>'
+    +'<p class="kucuk" style="margin:0 0 4px">QR’ı telefon kamerasıyla okutan kişi uygulamayı açar, bu profili görür; kayıt olup takip edebilir ve uygulamayı ana ekranına yükleyebilir.</p>'
+    +'<div class="baglanti-metin">'+esc(url)+'</div>'
+    +'<div class="dugmeler"><button class="ana" id="qr-paylas">'+ik("gonder")+' Paylaş</button><button id="qr-kopya">Bağlantıyı kopyala</button><button id="qr-indir" style="grid-column:1/-1">QR’ı resim olarak indir</button></div></div>';
+  const kapat=()=>{ m.hidden=true; m.innerHTML=""; };
+  $("#qr-kapat").onclick=kapat; m.onclick=e=>{ if(e.target===m) kapat(); };
+  let tuval=null;
+  try{ tuval=await qrCiz(url,"@"+p.kullanici_adi); const im=new Image(); im.alt="Profil QR kodu"; im.src=tuval.toDataURL("image/png"); im.style.width="220px"; im.style.height="auto"; $("#qr-yer").innerHTML=""; $("#qr-yer").appendChild(im); }
+  catch(e){ $("#qr-yer").innerHTML='<span class="soluk kucuk">QR oluşturulamadı (internet bağlantısını kontrol et). Bağlantıyı yine de paylaşabilirsin.</span>'; }
+  $("#qr-kopya").onclick=async()=>{ try{ await navigator.clipboard.writeText(url); bildir("Bağlantı kopyalandı."); }catch(e){ prompt("Bağlantıyı kopyala:",url); } };
+  $("#qr-indir").onclick=()=>{ if(!tuval) return; const a=document.createElement("a"); a.href=tuval.toDataURL("image/png"); a.download="kiyi-atlasi-"+p.kullanici_adi+"-qr.png"; document.body.appendChild(a); a.click(); a.remove(); };
+  $("#qr-paylas").onclick=async()=>{
+    const veri={title:"Kıyı Atlası · @"+p.kullanici_adi,text:"Kıyı Atlası’nda @"+p.kullanici_adi+" profilini gör, beni takip et:",url};
+    try{ if(tuval&&navigator.canShare){ const b=await new Promise(r=>tuval.toBlob(r,"image/png")); const f=new File([b],"kiyi-atlasi-"+p.kullanici_adi+".png",{type:"image/png"}); if(navigator.canShare({files:[f]})){ await navigator.share(Object.assign({files:[f]},veri)); return; } }
+      if(navigator.share) await navigator.share(veri); else { await navigator.clipboard.writeText(url); bildir("Paylaşım desteklenmiyor; bağlantı kopyalandı."); } }catch(e){ if(e.name!=="AbortError") bildir("Paylaşılamadı.",1); } };
+}
+
+/* =================== AYARLAR =================== */
+function temaUygula(t){ try{ localStorage.setItem("kiyi_tema",t); }catch(e){} const k=t==="koyu"||(t==="sistem"&&matchMedia("(prefers-color-scheme: dark)").matches); document.documentElement.dataset.tema=k?"koyu":"acik"; }
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>{ let t="sistem"; try{ t=localStorage.getItem("kiyi_tema")||"sistem"; }catch(e){} if(t==="sistem") temaUygula("sistem"); });
+async function ayarlarSayfa(){
+  await baslat(); const a=$("#ay-alan"); let tema="sistem"; try{ tema=localStorage.getItem("kiyi_tema")||"sistem"; }catch(e){}
+  const seg=(ad,sec,ops)=>'<div class="seg3" data-seg="'+ad+'">'+ops.map(([v,y])=>'<button data-v="'+v+'" class="'+(sec===v?"secili":"")+'">'+y+'</button>').join("")+'</div>';
+  const giris=CANLI&&ben&&benProfil;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent), kurulu=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  let h='<div class="ay-grup"><h3>Görünüm</h3><div class="ay-satir"><span>Tema<small>Koyu tema gece avında gözü yormaz.</small></span>'+seg("tema",tema,[["acik","Açık"],["koyu","Koyu"],["sistem","Otomatik"]])+'</div></div>';
+  if(giris){
+    h+='<div class="ay-grup"><h3>Canlı konum</h3>'
+      +'<div class="ay-satir"><span>Konumumu canlı paylaş<small>Uygulama açıkken ~100 m hassasiyetle haritada görünürsün. Kapatınca hemen silinir; 20 dk güncellenmezse kendiliğinden gizlenir.</small></span><label class="anahtar"><input type="checkbox" id="ay-ck"'+(ckAyar.acik?" checked":"")+'><i></i></label></div>'
+      +'<div class="ay-satir"><span>Kimler görsün?</span>'+seg("ckgor",ckAyar.gor,[["takipci","Takipçilerim"],["herkes","Herkes"]])+'</div>'
+      +'<div class="ay-form"><label class="lbl" for="ay-cknot">Kısa not (isteğe bağlı)</label><input id="ay-cknot" maxlength="80" placeholder="Ör. Mendirek ucu, levrek bakıyorum" value="'+esc(ckAyar.not||"")+'"></div></div>';
+    h+='<div class="ay-grup"><h3>Hesap</h3>'
+      +'<div class="ay-satir"><span>E-posta<small>'+esc(ben.email||"")+'</small></span></div>'
+      +'<details class="ay-satir" style="display:block"><summary style="cursor:pointer">Kullanıcı adını değiştir <span class="soluk kucuk">(@'+esc(benProfil.kullanici_adi)+')</span></summary><div class="ay-form" style="padding:10px 0 0"><input id="ay-kadi" value="'+esc(benProfil.kullanici_adi)+'" maxlength="20" autocapitalize="none" autocomplete="off"><span class="soluk kucuk">3–20 karakter: küçük harf, rakam, nokta, alt çizgi. Eski QR kodların ve bağlantıların çalışmaz olur.</span><button class="ana" id="ay-kadi-kaydet">Kaydet</button></div></details>'
+      +'<details class="ay-satir" style="display:block"><summary style="cursor:pointer">Şifreyi değiştir</summary><div class="ay-form" style="padding:10px 0 0"><input type="password" id="ay-s1" placeholder="Yeni şifre (en az 8 karakter)" autocomplete="new-password"><input type="password" id="ay-s2" placeholder="Yeni şifre tekrar" autocomplete="new-password"><button class="ana" id="ay-sifre-kaydet">Şifreyi güncelle</button></div></details>'
+      +'<div class="ay-satir"><span>Çıkış yap</span><button id="ay-cikis">Çıkış</button></div></div>';
+    h+='<div class="ay-grup"><h3>Gizlilik ve güvenlik</h3><details class="ay-satir" style="display:block" id="ay-engel"><summary style="cursor:pointer">Engellenen kullanıcılar</summary><div id="ay-engel-liste" class="soluk kucuk" style="padding-top:8px">Yükleniyor…</div></details>'
+      +'<div class="ay-satir"><a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik politikası (KVKK) ↗</a></div><div class="ay-satir"><a href="kosullar.html" target="_blank" rel="noopener">Kullanım koşulları ↗</a></div>'
+      +'<details class="ay-satir" style="display:block"><summary style="cursor:pointer;color:#c62828">Hesabımı ve verilerimi sil</summary><p class="soluk kucuk">Gönderilerin, fotoğrafların, videoların, yorumların, mesajların, beğenilerin, takiplerin ve canlı konumun kalıcı olarak silinir. Av günlüğün bu cihazda kalır.</p><button id="ay-hesap-sil" class="tehlike">Hesabımı kalıcı olarak sil</button></details></div>';
+  } else if(CANLI){
+    h+='<div class="ay-grup"><h3>Hesap</h3><div class="ay-satir"><span>Giriş yapmadın<small>Canlı konum, profil ve hesap ayarları için giriş yap.</small></span><button class="ana" id="ay-giris">Giriş yap</button></div></div>'
+      +'<div class="ay-grup"><h3>Gizlilik</h3><div class="ay-satir"><a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik politikası (KVKK) ↗</a></div><div class="ay-satir"><a href="kosullar.html" target="_blank" rel="noopener">Kullanım koşulları ↗</a></div></div>';
+  }
+  h+='<div class="ay-grup"><h3>Uygulama</h3><div class="ay-satir"><span>Ana ekrana yükle<small>'+(kurulu?"Uygulama yüklü.":ios?"Safari’de Paylaş ⬆︎ › Ana Ekrana Ekle.":"Uygulama gibi tam ekran açılır, çevrimdışı harita önbelleği kullanır.")+'</small></span>'+(!kurulu&&!ios?'<button id="ay-kur">Yükle</button>':'')+'</div>'
+    +'<div class="ay-satir"><span>Rehber ve veri kaynakları<small>Haritadaki veriler, kurallar, kaynaklar</small></span><button id="ay-rehber">Aç</button></div></div>';
+  a.innerHTML=h;
+  a.querySelectorAll("[data-seg]").forEach(sg=>sg.onclick=e=>{ const b=e.target.closest("[data-v]"); if(!b) return; sg.querySelectorAll("button").forEach(x=>x.classList.toggle("secili",x===b));
+    if(sg.dataset.seg==="tema") temaUygula(b.dataset.v);
+    if(sg.dataset.seg==="ckgor"){ ckAyar.gor=b.dataset.v; ckKaydet(); if(ckAyar.acik&&ckSon) sb.from("canli_konumlar").update({gorunurluk:ckAyar.gor}).eq("kullanici_id",ben.id).then(ckHaber); } });
+  if($("#ay-rehber")) $("#ay-rehber").onclick=()=>{ const d=$("#rehber-ac"); d.open=true; d.scrollIntoView({behavior:"smooth"}); };
+  if($("#ay-kur")) $("#ay-kur").onclick=async()=>{ if(kurulumIstegi){ kurulumIstegi.prompt(); await kurulumIstegi.userChoice; kurulumIstegi=null; } else bildir("Tarayıcı menüsünden “Ana ekrana ekle” ya da “Uygulamayı yükle”yi seç."); };
+  if($("#ay-giris")) $("#ay-giris").onclick=()=>girisAc("giris");
+  if(!giris) return;
+  $("#ay-ck").onchange=e=>{ ckAyar.acik=e.target.checked; ckKaydet();
+    if(ckAyar.acik){ ckBaslat(); navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>{ ckGonder(p,true); bildir("Canlı konum açık. Haritadaki “Canlı” düğmesiyle gör."); },er=>{ if(er.code===1){ ckAyar.acik=false; ckKaydet(); e.target.checked=false; bildir("Konum izni verilmedi. Telefon ayarlarından izin ver.",1); } },{enableHighAccuracy:true,timeout:15000}); }
+    else { ckDurdur(true); bildir("Canlı konum kapatıldı ve silindi."); } };
+  let nz; $("#ay-cknot").oninput=e=>{ clearTimeout(nz); nz=setTimeout(()=>{ ckAyar.not=e.target.value.trim(); ckKaydet(); if(ckAyar.acik&&ckSon) sb.from("canli_konumlar").update({not_metin:ckAyar.not||null}).eq("kullanici_id",ben.id).then(ckHaber); },600); };
+  $("#ay-kadi-kaydet").onclick=async e=>{ const ad=$("#ay-kadi").value.trim().toLowerCase();
+    if(ad===benProfil.kullanici_adi) return; if(!/^[a-z0-9_.]{3,20}$/.test(ad)) return bildir("Kullanıcı adı uygun değil: 3–20 karakter, küçük harf, rakam, nokta, alt çizgi.",1);
+    e.currentTarget.disabled=true; const r=await sb.from("profiller").update({kullanici_adi:ad}).eq("id",ben.id).select("id");
+    e.currentTarget.disabled=false; if(r.error) return bildir(r.error.code==="23505"?"Bu kullanıcı adı alınmış.":"Değiştirilemedi: "+r.error.message,1);
+    await profilYukle(); hesapCiz(); bildir("Kullanıcı adın artık @"+ad); ayarlarSayfa(); };
+  $("#ay-sifre-kaydet").onclick=async e=>{ const s1=$("#ay-s1").value, s2=$("#ay-s2").value;
+    if(s1.length<8) return bildir("Şifre en az 8 karakter olmalı.",1); if(s1!==s2) return bildir("Şifreler aynı değil.",1);
+    e.currentTarget.disabled=true; const {error}=await sb.auth.updateUser({password:s1}); e.currentTarget.disabled=false;
+    if(error) return bildir(/reauth|recent/i.test(error.message)?"Güvenlik için çıkış yapıp yeniden giriş yaptıktan sonra dene.":/same/i.test(error.message)?"Yeni şifre eskisiyle aynı olamaz.":"Şifre değiştirilemedi: "+error.message,1);
+    $("#ay-s1").value=$("#ay-s2").value=""; bildir("Şifren güncellendi."); };
+  $("#ay-cikis").onclick=async()=>{ ckDurdur(true); await sb.auth.signOut(); location.hash="#profil"; };
+  $("#ay-hesap-sil").onclick=async e=>{ const b=e.currentTarget;
+    if(!b.dataset.onay){ b.dataset.onay=1; b.textContent="Emin misin? Geri alınamaz. Tekrar bas."; return; }
+    try{ ckDurdur(false); await canli.hesapSil(); profilHedef=null; bildir("Hesabın ve verilerin silindi."); location.hash="#profil"; }catch(x){ bildir("Silinemedi: "+x.message,1); } };
+  $("#ay-engel").addEventListener("toggle",async function f(){ if(!this.open) return;
+    const r=await sb.from("engeller").select("engellenen").eq("engelleyen",ben.id); const ids=(r.data||[]).map(x=>x.engellenen); const el=$("#ay-engel-liste");
+    if(!ids.length){ el.textContent="Engellediğin kimse yok."; return; }
+    const pr=(await sb.from("profiller").select("id,kullanici_adi,avatar_yol").in("id",ids)).data||[];
+    el.innerHTML=pr.map(x=>'<div style="display:flex;align-items:center;gap:8px;padding:4px 0">'+avatarHtml(x.kullanici_adi,x.avatar_yol)+'<b style="flex:1;color:var(--metin)">@'+esc(x.kullanici_adi)+'</b><button data-engel-kaldir="'+x.id+'">Engeli kaldır</button></div>').join("");
+    el.querySelectorAll("[data-engel-kaldir]").forEach(b=>b.onclick=async()=>{ await sb.from("engeller").delete().eq("engelleyen",ben.id).eq("engellenen",b.dataset.engelKaldir); b.closest("div").remove(); bildir("Engel kaldırıldı."); }); });
+}
+
+/* =================== QR BAĞLANTISIYLA AÇILIŞ =================== */
+const uParam=(new URLSearchParams(location.search).get("u")||"").toLowerCase().replace(/[^a-z0-9_.]/g,"");
+function qrAcilis(){ if(!(uParam&&CANLI)) return; try{ sessionStorage.setItem("kiyi_giris_gec","1"); }catch(e){}
+  (async()=>{ await baslat(); const {data}=await sb.from("profiller").select("id").eq("kullanici_adi",uParam).maybeSingle();
+    history.replaceState(null,"",location.pathname+"#profil");
+    if(!data){ bildir("@"+uParam+" bulunamadı.",1); return; }
+    if(!ben){ try{ localStorage.setItem("kiyi_bekleyen_profil",data.id); }catch(e){} }
+    profilAc(data.id); })(); }
+function bekleyenProfilAc(){ if(!(ben&&benProfil)) return; let id=null; try{ id=localStorage.getItem("kiyi_bekleyen_profil"); localStorage.removeItem("kiyi_bekleyen_profil"); }catch(e){} if(id&&id!==ben.id){ setTimeout(()=>{ profilAc(id); bildir("Kaydın tamam! Şimdi takip edebilirsin."); },300); } }
+window.fotoHazirla=fotoHazirla;
+window.paylasimSohbetAc=uid=>{ if(!ben) return girisIste(); sohbetAc(uid); };
+
 /* =================== GÖRÜNÜM YÖNETİMİ =================== */
 let sosyalSon=null;
 function sosyalGoster(v){
   sosyalSon=v; if(v!=="mesajlar") clearInterval(msZamanlayici);
-  if(v==="profil") profilSayfa(); else if(v==="bildirimler") bildirimSayfa(); else if(v==="mesajlar") msSayfa();
+  if(v==="profil") profilSayfa(); else if(v==="bildirimler") bildirimSayfa(); else if(v==="mesajlar") msSayfa(); else if(v==="ayarlar") ayarlarSayfa();
 }
-function sosyalYenile(){ if(["profil","bildirimler","mesajlar"].includes(sosyalSon)) sosyalGoster(sosyalSon); }
+function sosyalYenile(){ if(["profil","bildirimler","mesajlar","ayarlar"].includes(sosyalSon)) sosyalGoster(sosyalSon); }
 window.sosyalGoster=sosyalGoster;
 document.addEventListener("click",e=>{ const a=e.target.closest('#sekmeler a[data-v="profil"]'); if(a){ profilHedef=null; if(location.hash==="#profil") profilSayfa(); } const m=e.target.closest("#ust-mesaj"); if(m){ msKisi=null; if(location.hash==="#mesajlar") msSayfa(); } });
 
@@ -658,7 +848,8 @@ const degisti=()=>window.dispatchEvent(new Event("paylasim-degisti"));
 let baslaP=null; const baslat=()=>baslaP||(baslaP=basla());
 window.paylasimGoster=baslat;
 if(CANLI||location.hash==="#paylasim") baslat();  // canlıda açılışta oturumu kontrol et, giriş ekranını göster
-{ const ilk=location.hash.slice(1); if(["profil","bildirimler","mesajlar"].includes(ilk)) sosyalGoster(ilk); }
+{ const ilk=location.hash.slice(1); if(["profil","bildirimler","mesajlar","ayarlar"].includes(ilk)&&!uParam) sosyalGoster(ilk); }
+qrAcilis();
 // Harita katmanı için: konumu olan gönderiler
 window.paylasimHaritaVeri=async()=>{ await baslat(); const l=CANLI?(sb?await canli.haritaListe():[]):await yerel.haritaListe();
   return l.map(g=>Object.assign(g,{zaman:once(g.olusturma)})); };

@@ -333,3 +333,53 @@ create policy "mesaj gönderen siler" on public.mesajlar for delete to authentic
 
 alter table public.sikayetler add column if not exists mesaj_id bigint references public.mesajlar(id) on delete cascade;
 alter table public.sikayetler add column if not exists kullanici_id uuid references public.profiller(id) on delete cascade;
+
+-- =====================================================================
+-- v20 EKLERİ: canlı konum, kullanıcı adı değiştirme, engel kontrolü
+-- =====================================================================
+
+-- Engel kontrolü (iki yönlü). engeller tablosunda herkes yalnızca kendi
+-- engellediklerini görür; bu yüzden "beni engelleyen var mı" kontrolü
+-- RLS'i aşan dar bir yardımcıyla yapılır. ozel şeması API'ye açık değildir.
+create or replace function ozel.engel_var(a uuid, b uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.engeller e where (e.engelleyen = a and e.engellenen = b) or (e.engelleyen = b and e.engellenen = a));
+$$;
+revoke all on function ozel.engel_var(uuid,uuid) from public, anon;
+grant usage on schema ozel to authenticated;
+grant execute on function ozel.engel_var(uuid,uuid) to authenticated;
+
+drop policy if exists "mesaj gönder" on public.mesajlar;
+create policy "mesaj gönder" on public.mesajlar for insert to authenticated
+  with check ((select auth.uid()) = gonderen_id and not ozel.engel_var(gonderen_id, alici_id));
+
+-- Kullanıcı adı değiştirilebilir (benzersizlik ve biçim kısıtları korunur)
+revoke update on public.profiller from anon, authenticated;
+grant update (ad, avatar_yol, biyografi, kullanici_adi) on public.profiller to authenticated;
+
+-- Canlı konum: yalnızca açan kullanıcı, ~100 m'ye yuvarlanmış, 20 dk sonra görünmez
+create table if not exists public.canli_konumlar (
+  kullanici_id uuid primary key references public.profiller(id) on delete cascade,
+  enlem double precision not null,
+  boylam double precision not null,
+  gorunurluk text not null default 'takipci' check (gorunurluk in ('herkes','takipci')),
+  not_metin text check (char_length(not_metin) <= 80),
+  guncelleme timestamptz not null default now()
+);
+alter table public.canli_konumlar drop constraint if exists canli_konumlar_enlem_check, drop constraint if exists canli_konumlar_boylam_check;
+alter table public.canli_konumlar add constraint canli_konumlar_enlem_check check (enlem between 35 and 43), add constraint canli_konumlar_boylam_check check (boylam between 25 and 45);
+alter table public.canli_konumlar enable row level security;
+revoke all on public.canli_konumlar from anon;
+grant select, insert, update, delete on public.canli_konumlar to authenticated;
+drop policy if exists "canlı konum görünür" on public.canli_konumlar;
+create policy "canlı konum görünür" on public.canli_konumlar for select to authenticated using (
+  kullanici_id = (select auth.uid())
+  or (guncelleme > now() - interval '20 minutes'
+      and not ozel.engel_var(kullanici_id, (select auth.uid()))
+      and (gorunurluk = 'herkes' or exists (select 1 from public.takipler t where t.takip_eden = (select auth.uid()) and t.takip_edilen = kullanici_id))));
+drop policy if exists "canlı konum kendin ekle" on public.canli_konumlar;
+create policy "canlı konum kendin ekle" on public.canli_konumlar for insert to authenticated with check (kullanici_id = (select auth.uid()));
+drop policy if exists "canlı konum kendin güncelle" on public.canli_konumlar;
+create policy "canlı konum kendin güncelle" on public.canli_konumlar for update to authenticated using (kullanici_id = (select auth.uid())) with check (kullanici_id = (select auth.uid()));
+drop policy if exists "canlı konum kendin sil" on public.canli_konumlar;
+create policy "canlı konum kendin sil" on public.canli_konumlar for delete to authenticated using (kullanici_id = (select auth.uid()));
