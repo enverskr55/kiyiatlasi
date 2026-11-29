@@ -327,7 +327,7 @@ label.lbl{font-size:11.5px;font-weight:600;color:var(--metin3);text-transform:up
 .p-gonderi .p-bas .p-kisi b{color:var(--metin);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p-gonderi .p-bas .soluk{margin-left:auto;color:#6b7f8b;white-space:nowrap}
 .p-gonderi .p-bas .p-menu{color:var(--metin);flex:none}
-.p-gonderi .p-bas .p-menu svg{fill:#0f2230;display:block}
+.p-gonderi .p-bas .p-menu svg{fill:currentColor;display:block}
 .p-kisi{border:none;background:none;padding:0;gap:8px;font-size:14px}
 .p-menu{border:none;background:none;font-size:20px;padding:0 6px;line-height:1}
 .p-gonderi img{width:100%;display:block;max-height:640px;object-fit:cover;background:var(--cizgi)}
@@ -587,7 +587,14 @@ html[data-tema=koyu] .ms-sohbet.yeni b{color:#7fe0d5}
 html[data-tema=koyu] .p-gonderi .p-bas .p-kisi,html[data-tema=koyu] .p-kisi-liste .p-kisi{color:var(--metin)}
 html[data-tema=koyu] .p-gonderi .p-bas{background:var(--kart);color:var(--metin)}
 html[data-tema=koyu] .p-acilir{background:var(--kart);color:var(--metin)}
-html[data-tema=koyu] .cip{filter:brightness(.92)}
+html[data-tema=koyu] .segment button:not(.secili),html[data-tema=koyu] .p-menu,html[data-tema=koyu] .baglanti{background-color:transparent}
+html[data-tema=koyu] .segment button.secili{background:#24394a;color:var(--metin)}
+html[data-tema=koyu] .cip{background:#1d3545;color:#cfe3ea}
+html[data-tema=koyu] .cip.yesil{background:#0f3a33;color:#7fe0d5}
+html[data-tema=koyu] .cip.sicak{background:#4a2418;color:#ffb59c}
+html[data-tema=koyu] .cip.kirmizi{background:#4a1c1c;color:#ffb3b3}
+html[data-tema=koyu] .cip.mavi{background:#1a2d55;color:#a9c4ff}
+.p-sekme{grid-template-columns:1fr 1fr}
 html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:brightness(.92)}
 </style>
 </head>
@@ -842,7 +849,7 @@ html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:br
         <p class="soluk kucuk" style="margin:8px 0 0">Konum yaklaşık paylaşılır, tam av noktan gizli kalır. Fotoğraftaki gizli konum bilgisi (EXIF) yüklemeden önce silinir. Video en fazla 60 sn ve 50 MB.</p>
         <button class="ana" id="p-gonder" style="margin-top:12px;width:100%;justify-content:center"><svg class="ik"><use href="#i-gonder"/></svg> Paylaş</button>
       </div>
-      <div class="segment p-sekme" id="p-sekme"><button data-m="herkes" class="secili">Herkes</button><button data-m="takip">Takip ettiklerim</button></div>
+      <div class="segment p-sekme" id="p-sekme"><button data-m="herkes" class="secili">Herkes</button><button data-m="takip">Takip</button></div>
       <button id="p-yeni-ac" class="p-fab" aria-label="Yeni gönderi paylaş" title="Yeni gönderi"><svg class="ik"><use href="#i-arti"/></svg></button>
       <div id="p-akis"></div>
       <div id="p-bildirim" class="p-bildirim" style="display:none"></div>
@@ -2503,6 +2510,6 @@ function basla(){
 }
 basla();
 </script>
-<script src="paylasim.js?v=21"></script>
+<script src="paylasim.js?v=22"></script>
 </body>
 </html>
