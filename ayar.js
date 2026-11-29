@@ -4,5 +4,5 @@
 // Kurulum adımları: supabase/KURULUM.md
 window.KIYI_AYAR = {
   supabaseUrl: "https://tqvbhzqevnvwtmeabbvk.supabase.co",        // ör. "https://abcdefgh.supabase.co"
-  supabaseAnonKey: ""     // Supabase > Project Settings > API > anon public
+  supabaseAnonKey: "sb_publishable_BkFsTiiGX63FnPfj44JIsA_mmVvjMxm"     // Supabase > Project Settings > API > anon public
 };
