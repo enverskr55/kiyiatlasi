@@ -102,7 +102,7 @@ function turBolgede(t,sb){ sb=sb||secimBolge(); if(t.tatli) return !t.hv||t.hv.s
 function secimEtiket(){ if(!secim.length) return "Tüm Türkiye"; if(secim.length===1) return ILP[secim[0]].ad; return secim.length+" il"; }
 
 // --- il verisi (OpenStreetMap / Overpass) ---
-const SUNUCU=["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter","https://overpass.private.coffee/api/interpreter"];
+const SUNUCU=["https://overpass-api.de/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
 const YUK={}; // p → {durum, veri, hata}
 const OSM_KIYI=new Dizin(), KAPSAM=[]; // kıyı verisi yüklü il kutuları
 const SU=[], AKAR=[], NOKTA=[];
@@ -323,7 +323,7 @@ function kutuGit(b){ if(typeof harita==="undefined"||!harita) return; harita.fit
 function ilKart(il){
   const ay=ayNo(), p=il.p, sb=TR.ilBolge(il), dur=TR.durum(p), kur=TR.KURATOR.includes(p);
   let h='<div class="ilk"><div class="ilk-bas"><span class="plk">'+String(p).padStart(2,"0")+'</span><b>'+esc(il.ad)+'</b>'
-    +denizler(il).map(x=>'<span class="cip mavi">'+x+'</span>').join("")+'<span class="cip">'+TR.HAVZA_AD[il.h]+'</span></div>';
+    +denizler(il).map(x=>'<span class="cip mavi">'+x+'</span>').join("")+'<span class="cip">İç su: '+TR.HAVZA_AD[il.h]+'</span></div>';
   if(kur){
     const ilde=x=>TR.pip(x,il.halka[0])||il.halka.some(r=>TR.pip(x,r));
     const su=SULAR.filter(s=>ilde(s.halkalar[0][0])).sort((a,b)=>(b.A||0)-(a.A||0)), nk=NOKTALAR.filter(n=>n.il===il.ad);
