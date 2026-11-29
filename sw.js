@@ -1,7 +1,7 @@
 // Kıyı Atlası – çevrimdışı önbellek
-const SURUM = "kiyi-atlasi-v38";
+const SURUM = "kiyi-atlasi-v39";
 const KABUK = SURUM + "-kabuk", KARO = SURUM + "-karo", VERI = SURUM + "-veri";
-const CEKIRDEK = ["./", "./index.html", "./ayar.js?v=11", "./veri.js", "./tr-veri.js?v=27", "./turkiye.js?v=38", "./paylasim.js?v=31", "./gizlilik.html", "./kosullar.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
+const CEKIRDEK = ["./", "./index.html", "./ayar.js?v=11", "./veri.js", "./tr-veri.js?v=27", "./turkiye.js?v=38", "./paylasim.js?v=32", "./gizlilik.html", "./kosullar.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js", "https://cdn.jsdelivr.net/npm/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"];
 const KARO_LIMIT = 2500;
 
@@ -49,4 +49,22 @@ self.addEventListener("fetch", e => {
   if (/emodnet-bathymetry\.eu$/.test(u.hostname)) { e.respondWith(onceAgKaro(req)); return; }
   if (/arcgisonline\.com$|tile\.openstreetmap\.org$/.test(u.hostname)) { e.respondWith(onceOnbellek(req, KARO, true)); return; }
   e.respondWith(eskiyiVerYenile(req, KABUK));
+});
+
+// --- Telefon bildirimleri (web push): uygulama kapalıyken de ekrana düşer ---
+self.addEventListener("push", e => {
+  let v = {}; try { v = e.data ? e.data.json() : {}; } catch (x) { v = { govde: e.data && e.data.text() }; }
+  const baslik = v.baslik || "Kıyı Atlası";
+  e.waitUntil(self.registration.showNotification(baslik, {
+    body: v.govde || "", icon: "icon-192.png", badge: "icon-192.png", tag: v.etiket || "kiyi", renotify: true,
+    silent: false, vibrate: [120, 60, 120], data: { url: v.url || "#" }, timestamp: Date.now()
+  }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const hedef = new URL("./" + (e.notification.data && e.notification.data.url || ""), self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(l => {
+    for (const c of l) if (c.url.startsWith(self.registration.scope)) { return c.focus().then(w => (w || c).navigate ? (w || c).navigate(hedef).catch(() => {}) : null); }
+    return self.clients.openWindow(hedef);
+  }));
 });

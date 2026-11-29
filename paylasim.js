@@ -182,7 +182,7 @@ function hesapCiz(){
     k.innerHTML=""; girisKapat(); bekleyenProfilAc(); return;
     k.innerHTML='<div class="p-ben"><div class="avatar">'+esc(benProfil.kullanici_adi[0].toUpperCase())+'</div><div><b>@'+esc(benProfil.kullanici_adi)+'</b><div class="soluk kucuk">'+esc(ben.email||"")+'</div></div>'
       +'<div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button id="p-profilim">Profilim</button><button id="p-cikis">Çıkış</button></div></div>';
-    $("#p-cikis").onclick=async()=>{ await sb.auth.signOut(); };
+    $("#p-cikis").onclick=async()=>{ await pushKapat(); await sb.auth.signOut(); };
     $("#p-profilim").onclick=()=>{ profilHedef=null; location.hash="#profil"; };
     girisKapat(); return;
   }
@@ -442,7 +442,7 @@ async function baslaDevam(){
       sb=window.supabase.createClient(AYAR.supabaseUrl,AYAR.supabaseAnonKey);
       const {data}=await sb.auth.getSession(); ben=data.session?data.session.user:null; await profilYukle();
       if(!(ben&&benProfil)){ let gec=false; try{ gec=sessionStorage.getItem("kiyi_giris_gec")==="1"; }catch(e){} if(!gec) girisAc(ben?null:"kayit"); }
-      sb.auth.onAuthStateChange(async(_e,s)=>{ const once_=ben&&ben.id; ben=s?s.user:null; await profilYukle(); hesapCiz(); akisYenile(); rozetGuncelle(); if((ben&&ben.id)!==once_){ sosyalYenile(); if(ben) ckBaslat(); else ckDurdur(false); window.dispatchEvent(new Event("canli-degisti")); } });
+      sb.auth.onAuthStateChange(async(_e,s)=>{ const once_=ben&&ben.id; ben=s?s.user:null; await profilYukle(); hesapCiz(); akisYenile(); rozetGuncelle(); if((ben&&ben.id)!==once_){ sosyalYenile(); if(ben){ ckBaslat(); pushKaydet().catch(()=>{}); } else ckDurdur(false); window.dispatchEvent(new Event("canli-degisti")); } });
       if(ben) ckBaslat();
       rozetGuncelle(); setInterval(()=>{ if(document.visibilityState==="visible") rozetGuncelle(); },20000);
       document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") rozetGuncelle(); });
@@ -567,6 +567,35 @@ async function rozetGuncelle(){
   rozetSon={id:ben.id,b:nb,m:nm};
 }
 let rozetSon=null, sesBag=null;
+/* ---------- Telefon bildirimleri (web push): uygulama kapalıyken de ekrana düşer ---------- */
+const VAPID_ACIK="BJHzxSxUz5314sTEXsUX-BhkRYoZpor3RE2CoGSP6Fbx1bvo1h6HNO4Kaqur5RwfyukmjRkQ4Ys3EZHXoT3Xm78";
+const pushVar=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const ios=()=>/iphone|ipad|ipod/i.test(navigator.userAgent), kurulu=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+function b64ToU8(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); const p=atob(s+"=".repeat((4-s.length%4)%4)); return Uint8Array.from(p,c=>c.charCodeAt(0)); }
+function pushDurum(){ if(!pushVar()) return ios()&&!kurulu()?"ios":"yok"; return Notification.permission; } // granted | denied | default | yok | ios
+async function pushKaydet(){
+  if(!ben||!sb||!pushVar()||Notification.permission!=="granted") return false;
+  const reg=await navigator.serviceWorker.ready; let ab=await reg.pushManager.getSubscription();
+  if(!ab) ab=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(VAPID_ACIK)});
+  const j=ab.toJSON(); const r=await sb.from("push_abonelikleri").upsert({kullanici_id:ben.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:"kullanici_id,endpoint"});
+  if(r.error) throw r.error; return true;
+}
+async function pushAc(){ // yalnız dokunuşla çağrılmalı
+  const d=pushDurum();
+  if(d==="ios"){ bildir("iPhone'da bildirim için uygulamayı ana ekrandan açman gerekiyor (Safari › Paylaş › Ana Ekrana Ekle).",1); return false; }
+  if(d==="yok"){ bildir("Bu tarayıcı telefon bildirimlerini desteklemiyor.",1); return false; }
+  const izin=d==="granted"?"granted":await Notification.requestPermission();
+  if(izin!=="granted"){ bildir("Bildirim izni verilmedi. Telefon ayarlarından bu uygulamaya bildirim izni verebilirsin.",1); return false; }
+  try{ await pushKaydet(); bildir("Telefon bildirimleri açık. Mesaj, beğeni ve yorumlar ekranına düşecek."); return true; }
+  catch(e){ bildir("Bildirim kaydı yapılamadı: "+(e.message||e),1); return false; }
+}
+async function pushKapat(){ // çıkışta: bu cihazın kaydını sil
+  try{ if(!pushVar()||!ben||!sb) return; const reg=await navigator.serviceWorker.getRegistration(); const ab=reg&&await reg.pushManager.getSubscription();
+    if(ab) await sb.from("push_abonelikleri").delete().eq("kullanici_id",ben.id).eq("endpoint",ab.endpoint); }catch(e){} }
+function pushKarti(){ const d=pushDurum(); if(!ben||d==="granted"||d==="denied"||d==="yok") return "";
+  return '<div class="kart push-kart"><b>🔔 Telefon bildirimleri</b><p class="kucuk" style="margin:4px 0 8px">Mesaj, beğeni ve yorum gelince uygulama kapalıyken de telefonuna sesli bildirim düşsün.</p>'
+    +(d==="ios"?'<p class="kucuk soluk">iPhone: önce Safari › Paylaş › <b>Ana Ekrana Ekle</b>, sonra uygulamayı ana ekrandan aç.</p>':'<button class="ana" data-push-ac>Bildirimleri aç</button>')+'</div>'; }
+document.addEventListener("click",async e=>{ const b=e.target.closest("[data-push-ac]"); if(!b) return; b.disabled=true; const ok=await pushAc(); b.disabled=false; if(ok){ const k=b.closest(".push-kart"); if(k) k.remove(); if(location.hash==="#ayarlar") ayarlarSayfa(); } });
 const sesAcik=()=>{ try{ return localStorage.getItem("kiyi_ses")!=="0"; }catch(e){ return true; } };
 // Tarayıcılar sesi ancak kullanıcı bir yere dokunduktan sonra çalar: ilk dokunuşta ses bağlamını hazırla
 ["pointerdown","keydown"].forEach(t=>document.addEventListener(t,()=>{ try{ if(!sesBag) sesBag=new (window.AudioContext||window.webkitAudioContext)(); if(sesBag.state==="suspended") sesBag.resume(); }catch(e){} },{passive:true}));
@@ -588,13 +617,13 @@ async function bildirimSayfa(){
   alan.innerHTML='<div class="soluk kucuk">Yükleniyor…</div>';
   const {data,error}=await sb.from("bildirim_akis").select("*").eq("alici_id",ben.id).order("olusturma",{ascending:false}).limit(80);
   if(error){ alan.innerHTML='<div class="kart bos">Bildirimler yüklenemedi.</div>'; return; }
-  alan.innerHTML=data.length?data.map(b=>{ const [s,bg,renk,yazi]=BD_METIN[b.tur]||["•","#eee","#333",""];
+  alan.innerHTML=pushKarti()+(data.length?data.map(b=>{ const [s,bg,renk,yazi]=BD_METIN[b.tur]||["•","#eee","#333",""];
       const kucuk=b.foto_yol&&b.medya_tur!=="video"?'<img class="bd-kucuk" src="'+esc(fotoUrl(b.foto_yol))+'" alt="">':'';
       return '<div class="bd-oge'+(b.okundu?"":" yeni")+'" data-tur="'+b.tur+'" data-yapan="'+b.yapan_id+'" data-gid="'+(b.gonderi_id||"")+'">'+avatarHtml(b.yapan_adi,b.yapan_avatar)
         +'<div class="bd-metin"><span class="bd-ikon" style="background:'+bg+';color:'+renk+'">'+s+'</span><b>@'+esc(b.yapan_adi)+'</b> '+yazi
         +(b.yorum_ozet?': <span class="soluk">“'+esc(b.yorum_ozet)+'”</span>':(b.gonderi_ozet&&b.tur!=="takip"?' <span class="soluk">· '+esc(b.gonderi_ozet)+'</span>':''))
         +'<div class="soluk kucuk">'+once(b.olusturma)+'</div></div>'+kucuk+'</div>'; }).join("")
-    :'<div class="kart bos">Henüz bildirimin yok. Gönderilerin beğenildiğinde, yorum aldığında ya da biri seni takip ettiğinde burada görünecek.</div>';
+    :'<div class="kart bos">Henüz bildirimin yok. Gönderilerin beğenildiğinde, yorum aldığında ya da biri seni takip ettiğinde burada görünecek.</div>');
   alan.querySelectorAll(".bd-oge").forEach(o=>o.onclick=e=>{
     if(e.target.closest(".avatar")||o.dataset.tur==="takip"||!o.dataset.gid) return profilAc(o.dataset.yapan);
     hedefYorum=o.dataset.tur==="yorum"; profilAc(ben.id,+o.dataset.gid); });
@@ -609,7 +638,7 @@ async function msSayfa(){
   if(!CANLI){ alan.innerHTML='<div class="kart">Mesajlar, hesaplar açılınca çalışır.</div>'; return; }
   if(!ben) return gerekliGiris(alan,"Mesajlar","Diğer balıkçılarla mesajlaşmak ve gönderi iletmek için giriş yap.");
   if(msKisi) return sohbetCiz();
-  alan.innerHTML='<div class="sayfa-bas" style="display:flex;align-items:center;gap:10px"><h2 style="margin:0">Mesajlar</h2><button class="ana" id="ms-yeni" style="margin-left:auto">'+ik("arti")+' Yeni mesaj</button></div><div id="ms-liste" class="soluk kucuk">Yükleniyor…</div>';
+  alan.innerHTML='<div class="sayfa-bas" style="display:flex;align-items:center;gap:10px"><h2 style="margin:0">Mesajlar</h2><button class="ana" id="ms-yeni" style="margin-left:auto">'+ik("arti")+' Yeni mesaj</button></div>'+pushKarti()+'<div id="ms-liste" class="soluk kucuk">Yükleniyor…</div>';
   $("#ms-yeni").onclick=()=>kisiSecAc({baslik:"Yeni mesaj",tek:true,tamam:ids=>sohbetAc(ids[0])});
   const {data,error}=await sb.from("mesajlar").select("*").or("gonderen_id.eq."+ben.id+",alici_id.eq."+ben.id).order("olusturma",{ascending:false}).limit(400);
   if(error){ $("#ms-liste").innerHTML='<div class="kart bos">Mesajlar yüklenemedi.</div>'; return; }
@@ -807,7 +836,9 @@ async function ayarlarSayfa(){
   const giris=CANLI&&ben&&benProfil;
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent), kurulu=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
   let h='<div class="ay-grup"><h3>Görünüm</h3><div class="ay-satir"><span>Tema<small>Koyu tema gece avında gözü yormaz.</small></span>'+seg("tema",tema,[["acik","Açık"],["koyu","Koyu"],["sistem","Otomatik"]])+'</div>'
-    +'<div class="ay-satir"><span>Bildirim sesi<small>Mesaj, beğeni, yorum ve takip gelince kısa bir ses ve titreşim.</small></span>'+seg("ses",sesAcik()?"1":"0",[["1","Açık"],["0","Kapalı"]])+'</div></div>';
+    +'<div class="ay-satir"><span>Uygulama içi ses<small>Uygulama açıkken mesaj, beğeni, yorum ve takip gelince kısa ses ve titreşim.</small></span>'+seg("ses",sesAcik()?"1":"0",[["1","Açık"],["0","Kapalı"]])+'</div>'
+    +(giris?(()=>{ const d=pushDurum(); return '<div class="ay-satir"><span>Telefon bildirimleri<small>'+({granted:"Açık: uygulama kapalıyken de bildirim ve ses gelir.",denied:"Engellendi: telefon ayarlarından bu uygulamaya bildirim izni ver.",ios:"iPhone’da önce ana ekrana ekleyip oradan açman gerekir.",yok:"Bu tarayıcı desteklemiyor."}[d]||"Kapalı: mesaj ve beğenileri kaçırma.")+'</small></span>'
+      +(d==="default"?'<button class="ana" data-push-ac>Aç</button>':d==="granted"?'<button data-push-ac>Yenile</button>':'')+'</div>'; })():'')+'</div>';
   if(giris){
     h+='<div class="ay-grup"><h3>Konum</h3><div class="ay-satir"><span>Hayalet avcı modu '+(ckAyar.acik?'<b style="color:#16a34a">kapalı · konumun paylaşılıyor</b>':'<b>açık · konumun gizli</b>')+'<small>Haritadaki “Canlı” düğmesinden açıp kapatabilir, kimlerin göreceğini seçebilirsin.</small></span><button id="ay-canli-git">Aç</button></div></div>';
     h+='<div class="ay-grup"><h3>Hesap</h3>'
@@ -844,7 +875,7 @@ async function ayarlarSayfa(){
     e.currentTarget.disabled=true; const {error}=await sb.auth.updateUser({password:s1}); e.currentTarget.disabled=false;
     if(error) return bildir(/reauth|recent/i.test(error.message)?"Güvenlik için çıkış yapıp yeniden giriş yaptıktan sonra dene.":/same/i.test(error.message)?"Yeni şifre eskisiyle aynı olamaz.":"Şifre değiştirilemedi: "+error.message,1);
     $("#ay-s1").value=$("#ay-s2").value=""; bildir("Şifren güncellendi."); };
-  $("#ay-cikis").onclick=async()=>{ ckDurdur(true); await sb.auth.signOut(); location.hash="#profil"; };
+  $("#ay-cikis").onclick=async()=>{ ckDurdur(true); await pushKapat(); await sb.auth.signOut(); location.hash="#profil"; };
   $("#ay-hesap-sil").onclick=async e=>{ const b=e.currentTarget;
     if(!b.dataset.onay){ b.dataset.onay=1; b.textContent="Emin misin? Geri alınamaz. Tekrar bas."; return; }
     try{ ckDurdur(false); await canli.hesapSil(); profilHedef=null; bildir("Hesabın ve verilerin silindi."); location.hash="#profil"; }catch(x){ bildir("Silinemedi: "+x.message,1); } };
