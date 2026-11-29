@@ -140,7 +140,8 @@ const canli={
       const y=await sb.storage.from("fotograflar").upload(yol,o.blob,{contentType:o.blob.type||"image/jpeg"}); if(y.error) throw y.error; }
     const r=await sb.from("gonderiler").insert({kullanici_id:ben.id,metin:o.metin,tur:o.tur,foto_yol:yol,medya_tur:o.blob?(o.video?"video":"foto"):null,enlem:o.enlem,boylam:o.boylam}); if(r.error) throw r.error;
   },
-  async sil(id,g){ if(g.foto_yol) await sb.storage.from("fotograflar").remove([g.foto_yol]); const r=await sb.from("gonderiler").delete().eq("id",id); if(r.error) throw r.error; },
+  async sil(id,g){ const r=await sb.from("gonderiler").delete().eq("id",id).select("id"); if(r.error) throw r.error; if(!r.data||!r.data.length) throw new Error("Gönderi bulunamadı ya da silme yetkin yok.");
+    if(g.foto_yol) await sb.storage.from("fotograflar").remove([g.foto_yol]); },
   async begen(g){ if(!ben) return girisIste();
     const r=g.begendim?await sb.from("begeniler").delete().eq("kullanici_id",ben.id).eq("gonderi_id",g.id):await sb.from("begeniler").insert({kullanici_id:ben.id,gonderi_id:g.id}); if(r.error) throw r.error; },
   async takipDurum(uid){ if(!ben) return false; const {count}=await sb.from("takipler").select("*",{count:"exact",head:true}).eq("takip_eden",ben.id).eq("takip_edilen",uid); return count>0; },
@@ -352,16 +353,18 @@ function menuAc(g,btn){
   btn.parentNode.appendChild(m);
   const kapat=ev=>{ if(!m.contains(ev.target)&&ev.target!==btn){ m.remove(); document.removeEventListener("click",kapat,true); } };
   setTimeout(()=>document.addEventListener("click",kapat,true),0);
-  m.onclick=async e=>{ const b=e.target.closest("button"); const k=b&&b.dataset.e; if(!k) return; m.remove(); document.removeEventListener("click",kapat,true);
+  m.onclick=async e=>{ e.stopPropagation(); const b=e.target.closest("button"); const k=b&&b.dataset.e; if(!k) return;
+    if(k==="sil"&&!b.dataset.onay){ b.dataset.onay="1"; b.innerHTML="Emin misin? Silmek için tekrar dokun"; b.classList.add("onay"); return; }
+    m.remove(); document.removeEventListener("click",kapat,true);
     const art=btn.closest(".p-gonderi");
     try{
       if(k==="duzenle") duzenleAc(g,art);
       if(k==="begenenler") begenenleriGoster(g,art);
       if(k==="profil") profilAc(g.kullanici_id);
-      if(k==="sil"){ if(!confirmSor("Bu gönderi kalıcı olarak silinsin mi?")) return; await api().sil(g.id,g); bildir("Gönderi silindi."); akisYenile(); degisti(); }
+      if(k==="sil"){ art.style.opacity=".4"; await api().sil(g.id,g); art.remove(); sonListe=sonListe.filter(x=>x.id!==g.id); bildir("Gönderi silindi."); degisti(); }
       if(k==="sikayet"){ const n=prompt("Şikâyet nedeni (ör. uygunsuz içerik, spam, yasak av):",""); if(n==null) return; await canli.sikayet(g,n.slice(0,300)); bildir("Teşekkürler, şikâyetin incelenecek."); }
       if(k==="engelle"){ await canli.engelle(g.kullanici_id); bildir("@"+g.kullanici_adi+" engellendi. Gönderilerini artık görmeyeceksin."); akisYenile(); }
-    }catch(x){ bildir("İşlem yapılamadı: "+x.message,1); }
+    }catch(x){ if(art) art.style.opacity=""; bildir("İşlem yapılamadı: "+x.message,1); }
   };
 }
 function duzenleAc(g,art){
