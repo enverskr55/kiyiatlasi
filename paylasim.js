@@ -962,24 +962,48 @@ async function noktaYorumYukle(el,zorla){
   const benim=ben&&v.liste.find(x=>x.kullanici_id===ben.id), tum=el.dataset.tum==="1", goster=tum?v.liste:v.liste.slice(0,3);
   el.innerHTML='<div class="ny-ozet">'+(v.n?'<b>'+v.ort.toFixed(1).replace(".",",")+'</b>'+yildiz(v.ort,1)+'<span class="soluk kucuk">'+v.n+' değerlendirme</span>':'<span class="soluk kucuk">Henüz değerlendirme yok. İlk yorumu sen yaz.</span>')+'</div>'
     +goster.map(x=>'<div class="ny-oge"><div class="ny-bas">'+avatarHtml(x.ad,x.avatar,"kucuk")+'<button class="pay-kisi ny-ad" data-kisi="'+esc(x.kullanici_id)+'">@'+esc(x.ad)+'</button>'+yildiz(x.puan)
-        +(x.yerinde?'<span class="ny-yer" title="Puanı verirken bu noktanın yakınındaydı">📍 yerinde</span>':'')+'<span class="soluk kucuk ny-z">'+once(x.guncelleme)+'</span></div>'
+        +(x.yerinde?'<span class="ny-yer" title="Bu noktayı ziyaret ettiği doğrulandı (500 m)">📍 yerinde</span>':'')+'<span class="soluk kucuk ny-z">'+once(x.guncelleme)+'</span></div>'
         +(x.metin?'<p>'+esc(x.metin)+'</p>':'')
         +(ben&&x.kullanici_id===ben.id?'<div class="ny-eylem"><button data-ny-yaz>Düzenle</button><button data-ny-sil="'+x.id+'">Sil</button></div>':ben?'<div class="ny-eylem"><button data-ny-sikayet="'+x.id+'">Şikâyet et</button></div>':'')+'</div>').join("")
     +(v.n>3&&!tum?'<button class="ny-tumu" data-ny-tumu>Tüm yorumlar ('+v.n+')</button>':'')
-    +'<button class="ana ny-yaz" data-ny-yaz>'+(benim?"Değerlendirmeni güncelle":"★ Puan ver, yorum yaz")+'</button>';
+    +'<button class="ana ny-yaz" data-ny-yaz>'+(benim?"Değerlendirmeni güncelle":"★ Puan ver, yorum yaz")+'</button>'
+    +(benim?'':'<div class="soluk kucuk ny-sart">📍 Yorum için noktanın 500 m yakınına gitmiş olmalısın.</div>');
 }
 window.noktaYorumYukle=noktaYorumYukle;
 new MutationObserver(()=>{ document.querySelectorAll(".ny[data-ny]:not([data-yuklendi])").forEach(el=>noktaYorumYukle(el)); }).observe(document.body,{childList:true,subtree:true});
 function nyYenile(k){ NY_ON.delete(k); document.querySelectorAll('.ny[data-ny="'+CSS.escape(k)+'"]').forEach(el=>noktaYorumYukle(el,true)); }
-function nyModal(el){
+// Yorum şartı: son 30 günde noktanın 500 m yakınında konum doğrulaması (sunucu da denetler)
+function nyBilgi(baslik,metin,dugme){ const d=document.createElement("div"); d.className="ny-modal";
+  d.innerHTML='<div class="ny-kutu" role="dialog" aria-modal="true"><div class="ny-mbas"><b>'+esc(baslik)+'</b><button class="ny-kapat" aria-label="Kapat">✕</button></div><div class="ny-bilgi-metin">'+metin+'</div>'+(dugme?'<button class="ana ny-tekrar" style="width:100%;justify-content:center;margin-top:12px">'+esc(dugme)+'</button>':'')+'</div>';
+  document.body.appendChild(d); const kapat=()=>d.remove(); d.querySelector(".ny-kapat").onclick=kapat; d.onclick=e=>{ if(e.target===d) kapat(); }; return d; }
+async function nyZiyaret(el){
+  const k=el.dataset.ny, kk=(el.dataset.k||"").split(",").map(Number);
+  const z=await sb.from("nokta_ziyaretler").select("id").eq("nokta",k).eq("kullanici_id",ben.id).gte("olusturma",new Date(Date.now()-30*864e5).toISOString()).limit(1);
+  if(z.data&&z.data.length) return true;
+  if(!navigator.geolocation){ nyBilgi("Konum gerekli","Bu cihaz konum desteklemiyor. Yorum yapabilmek için noktanın 500 m yakınında konumunu doğrulaman gerekiyor."); return false; }
+  const bek=nyBilgi("📍 Konum doğrulanıyor…",'<p class="soluk kucuk">Yorum yapabilmek için bu noktanın 500 m yakınında olman gerekiyor. Konum izni isterse “İzin ver”e bas.</p>');
+  const p=await new Promise(ok=>navigator.geolocation.getCurrentPosition(ok,er=>ok({hata:er}),{timeout:15000,maximumAge:30000,enableHighAccuracy:true}));
+  bek.remove();
+  if(p.hata){ const d=nyBilgi("Konum alınamadı",'<p>'+(p.hata.code===1?"Konum izni verilmedi. Telefon ayarlarından bu uygulamaya (ya da tarayıcıya) konum izni ver.":"Konumun alınamadı. Açık alanda tekrar dene.")+'</p>',"Tekrar dene"); d.querySelector(".ny-tekrar").onclick=()=>{ d.remove(); el.querySelector("[data-ny-yaz]")?.click(); }; return false; }
+  const r=await sb.from("nokta_ziyaretler").insert({nokta:k,kullanici_id:ben.id,n_enlem:kk[0]||null,n_boylam:kk[1]||null,konum_enlem:p.coords.latitude,konum_boylam:p.coords.longitude,dogruluk:Math.round(p.coords.accuracy||9999)});
+  if(!r.error) return true;
+  const m=r.error.message||"", uz=/UZAK:(\d+)/.exec(m);
+  if(uz){ const mt=+uz[1], ms=mt>=1000?(mt/1000).toFixed(1).replace(".",",")+" km":mt+" m";
+    nyBilgi("Bu noktaya uzaktasın",'<p>Şu an bu noktaya yaklaşık <b>'+ms+'</b> uzaktasın.</p><p>Puan ve yorum verebilmek için noktanın <b>500 m</b> yakınına gitmelisin. Oradayken “★ Puan ver, yorum yaz”a bas; ziyaretin kaydedilir ve <b>30 gün</b> boyunca istediğin zaman yorum yazabilirsin.</p><p class="soluk kucuk">Konumun kaydedilmez, yalnızca noktaya uzaklığın kontrol edilir.</p>'); }
+  else nyBilgi("Doğrulanamadı",'<p>'+esc(m.replace(/^.*?:\s*/,""))+'</p>',null);
+  return false;
+}
+async function nyModal(el){
   if(!ben) return girisIste();
+  { const v0=(NY_ON.get(el.dataset.ny)||{}).v; const varMi=v0&&v0.liste.find(x=>x.kullanici_id===ben.id);
+    if(!varMi&&!(await nyZiyaret(el))) return; }
   const k=el.dataset.ny, ad=el.dataset.ad||"Balık noktası", v=(NY_ON.get(k)||{}).v, onceki=v&&v.liste.find(x=>x.kullanici_id===ben.id);
   let puan=onceki?onceki.puan:0;
   const d=document.createElement("div"); d.className="ny-modal"; d.innerHTML='<div class="ny-kutu" role="dialog" aria-modal="true" aria-label="Nokta değerlendirmesi"><div class="ny-mbas"><b>'+esc(ad)+'</b><button class="ny-kapat" aria-label="Kapat">✕</button></div>'
     +'<p class="soluk kucuk" style="margin:2px 0 10px">Burada balık tuttuysan deneyimini paylaş: nasıl bir yer, ne tuttun, nelere dikkat etmeli?</p>'
     +'<div class="ny-sec" role="radiogroup" aria-label="Puan">'+[1,2,3,4,5].map(i=>'<button data-p="'+i+'" aria-label="'+i+' yıldız">★</button>').join("")+'</div><div class="ny-pyazi soluk kucuk"></div>'
     +'<textarea maxlength="400" rows="4" placeholder="Ör. Mendirek ucunda akşamüstü levrek geldi, park yeri var, kaya kaygan.">'+esc(onceki&&onceki.metin||"")+'</textarea>'
-    +'<label class="ny-konum"><input type="checkbox" checked> Konumumla doğrula <small>(şu an buradaysan “📍 yerinde” rozeti alırsın; konumun kaydedilmez)</small></label>'
+    +'<p class="ny-konum">📍 Bu noktayı ziyaretin doğrulandı</p>'
     +'<button class="ana ny-gonder" style="width:100%;justify-content:center">Gönder</button></div>';
   document.body.appendChild(d);
   const yaz=["","Kötü","Vasat","İdare eder","İyi","Harika"], boya=()=>{ d.querySelectorAll(".ny-sec button").forEach(b=>b.classList.toggle("on",+b.dataset.p<=puan)); d.querySelector(".ny-pyazi").textContent=puan?yaz[puan]:"Puan seç"; };
@@ -988,13 +1012,11 @@ function nyModal(el){
   d.querySelector(".ny-gonder").onclick=async e=>{
     if(!puan) return bildir("Önce 1–5 arası puan seç.",1);
     const btn=e.currentTarget; btn.disabled=true; btn.textContent="Gönderiliyor…";
-    const kk=(el.dataset.k||"").split(",").map(Number); let yerinde=false;
-    if(d.querySelector(".ny-konum input").checked&&kk.length===2&&navigator.geolocation)
-      yerinde=await new Promise(ok=>navigator.geolocation.getCurrentPosition(p=>ok(mesafeKm([p.coords.latitude,p.coords.longitude],kk)<=2),()=>ok(false),{timeout:9000,maximumAge:120000,enableHighAccuracy:false}));
-    const r=await sb.from("nokta_yorumlar").upsert({nokta:k,nokta_ad:ad.slice(0,80),il:+el.dataset.il||null,enlem:kk[0]||null,boylam:kk[1]||null,kullanici_id:ben.id,puan,
-      metin:d.querySelector("textarea").value.trim().slice(0,400)||null,yerinde:yerinde||!!(onceki&&onceki.yerinde),guncelleme:new Date().toISOString()},{onConflict:"nokta,kullanici_id"});
-    if(r.error){ btn.disabled=false; btn.textContent="Gönder"; return bildir("Gönderilemedi: "+r.error.message,1); }
-    kapat(); bildir(yerinde?"Teşekkürler! Değerlendirmen 📍 yerinde rozetiyle eklendi.":"Teşekkürler! Değerlendirmen eklendi."); nyYenile(k);
+    const kk=(el.dataset.k||"").split(",").map(Number), metin=d.querySelector("textarea").value.trim().slice(0,400)||null;
+    const r=onceki?await sb.from("nokta_yorumlar").update({puan,metin,guncelleme:new Date().toISOString()}).eq("id",onceki.id)
+      :await sb.from("nokta_yorumlar").insert({nokta:k,nokta_ad:ad.slice(0,80),il:+el.dataset.il||null,enlem:kk[0]||null,boylam:kk[1]||null,kullanici_id:ben.id,puan,metin});
+    if(r.error){ btn.disabled=false; btn.textContent="Gönder"; return bildir(/ZIYARET_YOK/.test(r.error.message)?"Önce bu noktanın 500 m yakınında konumunu doğrulamalısın.":"Gönderilemedi: "+r.error.message,1); }
+    kapat(); bildir("Teşekkürler! Değerlendirmen 📍 yerinde rozetiyle eklendi."); nyYenile(k);
   };
 }
 document.addEventListener("click",async e=>{
