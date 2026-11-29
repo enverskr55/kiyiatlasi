@@ -1,5 +1,5 @@
 // Samsun Kıyı Atlası – çevrimdışı önbellek
-const SURUM = "kiyi-atlasi-v7a";
+const SURUM = "kiyi-atlasi-v7b";
 const KABUK = SURUM + "-kabuk", KARO = SURUM + "-karo", VERI = SURUM + "-veri";
 const CEKIRDEK = ["./", "./index.html", "./veri.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"];
@@ -28,6 +28,11 @@ async function onceOnbellek(req, cacheAdi, kirp) { // harita karoları: önce ö
   if (r.ok || r.type === "opaque") { c.put(req, r.clone()); if (kirp && Math.random() < 0.05) karoKirp(); }
   return r;
 }
+async function onceAgKaro(req) {               // derinlik: önce ağ (hatalı yanıt önbelleğe takılmasın), çevrimdışıysa önbellek
+  const c = await caches.open(KARO);
+  try { const r = await fetch(req); if (r.ok || r.type === "opaque") c.put(req, r.clone()); return r; }
+  catch (e) { const h = await c.match(req); if (h) return h; throw e; }
+}
 async function eskiyiVerYenile(req, cacheAdi) {
   const c = await caches.open(cacheAdi), h = await c.match(req);
   const ag = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => h);
@@ -40,6 +45,7 @@ self.addEventListener("fetch", e => {
   const u = new URL(req.url);
   if (req.mode === "navigate") { e.respondWith(onceAg(req, KABUK).catch(() => caches.match("./index.html"))); return; }
   if (/open-meteo\.com$/.test(u.hostname)) { e.respondWith(onceAg(req, VERI)); return; }
-  if (/arcgisonline\.com$|tile\.openstreetmap\.org$|emodnet-bathymetry\.eu$/.test(u.hostname)) { e.respondWith(onceOnbellek(req, KARO, true)); return; }
+  if (/emodnet-bathymetry\.eu$/.test(u.hostname)) { e.respondWith(onceAgKaro(req)); return; }
+  if (/arcgisonline\.com$|tile\.openstreetmap\.org$/.test(u.hostname)) { e.respondWith(onceOnbellek(req, KARO, true)); return; }
   e.respondWith(eskiyiVerYenile(req, KABUK));
 });

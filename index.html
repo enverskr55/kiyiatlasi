@@ -1100,7 +1100,8 @@ const DerinlikKatmani=L.GridLayer?L.GridLayer.extend({
       if(var_) ctx.fill();
       ctx.globalCompositeOperation="source-over"; done(null,cv);
     };
-    img.onerror=()=>done(new Error("karo"),cv);
+    let deneme=0;
+    img.onerror=()=>{ if(++deneme<=3) setTimeout(()=>{ img.src=url+"&r="+deneme; },1200*deneme+Math.random()*800); else done(new Error("karo"),cv); };
     img.src=url; return cv;
   }
 }):null;
