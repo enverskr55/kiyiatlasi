@@ -2415,7 +2415,7 @@ async function gFotoUrl(id){ if(GFOTO.url[id]) return GFOTO.url[id]; const b=awa
 async function gFotoKucukler(){ for(const im of $$("#g-liste img[data-gfoto]")){ const u=await gFotoUrl(im.dataset.gfoto); if(u) im.src=u; else im.remove(); } }
 async function gunluktenPaylas(id){
   const k=gunluk.find(x=>x.id===id); if(!k) return; const t=turBul(k.tur);
-  const parca=[(t?t.ad:"Tutuş")+(+k.adet>1?" × "+k.adet:""), k.takim&&TAKIMLAR[k.takim]?TAKIMLAR[k.takim].ad:"", RUZGARLAR[k.ruzgar]?RUZGARLAR[k.ruzgar].ad.split(" (")[0]+" rüzgârı":""].filter(Boolean).join(" · ");
+  const parca=[(t?t.ad:"Tutuş")+(+k.adet>1?" × "+k.adet:""), k.takim&&TAKIMLAR[k.takim]?TAKIMLAR[k.takim].ad:"", RUZGARLAR[k.ruzgar]?RUZGARLAR[k.ruzgar].ad.split(" (")[0]+" rüzgârı":"","📓 Av günlüğü"].filter(Boolean).join(" · ");
   const metin=parca+(k.not?"\n"+k.not:"");
   const blob=k.foto?await gFotoOku(k.id).catch(()=>null):null;
   if(!window.paylasimTaslak) return;
