@@ -826,7 +826,7 @@ async function ayarlarSayfa(){
 const uParam=(new URLSearchParams(location.search).get("u")||"").toLowerCase().replace(/[^a-z0-9_.]/g,"");
 function qrAcilis(){ if(!(uParam&&CANLI)) return; try{ sessionStorage.setItem("kiyi_giris_gec","1"); }catch(e){}
   (async()=>{ await baslat(); const {data}=await sb.from("profiller").select("id").eq("kullanici_adi",uParam).maybeSingle();
-    history.replaceState(null,"",location.pathname+"#profil");
+    history.replaceState(null,"",location.pathname);
     if(!data){ bildir("@"+uParam+" bulunamadı.",1); return; }
     if(!ben){ try{ localStorage.setItem("kiyi_bekleyen_profil",data.id); }catch(e){} }
     profilAc(data.id); })(); }

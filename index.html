@@ -2251,8 +2251,8 @@ function turlerCiz(){
 /* ============================================================
    8b. TÜR GÖRSELLERİ ve TARİFLER
    ============================================================ */
-const TUR_WIKI={"Levrek":"Dicentrarchus_labrax","Lüfer / Çinekop":"Bluefish","Palamut":"Atlantic_bonito","İstavrit":"Trachurus_mediterraneus","Kefal":"Flathead_grey_mullet","İzmarit":"Spicara_maena","İsparoz":"Diplodus_annularis","Kaya balığı (Gobi)":"Round_goby","İskorpit":"Scorpaena_porcus","Zargana":"Garfish","Hamsi":"European_anchovy","Tirsi":"Alosa_immaculata","Barbunya":"Red_mullet","Mezgit":"Whiting_(fish)","Kalkan":"Scophthalmus_maeoticus","Sazan":"Common_carp","Yayın":"Wels_catfish","Sudak":"Zander","Kızılkanat":"Common_rudd","Tatlısu kefali":"Common_chub","Siraz":"Capoeta","Gökkuşağı alabalığı":"Rainbow_trout","Gümüşi havuz balığı":"Prussian_carp"};
-const WIKI_ONBELLEK="kiyi_wiki_gorsel_v1";
+const TUR_WIKI={"Levrek":"Dicentrarchus_labrax","Lüfer / Çinekop":"Bluefish","Palamut":"Atlantic_bonito","İstavrit":"Trachurus_mediterraneus","Kefal":"Flathead_grey_mullet","İzmarit":"Spicara_maena","İsparoz":"Diplodus_annularis","Kaya balığı (Gobi)":"Round_goby","İskorpit":"Scorpaena_porcus","Zargana":"Garfish","Hamsi":"European_anchovy","Tirsi":"Alosa_immaculata","Barbunya":"Mullus_barbatus","Mezgit":"Whiting_(fish)","Kalkan":"Scophthalmus_maeoticus","Sazan":"Common_carp","Yayın":"Wels_catfish","Sudak":"Zander","Kızılkanat":"Common_rudd","Tatlısu kefali":"Squalius_cephalus","Siraz":"Capoeta","Gökkuşağı alabalığı":"Rainbow_trout","Gümüşi havuz balığı":"Prussian_carp"};
+const WIKI_ONBELLEK="kiyi_wiki_gorsel_v2";
 let wikiGorsel=depoOku(WIKI_ONBELLEK,{}), wikiBekleyen={};
 function wikiGorselAl(baslik){
   if(!baslik) return Promise.resolve(null);
@@ -2260,15 +2260,16 @@ function wikiGorselAl(baslik){
   if(wikiBekleyen[baslik]) return wikiBekleyen[baslik];
   return wikiBekleyen[baslik]=fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(baslik))
     .then(r=>r.ok?r.json():null).then(j=>{ const u=j&&(j.thumbnail&&j.thumbnail.source||j.originalimage&&j.originalimage.source)||null;
-      const iyi=u?u.replace(/\/(\d+)px-/,(m,n)=>"/"+Math.max(+n,480)+"px-"):null;
-      wikiGorsel[baslik]=iyi; depoYaz(WIKI_ONBELLEK,wikiGorsel); return iyi; })
+      wikiGorsel[baslik]=u; depoYaz(WIKI_ONBELLEK,wikiGorsel); return u; })
     .catch(()=>null);
 }
 async function gorselleriDoldur(kok){
   for(const im of kok.querySelectorAll("img[data-wiki]:not([data-yuklendi])")){
     im.dataset.yuklendi=1; const bas=im.dataset.wiki.split("|");
     let u=null; for(const b of bas){ u=await wikiGorselAl(b); if(u) break; }
-    if(u){ im.src=u; im.onerror=()=>{ im.replaceWith(Object.assign(document.createElement("div"),{className:im.className,textContent:"🐟"})); }; }
+    if(u){ const buyuk=u.replace(/\/(\d+)px-/,(m,n)=>+n<500?"/500px-":m); // Wikimedia yalnızca standart genişlikleri verir
+      im.onerror=()=>{ if(im.src!==u){ im.src=u; return; } im.replaceWith(Object.assign(document.createElement("div"),{className:im.className,textContent:"🐟"})); };
+      im.src=buyuk; }
     else im.replaceWith(Object.assign(document.createElement("div"),{className:im.className,textContent:"🐟"}));
   }
 }
@@ -2311,7 +2312,7 @@ const TARIFLER=[
   malz:["6–8 mezgit (temizlenmiş)","2 domates","1 soğan","2 diş sarımsak","3 yemek kaşığı zeytinyağı","Yarım limon","Maydanoz, tuz, karabiber"],
   adim:["Geniş tencerede zeytinyağında ince doğranmış soğanı ve sarımsağı hafifçe sotele.","Doğranmış domatesi ekle, 3–4 dk pişir.","Mezgitleri üstüne yan yana diz; tuz, karabiber, limon suyu ve yarım çay bardağı sıcak su ekle.","Kapağı kapalı, kısık ateşte 10–12 dk buğula. Maydanozla servis et."],
   ipucu:"Mezgit narindir; tencerede çevirme, sadece kabın içinde sallayarak pişir."},
- {id:"barbunya-tava",ad:"Barbunya tava",tur:["Barbunya"],wiki:"Red_mullet",sure:"25 dk",kisi:"2–3",zor:"Kolay",
+ {id:"barbunya-tava",ad:"Barbunya tava",tur:["Barbunya"],wiki:"Mullus_barbatus",sure:"25 dk",kisi:"2–3",zor:"Kolay",
   malz:["750 g barbunya","Yarım su bardağı un","Tuz","Kızartmak için zeytinyağı ya da ayçiçek yağı","Limon, roka"],
   adim:["Pullarını ayıkla, içini temizle; başı kalabilir.","Tuzlayıp una bula, silkele.","Orta-yüksek ateşte her yüzü 3 dk kızart.","Limon ve rokayla sıcak servis et."],
   ipucu:"Barbunyanın ciğeri çok lezzetlidir; ustalar iç temizliğinde onu bırakır."},
@@ -2502,6 +2503,6 @@ function basla(){
 }
 basla();
 </script>
-<script src="paylasim.js?v=20"></script>
+<script src="paylasim.js?v=21"></script>
 </body>
 </html>
