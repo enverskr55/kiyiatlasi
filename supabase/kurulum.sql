@@ -176,6 +176,14 @@ alter table public.sikayetler add column if not exists yorum_id bigint reference
 alter table public.gonderiler add column if not exists medya_tur text check (medya_tur in ('foto','video'));
 update storage.buckets set file_size_limit = 52428800 where id = 'fotograflar';
 
+-- Gönderi düzenleme: yalnızca sahibi, yalnızca yazı ve tür alanları
+alter table public.gonderiler add column if not exists duzenleme timestamptz;
+drop policy if exists "gönderi kendin düzenle" on public.gonderiler;
+create policy "gönderi kendin düzenle" on public.gonderiler for update to authenticated
+  using ((select auth.uid()) = kullanici_id) with check ((select auth.uid()) = kullanici_id);
+revoke update on public.gonderiler from anon, authenticated;
+grant update (metin, tur, duzenleme) on public.gonderiler to authenticated;
+
 -- Sayaçlı akış görünümü
 drop view if exists public.akis;
 create view public.akis with (security_invoker = on) as

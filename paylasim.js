@@ -67,6 +67,8 @@ const yerel={
   async degistir(id,f){ const l=await this.islem("readonly",s=>s.get(id)); f(l); return this.islem("readwrite",s=>s.put(l)); },
   begen(g){ return this.degistir(g.id,l=>l.begendim=!l.begendim); },
   kaydet(g){ return this.degistir(g.id,l=>l.kaydettim=!l.kaydettim); },
+  duzenle(g,o){ return this.degistir(g.id,l=>{ l.metin=o.metin; l.tur=o.tur; l.duzenleme=new Date().toISOString(); }); },
+  async begenenler(g){ return g.begendim?[{kullanici_adi:"sen"}]:[]; },
   async repost(){ bildir("Yeniden paylaşım, hesaplar açılınca çalışır.",1); },
   async yorumlar(g){ const l=await this.islem("readonly",s=>s.get(g.id)); return (l.yorumlar||[]).map(y=>Object.assign({},y,{kullanici_adi:"sen",benim:true})); },
   yorumEkle(g,metin){ return this.degistir(g.id,l=>{ (l.yorumlar=l.yorumlar||[]).push({id:Date.now(),metin,olusturma:new Date().toISOString()}); }); },
@@ -119,6 +121,10 @@ const canli={
   async repost(g){ if(!ben) return girisIste(); if(g.benim) return bildir("Kendi gönderini yeniden paylaşamazsın.",1);
     const r=g.repostladim?await sb.from("repostlar").delete().eq("kullanici_id",ben.id).eq("gonderi_id",g.id):await sb.from("repostlar").insert({kullanici_id:ben.id,gonderi_id:g.id}); if(r.error) throw r.error;
     bildir(g.repostladim?"Yeniden paylaşım geri alındı.":"Takipçilerinin akışında görünecek."); },
+  async duzenle(g,o){ const r=await sb.from("gonderiler").update({metin:o.metin||null,tur:o.tur,duzenleme:new Date().toISOString()}).eq("id",g.id).select("id"); if(r.error) throw r.error; if(!r.data.length) throw new Error("Yetki yok"); },
+  async begenenler(g){ const b=await sb.from("begeniler").select("kullanici_id").eq("gonderi_id",g.id).limit(500); if(b.error) throw b.error;
+    const ids=b.data.map(x=>x.kullanici_id); if(!ids.length) return [];
+    const p=await sb.from("profiller").select("id,kullanici_adi,ad").in("id",ids); if(p.error) throw p.error; return p.data; },
   async yorumlar(g){ const {data,error}=await sb.from("yorum_akis").select("*").eq("gonderi_id",g.id).order("olusturma").limit(200); if(error) throw error;
     return data.map(y=>Object.assign(y,{benim:!!(ben&&y.kullanici_id===ben.id),silebilir:!!(ben&&(y.kullanici_id===ben.id||g.kullanici_id===ben.id))})); },
   async yorumEkle(g,metin){ if(!ben) return girisIste(); const r=await sb.from("yorumlar").insert({gonderi_id:g.id,kullanici_id:ben.id,metin}); if(r.error) throw r.error; },
@@ -156,7 +162,7 @@ const api=()=>CANLI?canli:yerel;
 
 /* ---------- arayüz ---------- */
 function bildir(m,hata){ const d=$("#p-bildirim"); d.textContent=m; d.className="p-bildirim"+(hata?" hata":""); d.style.display=""; clearTimeout(bildir.t); bildir.t=setTimeout(()=>d.style.display="none",4000); }
-function girisIste(){ $("#p-hesap").scrollIntoView({behavior:"smooth",block:"center"}); bildir("Bunun için giriş yap ya da kayıt ol."); }
+function girisIste(){ girisAc(ben?null:"giris"); gMesaj("Bunun için giriş yap ya da kayıt ol."); }
 
 function hesapCiz(){
   const k=$("#p-hesap");
@@ -170,45 +176,67 @@ function hesapCiz(){
       +'<div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button id="p-profilim">Profilim</button><button id="p-cikis">Çıkış</button></div></div>';
     $("#p-cikis").onclick=async()=>{ await sb.auth.signOut(); };
     $("#p-profilim").onclick=()=>profilAc(ben.id);
-    return;
+    girisKapat(); return;
   }
+  k.innerHTML='<div class="kart p-giris-cagri"><div><b>Topluluğa katıl</b><div class="soluk kucuk">Paylaşmak, beğenmek, yorum yapmak ve takip etmek için giriş yap.</div></div><button class="ana" id="p-giris-ac">Giriş yap / Kayıt ol</button></div>';
+  $("#p-giris-ac").onclick=()=>girisAc(ben?null:"kayit");
+  if(girisAcik()) girisAc(ben?null:girisTip);
+}
+
+/* ---------- açılış: giriş / kayıt ekranı ---------- */
+let girisTip="kayit";
+const girisAcik=()=>{ const o=$("#giris-ekran"); return !!(o&&!o.hidden); };
+function girisKapat(gec){ const o=$("#giris-ekran"); if(o) o.hidden=true; document.body.classList.remove("giris-modu"); if(gec) try{ sessionStorage.setItem("kiyi_giris_gec","1"); }catch(e){} }
+function gMesaj(m,hata){ const d=$("#g-mesaj"); if(!d) return bildir(m,hata); d.textContent=m; d.className="g-mesaj"+(hata?" hata":""); d.hidden=false; }
+function girisAc(tip){
+  if(!CANLI) return;
+  if(tip) girisTip=tip;
+  let o=$("#giris-ekran");
+  if(!o){ o=document.createElement("div"); o.id="giris-ekran"; o.setAttribute("role","dialog"); o.setAttribute("aria-modal","true"); o.setAttribute("aria-label","Giriş yap ya da kayıt ol"); document.body.appendChild(o); }
+  o.hidden=false; document.body.classList.add("giris-modu");
+  const bas='<div class="g-kutu"><div class="g-logo"><svg class="ik"><use href="#i-balik"/></svg></div><h1>Kıyı Atlası</h1><p class="g-alt">Karadeniz kıyısının balıkçı topluluğu. Avını paylaş, nerede ne tutulduğunu gör, balıkçıları takip et.</p>';
+  const son='<div id="g-mesaj" class="g-mesaj" hidden></div><button type="button" class="g-gec" id="g-gec">Şimdilik kayıt olmadan haritaya göz at</button></div>';
   if(ben&&!benProfil){
-    k.innerHTML='<div class="kart"><b>Kullanıcı adını seç</b><p class="soluk kucuk">3–20 karakter; küçük harf, rakam, nokta ve alt çizgi.</p><div style="display:flex;gap:8px"><input id="p-ad-sec" placeholder="ornek: karadenizli_balikci" autocomplete="username"><button class="ana" id="p-ad-kaydet">Kaydet</button></div></div>';
-    $("#p-ad-kaydet").onclick=async()=>{ const ad=$("#p-ad-sec").value.trim().toLowerCase();
-      if(!/^[a-z0-9_.]{3,20}$/.test(ad)) return bildir("Kullanıcı adı uygun değil.",1);
-      const r=await sb.from("profiller").insert({id:ben.id,kullanici_adi:ad}); if(r.error) return bildir(r.error.code==="23505"?"Bu kullanıcı adı alınmış.":"Kaydedilemedi: "+r.error.message,1);
-      await profilYukle(); hesapCiz(); akisYenile(); };
-    return;
+    o.innerHTML=bas+'<div class="g-form"><b>Son adım: kullanıcı adını seç</b><p class="soluk kucuk">3–20 karakter; küçük harf, rakam, nokta ve alt çizgi. Profilinde ve gönderilerinde görünür.</p>'
+      +'<input id="g-ad-sec" placeholder="karadenizli_balikci" autocomplete="username" autocapitalize="none"><button class="ana g-ana" id="g-ad-kaydet">Devam et</button></div>'+son;
+    $("#g-ad-kaydet").onclick=async()=>{ const ad=$("#g-ad-sec").value.trim().toLowerCase();
+      if(!/^[a-z0-9_.]{3,20}$/.test(ad)) return gMesaj("Kullanıcı adı uygun değil: 3–20 karakter, küçük harf, rakam, nokta, alt çizgi.",1);
+      const r=await sb.from("profiller").insert({id:ben.id,kullanici_adi:ad}); if(r.error) return gMesaj(r.error.code==="23505"?"Bu kullanıcı adı alınmış, başka bir tane dene.":"Kaydedilemedi: "+r.error.message,1);
+      await profilYukle(); hesapCiz(); akisYenile(); bildir("Hoş geldin @"+ad+"!"); };
+  } else {
+    const kayit=girisTip==="kayit";
+    o.innerHTML=bas+'<div class="segment iki g-sekme" id="g-sekme"><button data-g="kayit" class="'+(kayit?"secili":"")+'">Kayıt ol</button><button data-g="giris" class="'+(kayit?"":"secili")+'">Giriş yap</button></div>'
+      +'<form id="g-form" class="g-form" autocomplete="on">'
+      +(kayit?'<label class="lbl">Kullanıcı adı</label><input id="g-ad" autocomplete="username" autocapitalize="none" placeholder="karadenizli_balikci">':'')
+      +'<label class="lbl">E-posta</label><input id="g-eposta" type="email" autocomplete="email" required>'
+      +'<label class="lbl">Şifre'+(kayit?' (en az 8 karakter)':'')+'</label><input id="g-sifre" type="password" autocomplete="'+(kayit?"new-password":"current-password")+'" minlength="8" required>'
+      +(kayit?'<label class="g-onay"><input type="checkbox" id="g-onay"><span><a href="kosullar.html" target="_blank">Kullanım koşullarını</a> ve <a href="gizlilik.html" target="_blank">gizlilik politikasını</a> okudum, kabul ediyorum. 15 yaşını doldurdum.</span></label>':'')
+      +'<button class="ana g-ana" type="submit">'+(kayit?"Kayıt ol":"Giriş yap")+'</button>'
+      +(kayit?'':'<button type="button" class="g-gec" id="g-unuttum">Şifremi unuttum</button>')+'</form>'+son;
+    $("#g-sekme").onclick=e=>{ const b=e.target.closest("button"); if(b) girisAc(b.dataset.g); };
+    if($("#g-unuttum")) $("#g-unuttum").onclick=async()=>{ const e=$("#g-eposta").value.trim(); if(!e) return gMesaj("Önce e-postanı yaz.",1);
+      const r=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname+"#paylasim"}); gMesaj(r.error?r.error.message:"Şifre sıfırlama bağlantısı e-postana gönderildi.",!!r.error); };
+    $("#g-form").onsubmit=async e=>{ e.preventDefault();
+      const eposta=$("#g-eposta").value.trim(), sifre=$("#g-sifre").value, btn=e.submitter||$("#g-form .g-ana");
+      btn.disabled=true;
+      try{
+        if(kayit){
+          const ad=$("#g-ad").value.trim().toLowerCase();
+          if(!/^[a-z0-9_.]{3,20}$/.test(ad)) return gMesaj("Kullanıcı adı 3–20 karakter olmalı: küçük harf, rakam, nokta, alt çizgi.",1);
+          if(!$("#g-onay").checked) return gMesaj("Kayıt için koşulları kabul etmelisin.",1);
+          const var_=await sb.from("profiller").select("id").eq("kullanici_adi",ad).maybeSingle(); if(var_.data) return gMesaj("Bu kullanıcı adı alınmış, başka bir tane dene.",1);
+          localStorage.setItem("kiyi_bekleyen_ad",ad);
+          const r=await sb.auth.signUp({email:eposta,password:sifre,options:{emailRedirectTo:location.origin+location.pathname+"#paylasim"}});
+          if(r.error) return gMesaj(r.error.message,1);
+          if(!r.data.session){ girisAc("giris"); $("#g-eposta").value=eposta; gMesaj("Neredeyse bitti! "+eposta+" adresine bir onay bağlantısı gönderdik. Bağlantıya dokun, sonra buradan giriş yap."); }
+        } else {
+          const r=await sb.auth.signInWithPassword({email:eposta,password:sifre});
+          if(r.error) return gMesaj(/confirm/i.test(r.error.message)?"E-postan henüz onaylanmamış. Gelen kutundaki (ya da spam klasöründeki) bağlantıya dokun.":"Giriş yapılamadı: e-posta ya da şifre hatalı.",1);
+        }
+      } finally { btn.disabled=false; }
+    };
   }
-  k.innerHTML='<div class="kart p-giris"><div class="segment iki" id="p-g-sekme"><button data-g="giris" class="secili">Giriş yap</button><button data-g="kayit">Kayıt ol</button></div>'
-    +'<form id="p-g-form" autocomplete="on"><div class="p-kayit-alan" style="display:none"><label class="lbl">Kullanıcı adı</label><input id="p-g-ad" autocomplete="username" placeholder="karadenizli_balikci"></div>'
-    +'<label class="lbl">E-posta</label><input id="p-g-eposta" type="email" autocomplete="email" required>'
-    +'<label class="lbl">Şifre</label><input id="p-g-sifre" type="password" autocomplete="current-password" minlength="8" required>'
-    +'<label class="katman p-kayit-alan" style="display:none;margin-top:10px"><input type="checkbox" id="p-g-onay"><span class="kucuk"><a href="kosullar.html" target="_blank">Kullanım koşullarını</a> ve <a href="gizlilik.html" target="_blank">gizlilik politikasını</a> okudum, kabul ediyorum. 15 yaşını doldurdum.</span></label>'
-    +'<button class="ana" type="submit" style="margin-top:12px;width:100%;justify-content:center" id="p-g-gonder">Giriş yap</button>'
-    +'<button type="button" class="baglanti kucuk" id="p-g-unuttum" style="margin-top:6px">Şifremi unuttum</button></form></div>';
-  let tip="giris";
-  $("#p-g-sekme").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; tip=b.dataset.g;
-    $$("#p-g-sekme button").forEach(x=>x.classList.toggle("secili",x===b)); $$(".p-kayit-alan").forEach(x=>x.style.display=tip==="kayit"?"":"none");
-    $("#p-g-gonder").textContent=tip==="kayit"?"Kayıt ol":"Giriş yap"; $("#p-g-sifre").autocomplete=tip==="kayit"?"new-password":"current-password"; };
-  $("#p-g-unuttum").onclick=async()=>{ const e=$("#p-g-eposta").value.trim(); if(!e) return bildir("Önce e-postanı yaz.",1);
-    const r=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname+"#paylasim"}); bildir(r.error?r.error.message:"Şifre sıfırlama bağlantısı e-postana gönderildi.",!!r.error); };
-  $("#p-g-form").onsubmit=async e=>{ e.preventDefault();
-    const eposta=$("#p-g-eposta").value.trim(), sifre=$("#p-g-sifre").value;
-    if(tip==="kayit"){
-      const ad=$("#p-g-ad").value.trim().toLowerCase();
-      if(!/^[a-z0-9_.]{3,20}$/.test(ad)) return bildir("Kullanıcı adı 3–20 karakter olmalı: küçük harf, rakam, nokta, alt çizgi.",1);
-      if(!$("#p-g-onay").checked) return bildir("Kayıt için koşulları kabul etmelisin.",1);
-      const var_=await sb.from("profiller").select("id").eq("kullanici_adi",ad).maybeSingle(); if(var_.data) return bildir("Bu kullanıcı adı alınmış.",1);
-      localStorage.setItem("kiyi_bekleyen_ad",ad);
-      const r=await sb.auth.signUp({email:eposta,password:sifre,options:{emailRedirectTo:location.origin+location.pathname+"#paylasim"}});
-      if(r.error) return bildir(r.error.message,1);
-      if(!r.data.session) bildir("E-postana onay bağlantısı gönderildi. Onayladıktan sonra giriş yap.");
-    } else {
-      const r=await sb.auth.signInWithPassword({email:eposta,password:sifre});
-      if(r.error) return bildir("Giriş yapılamadı: e-posta ya da şifre hatalı.",1);
-    }
-  };
+  $("#g-gec").onclick=()=>girisKapat(true);
 }
 
 function medyaHtml(g){ if(!g.fotoUrl) return "";
@@ -220,7 +248,7 @@ function gonderiHtml(g){
   const say=n=>n?' <span>'+n+'</span>':'';
   return '<article class="kart p-gonderi" data-id="'+g.id+'">'
     +(g.repost_eden?'<div class="p-repost-bas">'+ik("repost")+' @'+esc(g.repost_eden)+' yeniden paylaştı</div>':'')
-    +'<header><button class="p-kisi" data-kisi="'+esc(g.kullanici_id||"")+'"><span class="avatar">'+esc((g.kullanici_adi||"?")[0].toUpperCase())+'</span><b>@'+esc(g.kullanici_adi)+'</b></button><span class="soluk kucuk">'+once(g.olusturma)+'</span>'
+    +'<header><button class="p-kisi" data-kisi="'+esc(g.kullanici_id||"")+'"><span class="avatar">'+esc((g.kullanici_adi||"?")[0].toUpperCase())+'</span><b>@'+esc(g.kullanici_adi)+'</b></button><span class="soluk kucuk">'+once(g.olusturma)+(g.duzenleme?' · düzenlendi':'')+'</span>'
     +'<button class="p-menu" data-e="menu" aria-label="Seçenekler">⋯</button></header>'
     +medyaHtml(g)
     +'<div class="p-govde"><div class="p-eylem">'
@@ -314,19 +342,49 @@ async function disPaylas(g){
 }
 
 function menuAc(g,btn){
-  $$(".p-acilir").forEach(x=>x.remove());
-  const m=document.createElement("div"); m.className="p-acilir";
-  m.innerHTML=(g.benim?'<button data-e="sil">Gönderiyi sil</button>':'')
-    +(CANLI&&!g.benim?'<button data-e="sikayet">Şikâyet et</button><button data-e="engelle">Kullanıcıyı engelle</button>':'')
-    +'<button data-e="kapat">Vazgeç</button>';
+  const vardi=btn.parentNode.querySelector(".p-acilir"); $$(".p-acilir").forEach(x=>x.remove()); if(vardi) return;
+  const m=document.createElement("div"); m.className="p-acilir"; m.setAttribute("role","menu");
+  m.innerHTML=(g.benim?'<button data-e="duzenle">✎ Düzenle</button>':'')
+    +'<button data-e="begenenler">♥ Beğenenleri gör</button>'
+    +(CANLI&&!g.benim?'<button data-e="profil">👤 Profili gör</button><button data-e="sikayet">⚑ Şikâyet et</button><button data-e="engelle">⊘ Kullanıcıyı engelle</button>':'')
+    +(g.benim?'<button data-e="sil" class="tehlike-yazi">🗑 Sil</button>':'')
+    +'<button data-e="kapat" class="soluk">Vazgeç</button>';
   btn.parentNode.appendChild(m);
-  m.onclick=async e=>{ const k=e.target.dataset.e; if(!k) return; m.remove();
+  const kapat=ev=>{ if(!m.contains(ev.target)&&ev.target!==btn){ m.remove(); document.removeEventListener("click",kapat,true); } };
+  setTimeout(()=>document.addEventListener("click",kapat,true),0);
+  m.onclick=async e=>{ const b=e.target.closest("button"); const k=b&&b.dataset.e; if(!k) return; m.remove(); document.removeEventListener("click",kapat,true);
+    const art=btn.closest(".p-gonderi");
     try{
-      if(k==="sil"){ if(!confirmSor("Gönderi silinsin mi?")) return; await api().sil(g.id,g); bildir("Gönderi silindi."); akisYenile(); degisti(); }
+      if(k==="duzenle") duzenleAc(g,art);
+      if(k==="begenenler") begenenleriGoster(g,art);
+      if(k==="profil") profilAc(g.kullanici_id);
+      if(k==="sil"){ if(!confirmSor("Bu gönderi kalıcı olarak silinsin mi?")) return; await api().sil(g.id,g); bildir("Gönderi silindi."); akisYenile(); degisti(); }
       if(k==="sikayet"){ const n=prompt("Şikâyet nedeni (ör. uygunsuz içerik, spam, yasak av):",""); if(n==null) return; await canli.sikayet(g,n.slice(0,300)); bildir("Teşekkürler, şikâyetin incelenecek."); }
       if(k==="engelle"){ await canli.engelle(g.kullanici_id); bildir("@"+g.kullanici_adi+" engellendi. Gönderilerini artık görmeyeceksin."); akisYenile(); }
     }catch(x){ bildir("İşlem yapılamadı: "+x.message,1); }
   };
+}
+function duzenleAc(g,art){
+  const govde=art.querySelector(".p-govde"); if(govde.querySelector(".p-duzenle")) return;
+  const f=document.createElement("form"); f.className="p-duzenle";
+  f.innerHTML='<label class="lbl">Yazı</label><textarea rows="3" maxlength="1000">'+esc(g.metin||"")+'</textarea>'
+    +'<label class="lbl">Tür</label><select>'+$("#p-tur").innerHTML+'</select>'
+    +'<div style="display:flex;gap:8px;margin-top:10px"><button class="ana" type="submit">Kaydet</button><button type="button" data-v>Vazgeç</button></div>';
+  govde.prepend(f); const sec=f.querySelector("select"); sec.value=g.tur||""; f.querySelector("textarea").focus();
+  f.querySelector("[data-v]").onclick=()=>f.remove();
+  f.onsubmit=async e=>{ e.preventDefault(); const metin=f.querySelector("textarea").value.trim(), tur=sec.value||null;
+    if(!metin&&!g.fotoUrl) return bildir("Fotoğrafsız gönderide yazı boş kalamaz.",1);
+    try{ await api().duzenle(g,{metin,tur}); Object.assign(g,{metin,tur,duzenleme:new Date().toISOString()}); yeniCiz(g); degisti(); bildir("Gönderi güncellendi."); }
+    catch(x){ bildir("Kaydedilemedi: "+x.message,1); } };
+}
+async function begenenleriGoster(g,art){
+  const govde=art.querySelector(".p-govde"); const eski=govde.querySelector(".p-begenenler"); if(eski) return eski.remove();
+  const d=document.createElement("div"); d.className="p-kisi-liste p-begenenler"; d.innerHTML='<span class="soluk kucuk">Yükleniyor…</span>'; govde.appendChild(d);
+  try{
+    const l=await api().begenenler(g);
+    d.innerHTML='<b class="kucuk">Beğenenler ('+l.length+')</b>'+(l.length?l.map(x=>'<button class="p-kisi" data-kisi="'+esc(x.id||"")+'"><span class="avatar">'+esc(x.kullanici_adi[0].toUpperCase())+'</span>@'+esc(x.kullanici_adi)+(x.ad?' <span class="soluk" style="font-weight:400">'+esc(x.ad)+'</span>':'')+'</button>').join(""):'<span class="soluk kucuk">Henüz kimse beğenmedi.</span>');
+    d.querySelectorAll("[data-kisi]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); if(b.dataset.kisi) profilAc(b.dataset.kisi); });
+  }catch(x){ d.innerHTML='<span class="soluk kucuk">Liste yüklenemedi.</span>'; }
 }
 const confirmSor=m=>window.confirm(m);
 
@@ -393,6 +451,7 @@ async function basla(){
       await scriptYukle("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js");
       sb=window.supabase.createClient(AYAR.supabaseUrl,AYAR.supabaseAnonKey);
       const {data}=await sb.auth.getSession(); ben=data.session?data.session.user:null; await profilYukle();
+      if(!(ben&&benProfil)){ let gec=false; try{ gec=sessionStorage.getItem("kiyi_giris_gec")==="1"; }catch(e){} if(!gec) girisAc(ben?null:"kayit"); }
       sb.auth.onAuthStateChange(async(_e,s)=>{ ben=s?s.user:null; await profilYukle(); hesapCiz(); akisYenile(); });
     }catch(e){ $("#p-hesap").innerHTML='<div class="dikkat-kutu">Sunucuya bağlanılamadı. İnternet bağlantını kontrol et.</div>'; }
   }
@@ -401,7 +460,7 @@ async function basla(){
 const degisti=()=>window.dispatchEvent(new Event("paylasim-degisti"));
 let baslaP=null; const baslat=()=>baslaP||(baslaP=basla());
 window.paylasimGoster=baslat;
-if(location.hash==="#paylasim") baslat();  // sayfa doğrudan bu sekmede açıldıysa
+if(CANLI||location.hash==="#paylasim") baslat();  // canlıda açılışta oturumu kontrol et, giriş ekranını göster
 // Harita katmanı için: konumu olan gönderiler
 window.paylasimHaritaVeri=async()=>{ await baslat(); const l=CANLI?(sb?await canli.haritaListe():[]):await yerel.haritaListe();
   return l.map(g=>Object.assign(g,{zaman:once(g.olusturma)})); };
