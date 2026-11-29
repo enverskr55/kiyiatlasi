@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Samsun Kıyı Balıkçılık Atlası</title>
+<meta name="theme-color" content="#0a1c2a">
+<meta name="description" content="Samsun kıyısı balıkçılık haritası: derinlik, taban tipi, av noktaları, canlı hava ve deniz durumu.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kıyı Atlası">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* ===== Leaflet çekirdek CSS ===== */
+.leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile-container,.leaflet-pane>svg,.leaflet-pane>canvas,.leaflet-zoom-box,.leaflet-image-layer,.leaflet-layer{position:absolute;left:0;top:0}
+.leaflet-container{overflow:hidden;-webkit-tap-highlight-color:transparent}
+.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow{user-select:none;-webkit-user-drag:none}
+.leaflet-container img.leaflet-tile,.leaflet-container .leaflet-marker-icon{max-width:none!important;max-height:none!important;width:auto;padding:0}
+.leaflet-container.leaflet-touch-zoom{touch-action:pan-x pan-y}
+.leaflet-container.leaflet-touch-drag{touch-action:none}
+.leaflet-tile{filter:inherit;visibility:hidden}.leaflet-tile-loaded{visibility:inherit}
+.leaflet-zoom-box{width:0;height:0;box-sizing:border-box;z-index:800}
+.leaflet-pane{z-index:400}.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-shadow-pane{z-index:500}.leaflet-marker-pane{z-index:600}.leaflet-tooltip-pane{z-index:650}.leaflet-popup-pane{z-index:700}
+.leaflet-map-pane canvas{z-index:100}.leaflet-map-pane svg{z-index:200}
+.leaflet-control{position:relative;z-index:800;pointer-events:auto;float:left;clear:both}
+.leaflet-top,.leaflet-bottom{position:absolute;z-index:1000;pointer-events:none}
+.leaflet-top{top:0}.leaflet-right{right:0}.leaflet-bottom{bottom:0}.leaflet-left{left:0}
+.leaflet-right .leaflet-control{float:right}
+.leaflet-top .leaflet-control{margin-top:12px}.leaflet-bottom .leaflet-control{margin-bottom:12px}
+.leaflet-left .leaflet-control{margin-left:12px}.leaflet-right .leaflet-control{margin-right:12px}
+.leaflet-fade-anim .leaflet-popup{opacity:0;transition:opacity .2s linear}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup{opacity:1}
+.leaflet-zoom-animated{transform-origin:0 0}
+.leaflet-zoom-anim .leaflet-zoom-animated{transition:transform .25s cubic-bezier(0,0,.25,1)}
+.leaflet-zoom-anim .leaflet-tile,.leaflet-pan-anim .leaflet-tile{transition:none}
+.leaflet-zoom-anim .leaflet-zoom-hide{visibility:hidden}
+.leaflet-interactive{cursor:pointer}.leaflet-grab{cursor:grab}
+.leaflet-crosshair,.leaflet-crosshair .leaflet-interactive{cursor:crosshair}
+.leaflet-popup-pane,.leaflet-control{cursor:auto}
+.leaflet-dragging .leaflet-grab,.leaflet-dragging .leaflet-grab .leaflet-interactive{cursor:grabbing}
+.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-image-layer,.leaflet-pane>svg path,.leaflet-tile-container{pointer-events:none}
+.leaflet-marker-icon.leaflet-interactive,.leaflet-pane>svg path.leaflet-interactive{pointer-events:auto}
+.leaflet-container{font:inherit;font-size:12px;outline:0}
+.leaflet-bar{box-shadow:0 2px 10px rgba(6,22,33,.25);border-radius:10px;overflow:hidden}
+.leaflet-bar a{background:#fff;border-bottom:1px solid #e3e9ec;width:34px;height:34px;line-height:34px;display:block;text-align:center;text-decoration:none;color:#0b1f2e}
+.leaflet-bar a:last-child{border-bottom:none}
+.leaflet-bar a:hover{background:#f2f6f7}
+.leaflet-control-zoom-in,.leaflet-control-zoom-out{font:500 18px/34px Inter,system-ui,sans-serif}
+.leaflet-control-attribution{background:rgba(255,255,255,.82);margin:0;padding:1px 8px;color:#445;font-size:10px;border-radius:6px 0 0 0}
+.leaflet-control-attribution a{color:#2a6f86}
+.leaflet-control-scale-line{border:2px solid #22343f;border-top:none;line-height:1.1;padding:2px 6px 1px;font-size:11px;background:rgba(255,255,255,.85);box-sizing:border-box}
+.leaflet-popup{position:absolute;text-align:center;margin-bottom:20px}
+.leaflet-popup-content-wrapper{padding:0;text-align:left;border-radius:14px;background:#fff;box-shadow:0 10px 30px rgba(6,22,33,.28)}
+.leaflet-popup-content{margin:0;line-height:1.45;font-size:13px;min-height:1px}
+.leaflet-popup-tip-container{width:40px;height:20px;position:absolute;left:50%;margin-top:-1px;margin-left:-20px;overflow:hidden;pointer-events:none}
+.leaflet-popup-tip{width:17px;height:17px;padding:1px;margin:-10px auto 0;transform:rotate(45deg);background:#fff;box-shadow:0 3px 14px rgba(0,0,0,.2)}
+.leaflet-container a.leaflet-popup-close-button{position:absolute;top:8px;right:8px;border:none;text-align:center;width:26px;height:26px;font:18px/26px Inter,sans-serif;color:#7b8b94;text-decoration:none;background:#f1f5f6;border-radius:50%;z-index:2}
+.leaflet-tooltip{position:absolute;padding:4px 8px;background:#0b1f2e;border-radius:6px;color:#fff;white-space:nowrap;user-select:none;pointer-events:none;font-size:12px}
+.leaflet-div-icon{background:none;border:none}
+
+/* ===== Tasarım sistemi ===== */
+:root{
+  --lacivert:#0a1c2a; --lacivert2:#12324a; --lacivert3:#1d4a68;
+  --vurgu:#14a39a; --vurgu-koyu:#0e817a; --vurgu-acik:#d7f3f0;
+  --kum:#f2c14e; --mercan:#e8684a; --uyari:#c2410c;
+  --metin:#0f2230; --metin2:#4a5f6d; --metin3:#7c8e99;
+  --zemin:#f4f7f8; --kart:#ffffff; --cizgi:#e1e8eb; --cizgi2:#eef3f5;
+  --golge:0 1px 2px rgba(10,28,42,.06),0 4px 16px rgba(10,28,42,.06);
+  --golge2:0 8px 30px rgba(10,28,42,.18);
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--metin);background:var(--zemin);display:flex;flex-direction:column;font-size:14px;-webkit-font-smoothing:antialiased}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+svg.ik{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+header{background:var(--lacivert);color:#fff;display:flex;align-items:center;gap:22px;padding:0 20px;height:58px;flex:none;position:relative;z-index:10}
+.marka{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.marka-logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--vurgu),#1b6f9a);display:grid;place-items:center}
+.marka-logo svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.marka b{font-size:15px;font-weight:700;letter-spacing:.1px;display:block;line-height:1.1}
+.marka small{font-size:11px;color:#8fb2c4;display:block}
+nav{display:flex;gap:2px;height:100%;overflow-x:auto;scrollbar-width:none;flex:1}
+nav::-webkit-scrollbar{display:none}
+nav a{color:#a9c3d1;text-decoration:none;padding:0 13px;font-weight:500;font-size:13.5px;white-space:nowrap;display:flex;align-items:center;gap:7px;border-bottom:2px solid transparent;transition:color .15s}
+nav a:hover{color:#fff}
+nav a.aktif{color:#fff;border-bottom-color:var(--vurgu)}
+.durum{display:flex;align-items:center;gap:7px;font-size:12px;color:#a9c3d1;white-space:nowrap;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.06)}
+.nokta{width:8px;height:8px;border-radius:50%;background:#7c8e99}
+.nokta.acik{background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.2)}
+.nokta.kapali{background:#f59e0b}
+
+main{flex:1;min-height:0;position:relative}
+.gorunum{display:none;height:100%;overflow:auto}
+.gorunum.aktif{display:block}
+.icerik{max-width:1180px;margin:0 auto;padding:28px 22px 70px}
+.sayfa-bas{margin-bottom:20px}
+.sayfa-bas h2{font-size:24px;font-weight:700;margin:0 0 6px;letter-spacing:-.3px}
+.sayfa-bas p{margin:0;color:var(--metin2);max-width:760px;line-height:1.6}
+h3{font-size:15px;font-weight:700;margin:26px 0 10px}
+p{line-height:1.6}
+.soluk{color:var(--metin2)} .kucuk{font-size:12.5px}
+.kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:var(--r);padding:18px;box-shadow:var(--golge)}
+.bilgi{background:#f0f9f8;border:1px solid #c5ebe6;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55;color:#134e4a}
+.dikkat-kutu{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55;color:#7c2d12}
+button,.btn{font:inherit;font-size:13.5px;border:1px solid var(--cizgi);background:#fff;color:var(--metin);padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:7px;transition:all .15s}
+button:hover{border-color:#b9c8cf;background:#fafcfc}
+button.ana{background:var(--vurgu);border-color:var(--vurgu);color:#fff}
+button.ana:hover{background:var(--vurgu-koyu)}
+button:disabled{opacity:.45;cursor:not-allowed}
+select,input,textarea{font:inherit;font-size:13.5px;padding:9px 11px;border:1px solid var(--cizgi);border-radius:10px;background:#fff;color:var(--metin);width:100%}
+select:focus,input:focus,textarea:focus{outline:2px solid var(--vurgu-acik);border-color:var(--vurgu)}
+label.lbl{font-size:11.5px;font-weight:600;color:var(--metin3);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:5px}
+.cip{display:inline-flex;align-items:center;font-size:12px;padding:3px 9px;border-radius:999px;background:var(--cizgi2);color:var(--lacivert2);margin:2px 4px 2px 0;font-weight:500;white-space:nowrap}
+.cip.sicak{background:#ffe8df;color:#a2361c}
+.cip.yesil{background:var(--vurgu-acik);color:#0b5f59}
+.cip.kirmizi{background:#fde4e4;color:#a11d1d}
+.seg{display:inline-flex;background:var(--cizgi2);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:none;background:transparent;padding:7px 14px;border-radius:8px;font-size:13px;color:var(--metin2)}
+.seg button.secili{background:#fff;color:var(--metin);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+
+/* ===== Harita ===== */
+#gorunum-harita{overflow:hidden}
+#harita{position:absolute;inset:0;background:#a9cfe0}
+.panel{position:absolute;z-index:1000;background:rgba(255,255,255,.97);backdrop-filter:blur(8px);border-radius:16px;box-shadow:var(--golge2);border:1px solid rgba(255,255,255,.6)}
+.sol-panel{top:12px;left:12px;bottom:12px;width:300px;display:flex;flex-direction:column;overflow:hidden}
+.panel-bas{padding:14px 16px 12px;border-bottom:1px solid var(--cizgi2);display:flex;justify-content:space-between;align-items:center}
+.panel-bas b{font-size:13px;font-weight:700}
+.panel-govde{overflow:auto;padding:4px 16px 16px;flex:1}
+.bolum{padding:12px 0;border-bottom:1px solid var(--cizgi2)}
+.bolum:last-child{border-bottom:none}
+.bolum-bas{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--metin3);margin:0 0 8px}
+.katman{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:13px;cursor:pointer;user-select:none}
+.katman.pasif{opacity:.4;pointer-events:none}
+.katman input{width:16px;height:16px;margin:0;accent-color:var(--vurgu);flex:none}
+.katman small{display:block;color:var(--metin3);font-size:11px;line-height:1.3}
+.renk{width:12px;height:12px;border-radius:4px;flex:none}
+.altlik-sec{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--cizgi2);padding:3px;border-radius:10px}
+.altlik-sec button{border:none;background:transparent;padding:7px 2px;font-size:12.5px;justify-content:center;border-radius:8px;color:var(--metin2)}
+.altlik-sec button.secili{background:#fff;color:var(--metin);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.derinlik-lejant{height:10px;border-radius:5px;background:linear-gradient(90deg,#d6f4ff,#8fd3f0,#45a3d6,#1f6aa8,#103f73);margin:6px 0 3px}
+.derinlik-etiket{display:flex;justify-content:space-between;font-size:10.5px;color:var(--metin3)}
+
+/* Hava paneli */
+.hava-panel{top:12px;right:12px;width:330px;max-height:calc(100% - 24px);overflow:auto}
+.hava-bas{padding:14px 16px 10px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.hava-bas .yer{font-weight:700;font-size:14px;line-height:1.25}
+.hava-bas .zaman{font-size:11.5px;color:var(--metin3);margin-top:2px}
+.hava-ana{display:flex;align-items:center;gap:14px;padding:0 16px 12px}
+.hava-ana .derece{font-size:38px;font-weight:600;letter-spacing:-1.5px;line-height:1}
+.hava-ana .durum-metin{font-size:13px;color:var(--metin2);line-height:1.35}
+.hava-izgara{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--cizgi2)}
+.hv{padding:10px 14px;border-bottom:1px solid var(--cizgi2);display:flex;gap:10px;align-items:center}
+.hv:nth-child(odd){border-right:1px solid var(--cizgi2)}
+.hv .ik{width:18px;height:18px;color:var(--vurgu)}
+.hv small{display:block;font-size:10.5px;color:var(--metin3);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.hv b{font-size:14px;font-weight:600}
+.hv i{font-style:normal;font-size:11.5px;color:var(--metin2);display:block}
+.ok{display:inline-block;transition:transform .3s}
+.hava-yorum{padding:12px 16px;font-size:12.5px;line-height:1.5}
+.hava-yorum div{display:flex;gap:8px;margin-bottom:6px}
+.hava-alt{padding:10px 16px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--cizgi2)}
+.hava-alt .kaynak{font-size:10.5px;color:var(--metin3);line-height:1.4}
+.ikon-btn{padding:6px;border-radius:8px;border:1px solid var(--cizgi);background:#fff}
+.hava-kapali .hava-icerik{display:none}
+.spark{width:100%;height:38px;display:block}
+.yukleniyor{padding:24px 16px;text-align:center;color:var(--metin3);font-size:13px}
+
+/* Popup */
+.pp{padding:16px 18px 14px;min-width:250px;max-width:300px}
+.pp h4{margin:0 26px 2px 0;font-size:15px;font-weight:700}
+.pp .alt{font-size:11.5px;color:var(--metin3);margin-bottom:8px}
+.pp p{margin:6px 0;font-size:12.5px}
+.pp .bas{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--metin3);margin:10px 0 4px}
+.pp .uyari{color:#a11d1d;font-size:12px;margin-top:8px}
+.pp .eylem{display:flex;gap:6px;margin-top:10px}
+.pp .eylem button{font-size:12px;padding:6px 10px}
+.pin{width:30px;height:30px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);border:2.5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35);display:grid;place-items:center}
+.pin svg{transform:rotate(45deg);width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.yer-etiket{color:#3d4a3d;font-weight:600;font-size:11px;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+.secim-nokta{width:16px;height:16px;border-radius:50%;background:var(--mercan);border:3px solid #fff;box-shadow:0 0 0 2px var(--mercan),0 2px 8px rgba(0,0,0,.4)}
+.ipucu-bant{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:1200;background:var(--lacivert);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;display:none;box-shadow:var(--golge2)}
+.ipucu-bant a{color:#9ff0e8;margin-left:8px}
+.mobil-btn{display:none}
+
+/* Modal */
+.modal-zemin{position:fixed;inset:0;background:rgba(6,20,30,.55);display:none;align-items:center;justify-content:center;z-index:3000;padding:16px}
+.modal-zemin.acik{display:flex}
+.modal{background:#fff;border-radius:18px;padding:22px;width:100%;max-width:460px;max-height:90vh;overflow:auto;box-shadow:var(--golge2)}
+.modal h2{font-size:18px;margin:0 0 4px}
+.izgara2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.alan{margin-bottom:12px}
+
+/* Ne tutulur */
+.form-izgara{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
+.sonuc{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-top:18px}
+.sonuc-kart{position:relative}
+.sira{position:absolute;top:16px;right:16px;font-size:11px;font-weight:700;color:var(--metin3)}
+.sonuc-kart h4{margin:0;font-size:17px;font-weight:700}
+.puan{height:5px;background:var(--cizgi2);border-radius:5px;overflow:hidden;margin:10px 0}
+.puan i{display:block;height:100%;background:linear-gradient(90deg,var(--vurgu),#5ec8b8)}
+.neden{margin:0;padding:0;list-style:none;font-size:12.5px}
+.neden li{padding:2px 0;display:flex;gap:6px;color:var(--metin2)}
+.satir{font-size:12.5px;margin-top:10px;line-height:1.55}
+.satir b{color:var(--metin)}
+
+/* Türler */
+.tur-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.tur-kart h4{margin:0;font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.latin{font-style:italic;color:var(--metin3);font-size:12px}
+.aylar{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:12px 0 4px}
+.aylar div{font-size:9.5px;text-align:center;padding:5px 0;border-radius:5px;background:var(--cizgi2);color:#9aabb4;font-weight:600}
+.aylar div.a1{background:#c9eeea;color:#0e6b64}
+.aylar div.a2{background:var(--vurgu);color:#fff}
+.aylar div.bu{box-shadow:inset 0 0 0 2px var(--mercan)}
+dl.oz{display:grid;grid-template-columns:86px 1fr;gap:5px 12px;font-size:12.5px;margin:12px 0 0}
+dl.oz dt{color:var(--metin3);font-weight:600}
+dl.oz dd{margin:0}
+.filtre{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
+.filtre button{font-size:12.5px;padding:6px 12px;border-radius:999px}
+.filtre button.secili{background:var(--lacivert);color:#fff;border-color:var(--lacivert)}
+
+/* Takımlar */
+.takim-ust{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.secim-listesi{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.secim-listesi button{border-radius:999px;font-size:13px;padding:7px 14px}
+.secim-listesi button.secili{background:var(--lacivert);color:#fff;border-color:var(--lacivert)}
+.takim-duzen{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}
+.spek{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+.spek th,.spek td{padding:8px 0;border-bottom:1px solid var(--cizgi2);text-align:left;vertical-align:top}
+.spek th{width:120px;color:var(--metin3);font-weight:600;font-size:12px}
+.takim-kart h4{margin:0 0 2px;font-size:17px;font-weight:700}
+.rozet{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:3px 8px;border-radius:6px;background:var(--vurgu-acik);color:#0b5f59}
+.rozet.alt{background:var(--cizgi2);color:var(--metin2)}
+.matris-sar{overflow:auto;border:1px solid var(--cizgi);border-radius:var(--r);background:#fff;margin-top:8px}
+table.matris{border-collapse:collapse;font-size:12.5px;min-width:820px;width:100%}
+table.matris th,table.matris td{padding:8px 10px;border-bottom:1px solid var(--cizgi2);text-align:center}
+table.matris th{background:#f8fafb;font-weight:600;color:var(--metin2);font-size:11.5px;position:sticky;top:0}
+table.matris td:first-child,table.matris th:first-child{text-align:left;position:sticky;left:0;background:#fff;font-weight:600}
+table.matris th:first-child{background:#f8fafb}
+.m2{color:var(--vurgu);font-weight:700}.m1{color:#9fb6c0}
+
+/* Rüzgâr */
+.ruzgar-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.pusula{width:96px;height:96px;float:right;margin:0 0 6px 12px}
+table.tablo{border-collapse:collapse;width:100%;font-size:13px;background:#fff;border-radius:var(--r);overflow:hidden;border:1px solid var(--cizgi)}
+table.tablo th,table.tablo td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--cizgi2);vertical-align:top;line-height:1.5}
+table.tablo th{background:#f8fafb;color:var(--metin2);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+
+/* Günlük */
+.istat{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.istat .kart b{display:block;font-size:24px;font-weight:700;letter-spacing:-.5px}
+.istat .kart span{font-size:12px;color:var(--metin3)}
+.kayit{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--cizgi2);font-size:13.5px}
+.kayit:last-child{border-bottom:none}
+.kayit small{color:var(--metin3)}
+.bos{color:var(--metin3);text-align:center;padding:36px 10px}
+
+/* Rehber */
+.rehber-duzen{display:grid;grid-template-columns:210px 1fr;gap:28px;align-items:start}
+.toc{position:sticky;top:20px;display:flex;flex-direction:column;gap:2px}
+.toc a{font-size:13px;color:var(--metin2);text-decoration:none;padding:7px 10px;border-radius:8px}
+.toc a:hover{background:#fff;color:var(--metin)}
+.rehber ol,.rehber ul{padding-left:20px;line-height:1.65}
+.rehber li{margin-bottom:7px}
+.rehber code{background:#e8eef1;padding:1px 6px;border-radius:5px;font-size:12.5px;font-family:"JetBrains Mono",monospace}
+.rehber h3:first-child{margin-top:0}
+.kaynaklar{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.kaynaklar a{text-decoration:none;color:inherit}
+.kaynaklar .kart{padding:14px}
+.kaynaklar .kart:hover{border-color:var(--vurgu)}
+.kaynaklar b{color:var(--vurgu-koyu);font-size:13.5px}
+
+.kisa{display:none}
+.konum-nokta{width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,.25),0 2px 6px rgba(0,0,0,.4)}
+header{padding-top:env(safe-area-inset-top);height:calc(58px + env(safe-area-inset-top))}
+@media (max-width:860px){
+  header{gap:12px;padding:env(safe-area-inset-top) 14px 0;height:calc(52px + env(safe-area-inset-top))}
+  .marka small{display:none}
+  .marka-logo{width:28px;height:28px}
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:2000;height:calc(62px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--lacivert);border-top:1px solid rgba(255,255,255,.08);gap:0;overflow:visible}
+  nav a{flex:1;flex-direction:column;justify-content:center;gap:3px;padding:0 2px;font-size:10px;border-bottom:none;border-top:2px solid transparent}
+  nav a.aktif{border-top-color:var(--vurgu);border-bottom:none;color:#fff}
+  nav a svg.ik{width:20px;height:20px}
+  .uzun{display:none}.kisa{display:inline}
+  main{margin-bottom:calc(62px + env(safe-area-inset-bottom))}
+  .durum{margin-left:auto}
+  .sol-panel{display:none;width:auto;right:12px;bottom:70px}
+  .sol-panel.acik{display:flex}
+  .hava-panel{width:auto;left:12px;right:12px;top:auto;bottom:70px;max-height:58%}
+  .hava-panel.mobil-gizli{display:none}
+  .mobil-btn{display:flex;position:absolute;z-index:1100;bottom:14px;left:12px;right:12px;gap:8px}
+  .mobil-btn button{flex:1;justify-content:center;box-shadow:var(--golge2);padding:10px 8px}
+  .leaflet-bottom.leaflet-right{bottom:62px}
+  .icerik{padding:20px 16px 40px}
+  .sayfa-bas h2{font-size:21px}
+  select,input,textarea{font-size:16px}
+  .takim-duzen,.rehber-duzen{grid-template-columns:1fr}
+  .toc{display:none}
+  .izgara2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<!-- İkon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-harita" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="i-balik" viewBox="0 0 24 24"><path d="M3 12c3-4 7-6 11-6 3 0 5 2 7 6-2 4-4 6-7 6-4 0-8-2-11-6z"/><path d="M3 12 1 9M3 12l-2 3"/><circle cx="16" cy="11" r=".8" fill="currentColor"/></symbol>
+  <symbol id="i-olta" viewBox="0 0 24 24"><path d="M4 21 18 3"/><path d="M18 3v12a3 3 0 1 1-3-3"/></symbol>
+  <symbol id="i-hedef" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></symbol>
+  <symbol id="i-ruzgar" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h8"/></symbol>
+  <symbol id="i-defter" viewBox="0 0 24 24"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2z"/><path d="M5 17a2 2 0 0 1 2-2h12"/><path d="M9 7h6"/></symbol>
+  <symbol id="i-kitap" viewBox="0 0 24 24"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2z"/><path d="M22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></symbol>
+  <symbol id="i-termo" viewBox="0 0 24 24"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></symbol>
+  <symbol id="i-dalga" viewBox="0 0 24 24"><path d="M2 8c2 0 2-2 5-2s3 2 5 2 2-2 5-2 3 2 5 2"/><path d="M2 14c2 0 2-2 5-2s3 2 5 2 2-2 5-2 3 2 5 2"/><path d="M2 20c2 0 2-2 5-2s3 2 5 2 2-2 5-2 3 2 5 2"/></symbol>
+  <symbol id="i-basinc" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13l4-4"/><path d="M12 3v2"/></symbol>
+  <symbol id="i-damla" viewBox="0 0 24 24"><path d="M12 3s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12z"/></symbol>
+  <symbol id="i-gunes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-ay" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-deniz" viewBox="0 0 24 24"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M17 6c1 0 1-1 2-1s1 1 2 1M17 10c1 0 1-1 2-1s1 1 2 1"/></symbol>
+  <symbol id="i-yenile" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-kucult" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-arti" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-katman" viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/></symbol>
+  <symbol id="i-uyari" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></symbol>
+  <symbol id="i-tamam" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></symbol>
+  <symbol id="i-bilgi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+</svg>
+
+<header>
+  <div class="marka">
+    <div class="marka-logo"><svg viewBox="0 0 24 24"><path d="M3 12c3-4 7-6 11-6 3 0 5 2 7 6-2 4-4 6-7 6-4 0-8-2-11-6z"/><path d="M3 12 1 9M3 12l-2 3"/></svg></div>
+    <div><b>Samsun Kıyı Atlası</b><small>Balıkçılık haritası · Bafra – Terme</small></div>
+  </div>
+  <nav id="sekmeler">
+    <a href="#harita" data-v="harita"><svg class="ik"><use href="#i-harita"/></svg>Harita</a>
+    <a href="#ne-tutulur" data-v="ne-tutulur"><svg class="ik"><use href="#i-hedef"/></svg><span class="uzun">Ne tutulur?</span><span class="kisa">Tutulur</span></a>
+    <a href="#takimlar" data-v="takimlar"><svg class="ik"><use href="#i-olta"/></svg><span class="uzun">Olta ve takımlar</span><span class="kisa">Takım</span></a>
+    <a href="#turler" data-v="turler"><svg class="ik"><use href="#i-balik"/></svg>Türler</a>
+    <a href="#ruzgar" data-v="ruzgar"><svg class="ik"><use href="#i-ruzgar"/></svg><span class="uzun">Rüzgâr ve dalga</span><span class="kisa">Rüzgâr</span></a>
+    <a href="#gunluk" data-v="gunluk"><svg class="ik"><use href="#i-defter"/></svg><span class="uzun">Av günlüğü</span><span class="kisa">Günlük</span></a>
+    <a href="#rehber" data-v="rehber"><svg class="ik"><use href="#i-kitap"/></svg>Rehber</a>
+  </nav>
+  <div class="durum" id="durum" title="Canlı veri bağlantısı"><i class="nokta" id="durum-nokta"></i><span id="durum-metin">Bağlanıyor…</span></div>
+</header>
+
+<main>
+  <!-- ================= HARİTA ================= -->
+  <section class="gorunum" id="gorunum-harita">
+    <div id="harita"></div>
+
+    <aside class="panel sol-panel" id="sol-panel">
+      <div class="panel-bas"><b>Harita katmanları</b><span class="cip" id="mod-cip">—</span></div>
+      <div class="panel-govde">
+        <div class="bolum" id="cevrimdisi-not" style="display:none">
+          <div class="dikkat-kutu"><b>Çevrimdışı önizleme.</b> Bu görüntüleyici dış bağlantıları engellediği için uydu görüntüsü, gerçek kıyı çizgisi, EMODnet derinliği ve canlı hava verisi yüklenemedi. Yaklaşık çizim gösteriliyor. <b>Sayfayı bir tarayıcıda açınca</b> (indirdiğin dosya veya GitHub Pages) hepsi otomatik gelir.</div>
+        </div>
+        <div class="bolum">
+          <p class="bolum-bas">Altlık</p>
+          <div class="altlik-sec">
+            <button data-altlik="uydu">Uydu</button>
+            <button data-altlik="osm">Sokak</button>
+            <button data-altlik="cizim">Çizim</button>
+          </div>
+        </div>
+        <div class="bolum">
+          <p class="bolum-bas">Ay</p>
+          <select id="ay-sec"></select>
+          <div style="margin-top:8px" id="aktif-turler"></div>
+        </div>
+        <div class="bolum">
+          <p class="bolum-bas">Katmanlar</p>
+          <div id="katman-listesi"></div>
+        </div>
+        <div class="bolum" id="derinlik-lejant-bolum">
+          <p class="bolum-bas">Derinlik (EMODnet)</p>
+          <div class="derinlik-lejant"></div>
+          <div class="derinlik-etiket"><span>0 m</span><span>10</span><span>20</span><span>50</span><span>100+</span></div>
+        </div>
+        <div class="bolum">
+          <p class="bolum-bas">Kıyı taban tipi</p>
+          <div id="lejant-habitat"></div>
+        </div>
+        <div class="bolum">
+          <div style="display:grid;grid-template-columns:1fr auto;gap:6px"><button class="ana" id="tutus-ekle-btn" style="width:100%;justify-content:center"><svg class="ik"><use href="#i-arti"/></svg>Tutuş / nokta ekle</button><button id="konum-btn" title="Konumumu göster"><svg class="ik"><use href="#i-hedef"/></svg></button></div>
+          <p class="soluk kucuk" style="margin:8px 0 0">Haritada herhangi bir yere tıklarsan sağ üstte o noktanın hava ve deniz durumu açılır.</p>
+        </div>
+      </div>
+    </aside>
+
+    <aside class="panel hava-panel" id="hava-panel">
+      <div class="hava-bas">
+        <div><div class="yer" id="hava-yer">Samsun merkez</div><div class="zaman" id="hava-zaman">—</div></div>
+        <div style="display:flex;gap:4px">
+          <button class="ikon-btn" id="hava-yenile" title="Yenile"><svg class="ik"><use href="#i-yenile"/></svg></button>
+          <button class="ikon-btn" id="hava-kucult" title="Küçült"><svg class="ik"><use href="#i-kucult"/></svg></button>
+        </div>
+      </div>
+      <div class="hava-icerik" id="hava-icerik"><div class="yukleniyor">Veriler yükleniyor…</div></div>
+    </aside>
+
+    <div class="ipucu-bant" id="ipucu-bant">Tutuş noktasını haritada seç<a href="#" id="secim-iptal">İptal</a></div>
+    <div class="mobil-btn">
+      <button class="ana" id="mobil-katman"><svg class="ik"><use href="#i-katman"/></svg>Katmanlar</button>
+      <button id="mobil-hava"><svg class="ik"><use href="#i-ruzgar"/></svg>Hava</button>
+      <button id="mobil-konum"><svg class="ik"><use href="#i-hedef"/></svg>Konumum</button>
+    </div>
+  </section>
+
+  <!-- ================= NE TUTULUR ================= -->
+  <section class="gorunum" id="gorunum-ne-tutulur">
+    <div class="icerik">
+      <div class="sayfa-bas">
+        <h2>Bugün ne tutulur?</h2>
+        <p>Koşulları seç ya da seçtiğin noktanın canlı verisiyle doldur. Türler mevsime, su rengine, dalgaya ve saate göre puanlanır. Her tür için uygun takım ve nokta önerilir.</p>
+      </div>
+      <div class="kart">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+          <div id="nt-canli-bilgi" class="soluk kucuk">Canlı veri: —</div>
+          <button id="nt-canli-btn"><svg class="ik"><use href="#i-ruzgar"/></svg>Canlı verilerle doldur</button>
+        </div>
+        <div class="form-izgara">
+          <div><label class="lbl">Ay</label><select id="nt-ay"></select></div>
+          <div><label class="lbl">Rüzgâr</label><select id="nt-ruzgar"></select></div>
+          <div><label class="lbl">Deniz</label><select id="nt-dalga">
+            <option value="sakin">Sakin (&lt; 0,4 m)</option><option value="orta">Orta (0,4–1,2 m)</option><option value="dalgali">Dalgalı (&gt; 1,2 m)</option></select></div>
+          <div><label class="lbl">Su rengi</label><select id="nt-su">
+            <option value="berrak">Berrak</option><option value="bulanik">Hafif bulanık</option><option value="cok">Çamurlu (taşkın sonrası)</option></select></div>
+          <div><label class="lbl">Saat</label><select id="nt-saat">
+            <option value="safak">Şafak</option><option value="gunduz">Gündüz</option><option value="aksam">Gün batımı</option><option value="gece">Gece</option></select></div>
+          <div><label class="lbl">Nereden</label><select id="nt-yer">
+            <option value="kiyi">Kıyıdan</option><option value="tekne">Tekneden</option></select></div>
+        </div>
+        <label class="katman" style="margin-top:12px"><input type="checkbox" id="nt-firtina">Fırtına 1–3 gün önce bitti (deniz yatışıyor)</label>
+      </div>
+      <div id="nt-ozet" class="bilgi" style="margin-top:14px"></div>
+      <div class="sonuc" id="nt-sonuc"></div>
+    </div>
+  </section>
+
+  <!-- ================= TAKIMLAR ================= -->
+  <section class="gorunum" id="gorunum-takimlar">
+    <div class="icerik">
+      <div class="sayfa-bas">
+        <h2>Olta çeşitleri ve takımlar</h2>
+        <p>Balığı seç, hangi takımla tutulacağını gör. Ya da takımı seç, onunla neler tutabileceğini gör. Ölçüler Samsun kıyısı için başlangıç önerisidir.</p>
+      </div>
+      <div class="takim-ust">
+        <div class="seg" id="takim-mod">
+          <button data-m="balik" class="secili">Balığa göre</button>
+          <button data-m="takim">Takıma göre</button>
+        </div>
+      </div>
+      <div class="secim-listesi" id="takim-secim"></div>
+      <div id="takim-sonuc"></div>
+      <h3>Hızlı bakış: hangi balık, hangi takım</h3>
+      <p class="soluk kucuk" style="margin-top:-4px">● ana tercih · ○ alternatif</p>
+      <div class="matris-sar"><table class="matris" id="matris"></table></div>
+    </div>
+  </section>
+
+  <!-- ================= TÜRLER ================= -->
+  <section class="gorunum" id="gorunum-turler">
+    <div class="icerik">
+      <div class="sayfa-bas">
+        <h2>Samsun kıyısındaki türler</h2>
+        <p>Takvimde koyu renk bol, açık renk var, gri nadir demek. Çerçeveli olan bulunduğumuz ay. Boy sınırı ve yasak dönemlerini her sezon resmi tebliğden kontrol et.</p>
+      </div>
+      <div class="filtre" id="tur-filtre"></div>
+      <div class="tur-izgara" id="tur-izgara"></div>
+    </div>
+  </section>
+
+  <!-- ================= RÜZGÂR ================= -->
+  <section class="gorunum" id="gorunum-ruzgar">
+    <div class="icerik">
+      <div class="sayfa-bas">
+        <h2>Rüzgâr, dalga ve su rengi</h2>
+        <p>Karadeniz'de gelgit neredeyse yoktur. Samsun kıyısında balığı asıl hareket ettiren şeyler rüzgâr yönü, dalga ve nehirlerin taşıdığı bulanık sudur. Kıyı büyük ölçüde kuzeye ve kuzeydoğuya baktığı için kuzeyli rüzgârlar dalgayı sahile vurur, güneyliler denizi düzleştirir.</p>
+      </div>
+      <div class="ruzgar-izgara" id="ruzgar-izgara"></div>
+      <h3>Basınç ve hava</h3>
+      <table class="tablo">
+        <tr><th>Durum</th><th>Etkisi</th></tr>
+        <tr><td><b>Basınç düşüyor</b> (3 saatte −1 hPa'dan fazla)</td><td>Cephe yaklaşıyor. Balıklar genelde fırtınadan önce aktifleşir ve beslenir. Kısa ama verimli bir pencere olabilir.</td></tr>
+        <tr><td><b>Basınç sabit veya hafif yükseliyor</b></td><td>Durgun hava. Balığın davranışı alışılmış düzenindedir, şafak ve akşam saatleri öne çıkar.</td></tr>
+        <tr><td><b>Fırtına sonrası basınç hızla yükseliyor</b></td><td>Deniz yatışıyor, su köpüklü ve bulanık. Levrek için en iyi 1–3 gün.</td></tr>
+      </table>
+      <h3>Su rengine göre</h3>
+      <table class="tablo">
+        <tr><th>Su</th><th>Ne olur?</th><th>Ne dene?</th></tr>
+        <tr><td><b>Berrak</b></td><td>Balık temkinli olur, gündüz derine çekilir.</td><td>İnce misina, küçük iğne, şafak ve akşam saatleri. İzmarit, istavrit, zargana, kaya balığı.</td></tr>
+        <tr><td><b>Hafif bulanık</b></td><td>Avcı balık cesurlaşır, kıyıya yanaşır.</td><td>Levrek ve lüfer için en iyi su. Rapala, kaşık, silikon.</td></tr>
+        <tr><td><b>Çamurlu</b></td><td>Görüş sıfıra yakın. Balık temiz suyun kenarında bekler.</td><td>Bulanık ile temiz suyun sınır çizgisini bul. Kokulu yem, titreşimli veya parlak suni yem kullan.</td></tr>
+      </table>
+      <h3>Güvenlik</h3>
+      <div class="dikkat-kutu">Dalga 1,5 m'yi geçtiğinde mendirek ve kayalıklara çıkma. Samsun mendireklerinde dalga üstten aşar, ıslak taş ve yosun çok kaygandır. Kaymaz tabanlı ayakkabı giy, mümkünse yalnız gitme.</div>
+    </div>
+  </section>
+
+  <!-- ================= GÜNLÜK ================= -->
+  <section class="gorunum" id="gorunum-gunluk">
+    <div class="icerik">
+      <div class="sayfa-bas">
+        <h2>Av günlüğü</h2>
+        <p>Her tutuşunu kaydet. Bir sezon sonra kendi sıcak noktaların ve en iyi koşulların ortaya çıkar. Kayıtlar yalnızca bu tarayıcıda saklanır. Başka cihaza taşımak için dışa aktar ve içe aktar düğmelerini kullan.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+        <button class="ana" id="g-ekle"><svg class="ik"><use href="#i-arti"/></svg>Haritadan tutuş ekle</button>
+        <button id="g-disa">Dışa aktar (GeoJSON)</button>
+        <button id="g-ice">İçe aktar</button>
+        <button id="g-sil">Tümünü sil</button>
+      </div>
+      <div class="istat" id="g-istat"></div>
+      <div class="kart" id="g-liste"></div>
+    </div>
+  </section>
+
+  <!-- ================= REHBER ================= -->
+  <section class="gorunum" id="gorunum-rehber">
+    <div class="icerik rehber">
+      <div class="sayfa-bas"><h2>Rehber ve veri kaynakları</h2></div>
+      <div class="rehber-duzen">
+        <div class="toc">
+          <a href="#rehber" data-kaydir="r-veri">Haritadaki veriler</a>
+          <a href="#rehber" data-kaydir="r-gis">ArcMap / QGIS ile</a>
+          <a href="#rehber" data-kaydir="r-uydu">Uydudan bulanıklık</a>
+          <a href="#rehber" data-kaydir="r-ek">Ek katman fikirleri</a>
+          <a href="#rehber" data-kaydir="r-yayin">Siteyi yayınla</a>
+          <a href="#rehber" data-kaydir="r-kural">Kurallar</a>
+          <a href="#rehber" data-kaydir="r-kaynak">Kaynaklar</a>
+        </div>
+        <div>
+          <h3 id="r-veri">Haritadaki veriler nereden geliyor?</h3>
+          <table class="tablo">
+            <tr><th>Katman</th><th>Kaynak</th><th>Doğruluk</th></tr>
+            <tr><td>Uydu görüntüsü</td><td>Esri World Imagery</td><td>Yüksek çözünürlük</td></tr>
+            <tr><td>Kıyı çizgisi</td><td>OpenStreetMap (Overpass API), sayfa açılınca canlı çekilir</td><td>Gerçek, metre düzeyinde</td></tr>
+            <tr><td>Derinlik</td><td>EMODnet Bathymetry (Avrupa Komisyonu) DTM, WMS servisi</td><td>Ölçüm tabanlı, yaklaşık 115 m grid</td></tr>
+            <tr><td>Hava, rüzgâr, basınç</td><td>Open-Meteo (ECMWF, DWD ICON, GFS gibi ulusal modellerin birleşimi)</td><td>Tahmin modeli, saatlik</td></tr>
+            <tr><td>Dalga, deniz suyu sıcaklığı</td><td>Open-Meteo Marine (DWD, ECMWF WAM, Copernicus)</td><td>Tahmin modeli, açık deniz noktası</td></tr>
+            <tr><td>Taban tipi ve av noktaları</td><td>Uydu görüntüsü yorumu ve bilinen balıkçılık bilgisi</td><td>Yaklaşık, sahada doğrula</td></tr>
+            <tr><td>Bulanıklık yayılımı</td><td>Taşkın sonrası tipik yayılım şekli</td><td>Temsili</td></tr>
+          </table>
+          <p class="soluk kucuk">Bağlantı olmadığında (örneğin Claude önizlemesinde) site, içine gömülü yaklaşık kıyı çizgisine ve temsili derinlik bantlarına geri döner.</p>
+
+          <h3 id="r-gis">ArcMap (veya ücretsiz QGIS) ile kendi haritanı çıkar</h3>
+          <p class="soluk kucuk">Esri, ArcMap'in desteğini 2026'da sonlandırdı. Kuruluysa çalışmaya devam eder. Yeni başlıyorsan ücretsiz QGIS'te aynı adımlar yapılabilir.</p>
+          <ol>
+            <li><b>Koordinat sistemi:</b> WGS 84 / UTM Zone 37N (<code>EPSG:32637</code>).</li>
+            <li><b>Uydu altlığı:</b> <i>Add Basemap → Imagery</i> (QGIS: QuickMapServices → Esri Satellite).</li>
+            <li><b>Sentinel-2:</b> Copernicus Browser'dan bulutsuz, rüzgârsız bir L2A sahnesi indir. B2, B3, B4 ve B8 bantlarını <i>Composite Bands</i> ile birleştir.</li>
+            <li><b>Kara–su ayrımı:</b> <i>Raster Calculator</i> ile <code>(B3 − B8) / (B3 + B8)</code> hesapla. 0'dan büyük değerler sudur (NDWI).</li>
+            <li><b>Derinlik:</b> EMODnet DTM'yi indir, <i>Clip</i> ile kes. <i>Contour</i> ile 2, 5, 10, 20 ve 50 m eğrilerini, <i>Slope</i> ile eğimi çıkar. Eğimin ani arttığı yerler avcı balığın beklediği yerlerdir.</li>
+            <li><b>Habitat:</b> <code>Habitat</code> adında bir poligon katmanı aç ve taban tipi için bir domain tanımla (Kum, Çakıl, Kaya, Çamur, Yapay, Nehir ağzı). Elle çiz veya <i>Interactive Supervised Classification</i> kullan.</li>
+            <li><b>Bu siteye aktar:</b> <i>Features To JSON</i> ile GeoJSON (EPSG:4326) olarak dışa aktar. Kaynak koddaki <code>NOKTALAR</code> ve <code>SEGMENTLER</code> dizilerini kendi verinle güncelle.</li>
+          </ol>
+
+          <h3 id="r-uydu">Uydudan bulanıklık ve deniz tabanı</h3>
+          <ul>
+            <li>Kızılırmak ve Yeşilırmak çok tortu taşıdığı için deniz tabanı uydudan ancak berrak günlerde 5–8 m'ye kadar görünür.</li>
+            <li>Sentinel-2'nin kırmızı bandı (B4) bulanıklıkla birlikte artar. Taşkın sonrası görüntülerde tortunun nereye yayıldığını haritalayabilirsin.</li>
+            <li>Berrak sığ alanlarda <code>ln(B2)/ln(B3)</code> oranı (Stumpf yöntemi) göreli derinlik verir. Bilinen birkaç derinlik noktasıyla kalibre edilmesi gerekir.</li>
+          </ul>
+
+          <h3 id="r-ek">Ek katman fikirleri</h3>
+          <ul>
+            <li><b>Kişisel ısı haritası:</b> Günlüğü GeoJSON olarak dışa aktar, ArcMap'te <i>Kernel Density</i> çalıştır.</li>
+            <li><b>Klorofil</b> (Copernicus Marine): Yüksek klorofil plankton, hamsi ve ardından palamut ile lüfer demektir.</li>
+            <li><b>Erişim katmanı:</b> Park yeri, iniş yolu, aydınlatma, kaygan taş uyarıları.</li>
+          </ul>
+
+          <h3 id="r-yayin">Telefona uygulama olarak kur</h3>
+          <p>Site bir web uygulamasıdır (PWA). İnternette HTTPS adresiyle yayınlandığında telefona uygulama gibi kurulur: ana ekranda simgesi olur, tam ekran açılır ve gördüğün harita parçalarını önbelleğe alır.</p>
+          <ol>
+            <li><b>Yayınla:</b> github.com'da ücretsiz hesap aç ve yeni bir repo oluştur. Zip'in içindeki tüm dosyaları (<code>index.html</code>, <code>manifest.webmanifest</code>, <code>sw.js</code> ve simgeler) <i>Add file → Upload files</i> ile yükle. <i>Settings → Pages → Branch: main</i> seç. Site <code>kullaniciadi.github.io/repo-adi</code> adresinde açılır.</li>
+            <li><b>Android (Chrome):</b> Adresi aç, sağ üstteki ⋮ menüsünden <i>Uygulamayı yükle</i> veya <i>Ana ekrana ekle</i>'ye dokun.</li>
+            <li><b>iPhone (Safari):</b> Adresi Safari'de aç, alttaki Paylaş düğmesine dokun, <i>Ana Ekrana Ekle</i>'yi seç.</li>
+            <li>İlk açılışta konum izni ver. "Konumum" düğmesi bulunduğun yerin hava ve deniz durumunu gösterir.</li>
+          </ol>
+          <p class="soluk kucuk">Çevrimdışı: Uygulama arayüzü, son çekilen kıyı çizgisi, açtığın harita bölgeleri ve son hava verisi önbellekte kalır. Sahilde sinyal zayıfsa bunlar görünmeye devam eder. Yeni hava verisi için internet gerekir.</p>
+
+          <h3 id="r-kural">Kurallar ve güvenlik</h3>
+          <ul>
+            <li>Asgari boy, günlük miktar ve yasak dönemler Tarım ve Orman Bakanlığı'nın amatör su ürünleri avcılığı tebliğiyle belirlenir ve değişebilir. Sezon başında kontrol et.</li>
+            <li>Kalkan için Karadeniz'de bahar aylarında av yasağı vardır. Mersin balıkları koruma altındadır, yakalanırsa suya bırakılmalıdır.</li>
+            <li>Liman sahalarına izinsiz girme. Kızılırmak Deltası'nda koruma alanı kurallarına uy.</li>
+            <li>İskorpitin dikenleri zehirlidir, eldivenle tut.</li>
+          </ul>
+
+          <h3 id="r-kaynak">Kaynaklar</h3>
+          <div class="kaynaklar">
+            <a href="https://open-meteo.com" target="_blank" rel="noopener"><div class="kart"><b>Open-Meteo</b><div class="soluk kucuk">Hava ve deniz tahmini API</div></div></a>
+            <a href="https://emodnet.ec.europa.eu/en/bathymetry" target="_blank" rel="noopener"><div class="kart"><b>EMODnet Bathymetry</b><div class="soluk kucuk">Derinlik modeli</div></div></a>
+            <a href="https://www.openstreetmap.org" target="_blank" rel="noopener"><div class="kart"><b>OpenStreetMap</b><div class="soluk kucuk">Kıyı çizgisi</div></div></a>
+            <a href="https://www.mgm.gov.tr" target="_blank" rel="noopener"><div class="kart"><b>Meteoroloji Genel Müdürlüğü</b><div class="soluk kucuk">Resmî tahmin ve uyarılar</div></div></a>
+            <a href="https://browser.dataspace.copernicus.eu" target="_blank" rel="noopener"><div class="kart"><b>Copernicus Browser</b><div class="soluk kucuk">Sentinel-2 görüntüleri</div></div></a>
+            <a href="https://data.marine.copernicus.eu" target="_blank" rel="noopener"><div class="kart"><b>Copernicus Marine</b><div class="soluk kucuk">Deniz sıcaklığı, klorofil</div></div></a>
+            <a href="https://www.tarimorman.gov.tr/BSGM" target="_blank" rel="noopener"><div class="kart"><b>Balıkçılık ve Su Ürünleri GM</b><div class="soluk kucuk">Amatör avcılık tebliği</div></div></a>
+            <a href="https://qgis.org" target="_blank" rel="noopener"><div class="kart"><b>QGIS</b><div class="soluk kucuk">Ücretsiz CBS yazılımı</div></div></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Modal: tutuş -->
+<div class="modal-zemin" id="modal-tutus">
+  <form class="modal" id="tutus-form">
+    <h2>Tutuş / nokta ekle</h2>
+    <p class="soluk kucuk mono" id="tutus-konum"></p>
+    <div class="izgara2">
+      <div class="alan"><label class="lbl">Tür</label><select id="f-tur"></select></div>
+      <div class="alan"><label class="lbl">Tarih</label><input type="date" id="f-tarih"></div>
+      <div class="alan"><label class="lbl">Adet</label><input type="number" id="f-adet" min="0" value="1"></div>
+      <div class="alan"><label class="lbl">Takım</label><select id="f-takim"></select></div>
+      <div class="alan"><label class="lbl">Rüzgâr</label><select id="f-ruzgar"></select></div>
+      <div class="alan"><label class="lbl">Su</label><select id="f-su"><option value="berrak">Berrak</option><option value="bulanik">Hafif bulanık</option><option value="cok">Çamurlu</option></select></div>
+    </div>
+    <div class="alan"><label class="lbl">Yem / not</label><textarea id="f-not" rows="2" placeholder="Yem, saat, derinlik, gözlem…"></textarea></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button type="button" id="f-iptal">Vazgeç</button>
+      <button type="submit" class="ana">Kaydet</button>
+    </div>
+  </form>
+</div>
+<!-- Modal: metin -->
+<div class="modal-zemin" id="modal-metin">
+  <div class="modal">
+    <h2 id="mm-baslik"></h2>
+    <p class="soluk kucuk" id="mm-aciklama"></p>
+    <textarea id="mm-metin" rows="10" class="mono" style="font-size:11.5px"></textarea>
+    <p class="soluk kucuk" id="mm-durum"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button type="button" id="mm-kapat">Kapat</button>
+      <button type="button" class="ana" id="mm-eylem"></button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+"use strict";
+/* ============================================================
+   1. VERİ
+   ============================================================ */
+const AYLAR=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+const AY_KISA=["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+
+// Gömülü yedek kıyı çizgisi (yaklaşık, batıdan doğuya). Çevrimiçiyken OSM kıyı çizgisi kullanılır.
+const KIYI=[[41.600,35.620],[41.630,35.700],[41.670,35.800],[41.710,35.880],[41.735,35.940],[41.740,35.970],[41.720,36.010],[41.690,36.050],[41.650,36.080],[41.600,36.100],[41.550,36.100],[41.500,36.090],[41.460,36.120],[41.420,36.170],[41.380,36.210],[41.350,36.240],[41.330,36.270],[41.310,36.300],[41.295,36.330],[41.290,36.350],[41.280,36.380],[41.265,36.410],[41.250,36.440],[41.235,36.470],[41.230,36.500],[41.240,36.540],[41.270,36.580],[41.310,36.610],[41.350,36.635],[41.375,36.655],[41.370,36.680],[41.350,36.720],[41.320,36.780],[41.290,36.840],[41.260,36.900],[41.235,36.960],[41.220,37.000],[41.200,37.050]];
+
+const HABITAT={
+  kum:{ad:"Kumsal",renk:"#f2c14e"},
+  nehir:{ad:"Nehir ağzı (kum/çamur)",renk:"#b07a4f"},
+  kayalik:{ad:"Kayalık / karışık",renk:"#e8684a"},
+  yapay:{ad:"Taş dolgu / mendirek",renk:"#8b5cf6"},
+  cakil:{ad:"Çakıl / taş",renk:"#f59e0b"}
+};
+// [gömülü kıyıda başlangıç idx, bitiş idx, habitat, açıklama]
+const SEGMENTLER=[
+  [0,3,"kum","Bafra batısı kumsalları: uzun, düz ve sığ kumsal. Dalgalı havada levrek ve kefal."],
+  [3,7,"nehir","Kızılırmak ağzı ve delta burnu: tatlı ve tuzlu su karışımı, bol besin. Levrek, kefal, sonbaharda lüfer."],
+  [7,11,"kum","Delta doğu kıyısı, lagünlerin önü: kumlu-çamurlu sığlık."],
+  [11,15,"kayalik","19 Mayıs – Kurupelit: kum, çakıl ve kaya karışık kıyı. İzmarit, isparoz, kaya balığı, istavrit."],
+  [15,17,"kum","Atakum: kumsal ve kısa dalgakıranlar. Dalga hattında levrek, dalgakıran diplerinde istavrit."],
+  [17,21,"yapay","Şehir merkezi – liman: taş dolgu ve mendirekler. İstavrit, lüfer, palamut, kefal, iskorpit."],
+  [21,24,"cakil","Tekkeköy: çakıl ve taş dolgu kıyı. Kefal, istavrit, kaya balığı."],
+  [24,28,"kum","Çarşamba sahili: Yeşilırmak'ın batısında geniş kumsal."],
+  [28,31,"nehir","Yeşilırmak ağzı: bulanık su sınırında levrek ve kefal. Taşkın sonrası çok verimli."],
+  [31,37,"kum","Terme kıyısı: sığ kumsallar ve küçük dere ağızları."]
+];
+
+const NOKTALAR=[
+ {id:"kizilirmak",ad:"Kızılırmak Ağzı",k:[41.737,35.957],tip:["nehir","kum"],maruz:["yildiz","karayel","poyraz","bati"],acik:"Delta burnunda nehir suyu denize karışır. Bulanık ile temiz suyun sınırı levrek için klasik bir noktadır.",dikkat:"Kızılırmak Deltası koruma alanıdır, kurallara uy."},
+ {id:"ondokuzmayis",ad:"19 Mayıs Balıkçı Barınağı",k:[41.502,36.092],tip:["yapay","kayalik"],maruz:["yildiz","poyraz","gundogusu"],acik:"Barınak mendireği ve çevredeki kayalıklar. İstavrit, izmarit ve kefal için sakin bir nokta."},
+ {id:"kurupelit",ad:"Kurupelit Kayalıkları",k:[41.410,36.182],tip:["kayalik","cakil","kum"],maruz:["poyraz","yildiz","gundogusu"],acik:"Kum, çakıl ve kaya karışımı. Yazın izmarit, isparoz ve kaya balığı, gece iskorpit.",dikkat:"Kayalar yosunlu ve kaygandır."},
+ {id:"atakum",ad:"Atakum Dalgakıranları",k:[41.338,36.262],tip:["kum","yapay"],maruz:["poyraz","yildiz"],acik:"Kısa taş dalgakıranlar ve aralarında kumsal. Poyrazdan sonra köpüklü suda levrek, dalgakıran diplerinde istavrit."},
+ {id:"batipark",ad:"Batıpark Dalgakıranı",k:[41.303,36.312],tip:["yapay","acik"],maruz:["yildiz","karayel"],acik:"Şehrin popüler kıyı noktalarından. Sonbaharda palamut ve lüfer kıyıya yanaşınca kalabalıklaşır."},
+ {id:"merkez",ad:"Merkez Kıyı Taş Dolgusu",k:[41.292,36.338],tip:["yapay","kayalik"],maruz:["yildiz","karayel","poyraz"],acik:"Uzun taş dolgu boyunca istavrit, kefal ve kaya balığı. Akşamları lüfer."},
+ {id:"liman",ad:"Samsun Limanı Çevresi",k:[41.300,36.362],tip:["yapay","acik"],maruz:[],yasak:true,acik:"Liman mendireği derin suya uzanır. Balık açısından zengin, ancak liman sahasına girmek kısıtlıdır.",dikkat:"Liman sahasına izinsiz girme."},
+ {id:"mert",ad:"Mert Irmağı Ağzı",k:[41.283,36.385],tip:["nehir","yapay"],maruz:["yildiz","poyraz"],acik:"Küçük ırmak ağzı. Yağmurlardan sonra kefal ve levrek toplanır."},
+ {id:"tekkekoy",ad:"Tekkeköy Kıyısı",k:[41.238,36.470],tip:["yapay","cakil"],maruz:["yildiz","poyraz"],acik:"Taş dolgu ve çakıllı kıyı. Kefal, istavrit ve kaya balığı. Karayelde nispeten korunaklıdır."},
+ {id:"carsamba",ad:"Çarşamba Sahili",k:[41.310,36.611],tip:["kum"],maruz:["karayel","yildiz","bati"],acik:"Geniş ve sığ kumsal. Dalgalı günlerde surf casting ile levrek. Poyrazda nispeten korunaklıdır."},
+ {id:"yesilirmak",ad:"Yeşilırmak Ağzı",k:[41.374,36.656],tip:["nehir","kum"],maruz:["yildiz","karayel","poyraz"],acik:"Taşkın sonrası çamurlu su denize uzanır. Kenar çizgisinde levrek, kefal ve sonbaharda lüfer."},
+ {id:"terme",ad:"Terme Çayı Ağzı",k:[41.222,36.998],tip:["nehir","kum"],maruz:["poyraz","yildiz","gundogusu"],acik:"Küçük dere ağzı ve kumsallar. Sakin ve kalabalık olmayan bir nokta."}
+];
+
+// Olta takımları
+const TAKIMLAR={
+ lrf:{ad:"LRF / Ultra hafif spin",kisa:"LRF",
+   kamis:"1,8–2,4 m · 0,5–7 g atış",makine:"1000–2000 boy",misina:"PE 0,3–0,6 + 0,16–0,22 mm florokarbon lider",
+   ucu:"1–5 g jig head + 2–5 cm silikon, mini kaşık",yer:"Kayalık, taş dolgu, mendirek dibi",
+   aciklama:"Hafif ve hassas takım. Küçük balıkla bile keyifli avlanırsın. Gece ışık altında çok etkilidir.",ipucu:"Taş aralarına yavaşça indirip zıplatarak çek."},
+ spin:{ad:"Orta spin",kisa:"Spin",
+   kamis:"2,4–3,0 m · 10–40 g atış",makine:"3000–4000 boy",misina:"PE 0,8–1,2 + 0,30–0,35 mm florokarbon lider",
+   ucu:"Rapala (9–14 cm), kaşık (15–30 g), silikon shad",yer:"Kumsal dalga hattı, nehir ağzı, mendirek",
+   aciklama:"Samsun kıyısının en çok yönlü takımı. Levrek ve lüferde ana silahtır.",ipucu:"Bulanık suda parlak ve titreşimli yem, berrak suda doğal renk kullan."},
+ shorejig:{ad:"Shore jigging / ağır spin",kisa:"Jig",
+   kamis:"2,7–3,3 m · 30–80 g atış",makine:"4000–6000 boy",misina:"PE 1,2–2,0 + 0,40–0,50 mm lider (lüferde kısa çelik tel)",
+   ucu:"Metal jig 20–60 g, ağır kaşık",yer:"Mendirek uçları, derin suya bakan taş dolgu",
+   aciklama:"Uzak atış ve hızlı geri sarım. Sonbaharda geçen palamut ve lüfer sürüleri için ideal.",ipucu:"Martıların daldığı yere at, dibe indirip hızlı ve kesik çek."},
+ surf:{ad:"Surf casting",kisa:"Surf",
+   kamis:"4,2–4,5 m · 100–250 g atış",makine:"5000–8000 boy, uzun bobin",misina:"0,25–0,30 mm ana + 0,50–0,60 mm şok lider",
+   ucu:"Piramit kurşun 100–150 g, 1–3 köstekli takım, 2–6 numara iğne",yer:"Uzun kumsallar (Atakum, Çarşamba, Bafra, Terme)",
+   aciklama:"Dalga hattının ötesine kurşunla yem atılır. Kamış sehpaya konur, ucundan vuruş izlenir.",ipucu:"Dalgalı ve köpüklü günler en verimlisidir. Yem olarak kurt, karides veya midye kullan."},
+ capari:{ad:"Çapari",kisa:"Çapari",
+   kamis:"2,7–4 m (spin veya teleskopik) · 20–60 g",makine:"3000–4000 boy",misina:"0,28–0,35 mm",
+   ucu:"Hazır çapari takımı (6–10 iğne, 8–12 numara) + 30–60 g kurşun",yer:"Mendirek, iskele, liman çevresi",
+   aciklama:"Tüylü veya parlak çok iğneli takımla sürü balığı avı. Bir atışta birden çok balık gelebilir.",ipucu:"Dibe indir ve kısa çekişlerle yukarı al. Sürü bulunca aynı derinlikte kal."},
+ samandira:{ad:"Şamandıralı (bolonez / teleskopik)",kisa:"Şamandıra",
+   kamis:"4–6 m teleskopik veya bolonez",makine:"2000–3000 boy",misina:"0,18–0,25 mm",
+   ucu:"2–8 g şamandıra, 10–14 numara iğne, küçük saçma kurşunlar",yer:"Mendirek içi, liman, nehir ağzı, sakin kıyı",
+   aciklama:"Yem belirli bir derinlikte asılı durur, şamandıranın batmasıyla vuruş anlaşılır. Kefalde klasik yöntemdir.",ipucu:"Kefal için önce ekmek kırıntısıyla yemleme yap."},
+ dip:{ad:"Dip takımı (kurşunlu)",kisa:"Dip",
+   kamis:"2,7–3,9 m · 50–150 g atış",makine:"3000–5000 boy",misina:"0,25–0,30 mm ana, 0,20–0,25 mm köstek",
+   ucu:"2 köstekli takım, 40–80 g kurşun, 4–10 numara iğne",yer:"Kum-kaya geçişleri, kayalık önü, mendirek dibi",
+   aciklama:"Yem dipte durur. Dipte beslenen türler için sakin ve basit bir yöntemdir.",ipucu:"Kayalıkta takıyı kaptırmamak için kurşunu daha ince misinaya bağla."},
+ tekne:{ad:"Tekne / el oltası",kisa:"Tekne",
+   kamis:"1,8–2,1 m tekne kamışı veya misina sarılı el makarası",makine:"Tambur veya 4000+ boy",misina:"0,35–0,50 mm (kalkanda 0,70 mm+)",
+   ucu:"Çok iğneli dip takımı, 100–200 g kurşun. Kalkanda canlı yem.",yer:"10–80 m derinlik, kum-çamur taban",
+   aciklama:"Derin sudaki dip balıkları için. Sonar ile kum-çamur geçişini bul.",ipucu:"Tekneyi yavaşça sürüklet, kurşunun dibe değdiğini hisset."},
+ canli:{ad:"Canlı yemli av",kisa:"Canlı yem",
+   kamis:"2,7–3,3 m orta-ağır spin",makine:"4000 boy",misina:"0,35–0,40 mm + çelik tel (lüfer)",
+   ucu:"Canlı istavrit, 1/0–3/0 iğne, serbest veya şamandıralı",yer:"Mendirek uçları, nehir ağzı",
+   aciklama:"Çapariyle tutulan istavrit canlı yem olarak kullanılır. Büyük lüfer ve levrek için en etkili yöntemlerden biri.",ipucu:"İstavriti sırt yüzgecinin altından, omurgaya değmeden tak."}
+};
+
+// Türler: a = aylar (0 nadir, 1 var, 2 bol); t = takımlar [ana..., alternatif ile "~" öneki]
+const TURLER=[
+ {id:"levrek",ad:"Levrek",latin:"Dicentrarchus labrax",a:[2,2,1,1,0,0,0,0,1,1,2,2],h:["kum","nehir","yapay","kayalik"],kiyi:true,der:"0–10 m",
+  t:["spin","surf","~canli","~lrf"],yem:"Rapala, silikon, canlı karides, kurt",igne:"Suni yemde üçlü iğne, yemde 1–2/0",
+  su:{berrak:-1,bulanik:2,cok:1},dalga:{sakin:-1,orta:2,dalgali:1},saat:{safak:2,gunduz:0,aksam:2,gece:1},not:"Dalganın kırıldığı ilk hattın arkasında bekler. Fırtına sonrası köpüklü su en iyi ortamdır."},
+ {id:"lufer",ad:"Lüfer / Çinekop",latin:"Pomatomus saltatrix",a:[1,0,0,0,0,0,0,0,1,2,2,2],h:["acik","yapay","nehir"],kiyi:true,der:"Yüzey – 20 m",
+  t:["spin","shorejig","canli","~capari"],yem:"Kaşık, rapala, canlı istavrit",igne:"1/0–3/0, mutlaka çelik tel",
+  su:{berrak:1,bulanik:2,cok:0},dalga:{sakin:0,orta:2,dalgali:1},saat:{safak:2,gunduz:0,aksam:2,gece:1},not:"Sonbaharda mendirek uçlarına yanaşır. Dişlidir, çelik tel kullan. Boy sınırına dikkat et."},
+ {id:"palamut",ad:"Palamut",latin:"Sarda sarda",a:[0,0,0,0,0,0,0,1,2,2,1,0],h:["acik","yapay"],kiyi:true,der:"Yüzey – açık su",
+  t:["shorejig","spin","~capari"],yem:"Metal jig, kaşık, rapala",igne:"Jigde tek veya üçlü iğne",
+  su:{berrak:2,bulanik:1,cok:-1},dalga:{sakin:1,orta:2,dalgali:0},saat:{safak:2,gunduz:1,aksam:2,gece:0},not:"Sürü geçerken mendirek uçlarından tutulur. Martıların daldığı yeri izle."},
+ {id:"istavrit",ad:"İstavrit",latin:"Trachurus mediterraneus",a:[1,1,1,1,1,1,1,1,2,2,2,2],h:["yapay","kayalik","acik"],kiyi:true,der:"2–30 m",
+  t:["capari","lrf","~samandira"],yem:"Çapari, küçük silikon, balık eti",igne:"8–12 numara",
+  su:{berrak:2,bulanik:1,cok:-1},dalga:{sakin:2,orta:1,dalgali:-1},saat:{safak:2,gunduz:1,aksam:2,gece:2},not:"Yılın her döneminde vardır. Gece ışık altında toplanır. Yeni başlayanlar için en kolay balıktır."},
+ {id:"kefal",ad:"Kefal",latin:"Mugil / Chelon spp.",a:[1,1,2,2,2,1,1,1,2,2,1,1],h:["nehir","yapay","kum","kayalik"],kiyi:true,der:"0–5 m",
+  t:["samandira","~dip"],yem:"Ekmek hamuru, peynirli hamur",igne:"10–14 numara",
+  su:{berrak:1,bulanik:2,cok:1},dalga:{sakin:2,orta:1,dalgali:0},saat:{safak:2,gunduz:1,aksam:1,gece:0},not:"Nehir ağızlarında ve mendirek içlerinde sürü hâlinde gezer. Önce yemleme yap."},
+ {id:"izmarit",ad:"İzmarit",latin:"Spicara spp.",a:[0,0,0,1,2,2,2,2,1,1,0,0],h:["kayalik","yapay","cakil"],kiyi:true,der:"3–20 m",
+  t:["dip","samandira","~lrf"],yem:"Karides, midye, hamur",igne:"10–12 numara",
+  su:{berrak:2,bulanik:0,cok:-1},dalga:{sakin:2,orta:1,dalgali:-1},saat:{safak:1,gunduz:2,aksam:1,gece:0},not:"Yazın kayalık ve taş dolgu çevresinde bol bulunur."},
+ {id:"isparoz",ad:"İsparoz",latin:"Diplodus annularis",a:[0,0,0,1,1,2,2,2,1,1,0,0],h:["kayalik","kum","cakil"],kiyi:true,der:"2–15 m",
+  t:["dip","lrf","~surf"],yem:"Midye, karides, kurt",igne:"8–12 numara",
+  su:{berrak:2,bulanik:1,cok:-1},dalga:{sakin:2,orta:1,dalgali:-1},saat:{safak:1,gunduz:2,aksam:1,gece:0},not:"Kum ile kayanın birleştiği geçiş alanlarını sever."},
+ {id:"kaya",ad:"Kaya balığı (Gobi)",latin:"Gobiidae",a:[1,1,2,2,2,1,1,1,1,1,1,1],h:["kayalik","yapay","cakil"],kiyi:true,der:"0–10 m",
+  t:["dip","lrf"],yem:"Midye, solucan, balık eti",igne:"6–10 numara",
+  su:{berrak:1,bulanik:1,cok:0},dalga:{sakin:2,orta:1,dalgali:-1},saat:{safak:1,gunduz:2,aksam:1,gece:1},not:"Taş aralarında yaşar. Takımı taşa kaptırmamak için kısa köstek kullan."},
+ {id:"iskorpit",ad:"İskorpit",latin:"Scorpaena porcus",a:[0,0,0,0,1,2,2,2,1,1,0,0],h:["kayalik","yapay"],kiyi:true,der:"2–20 m",
+  t:["lrf","dip"],yem:"Balık eti, karides, silikon",igne:"4–8 numara",
+  su:{berrak:1,bulanik:1,cok:0},dalga:{sakin:2,orta:1,dalgali:-1},saat:{safak:0,gunduz:0,aksam:1,gece:2},not:"Sırt dikenleri zehirlidir. Eldivenle tut."},
+ {id:"zargana",ad:"Zargana",latin:"Belone belone",a:[0,0,0,1,2,1,0,0,1,2,1,0],h:["yapay","acik"],kiyi:true,der:"Yüzey",
+  t:["samandira","~lrf"],yem:"İnce balık şeridi",igne:"8–10 numara, ince uzun",
+  su:{berrak:2,bulanik:0,cok:-1},dalga:{sakin:2,orta:1,dalgali:-1},saat:{safak:2,gunduz:2,aksam:1,gece:0},not:"Sakin ve berrak suda yüzeyde gezer."},
+ {id:"hamsi",ad:"Hamsi",latin:"Engraulis encrasicolus",a:[2,2,1,0,0,0,0,0,0,0,1,2],h:["acik","yapay"],kiyi:true,der:"Açık su",
+  t:["capari"],yem:"Çok küçük çapari",igne:"12–14 numara",
+  su:{berrak:1,bulanik:1,cok:0},dalga:{sakin:1,orta:1,dalgali:0},saat:{safak:1,gunduz:1,aksam:1,gece:1},not:"Kışın kıyıya yanaştığı günlerde mendireklerden çapariyle tutulabilir. Peşinden lüfer ve palamut gelir."},
+ {id:"tirsi",ad:"Tirsi",latin:"Alosa spp.",a:[0,0,1,2,2,0,0,0,0,0,0,0],h:["nehir"],kiyi:true,der:"Nehir ağzı",
+  t:["lrf","spin","~capari"],yem:"Küçük kaşık, çapari",igne:"Küçük üçlü veya 8–10 numara",
+  su:{berrak:0,bulanik:2,cok:1},dalga:{sakin:1,orta:1,dalgali:0},saat:{safak:2,gunduz:1,aksam:2,gece:0},not:"İlkbaharda nehirlere girmek için ağızlarda toplanır."},
+ {id:"barbunya",ad:"Barbunya",latin:"Mullus barbatus",a:[0,0,0,1,1,1,1,0,2,2,1,0],h:["derin","kum"],kiyi:false,der:"10–40 m, kum-çamur",
+  t:["tekne","~surf"],yem:"Kurt, solucan, karides",igne:"8–10 numara",
+  su:{berrak:1,bulanik:1,cok:0},dalga:{sakin:2,orta:1,dalgali:-2},saat:{safak:2,gunduz:2,aksam:1,gece:0},not:"Kıyıdan ancak çok uzun atışla tutulur. Asıl tekne balığıdır."},
+ {id:"mezgit",ad:"Mezgit",latin:"Merlangius merlangus",a:[2,2,2,1,0,0,0,0,0,1,1,2],h:["derin"],kiyi:false,der:"20–60 m, çamur",
+  t:["tekne","~capari"],yem:"Balık eti, karides",igne:"4–8 numara",
+  su:{berrak:0,bulanik:1,cok:0},dalga:{sakin:2,orta:1,dalgali:-2},saat:{safak:1,gunduz:2,aksam:1,gece:0},not:"Soğuk suyu sever, en iyi dönemi kıştır."},
+ {id:"kalkan",ad:"Kalkan",latin:"Scophthalmus maeoticus",a:[1,1,1,0,0,0,1,1,1,1,1,1],h:["derin"],kiyi:false,yasakNot:true,der:"30–80 m, kum",
+  t:["tekne","~canli"],yem:"Canlı balık",igne:"4/0–6/0",
+  su:{berrak:1,bulanik:1,cok:0},dalga:{sakin:2,orta:1,dalgali:-2},saat:{safak:1,gunduz:2,aksam:1,gece:0},not:"Baharda av yasağı ve boy sınırı vardır. Güncel tebliği kontrol et."}
+];
+
+const RUZGARLAR={
+ sakin:{ad:"Rüzgârsız",yon:null,kiyidan:true,etki:"Deniz sakin ve genelde berrak olur.",oneri:"İnce takımlar, kayalık ve mendirek türleri için uygun. Levrek için zayıf bir gün.",yerler:"Kurupelit, 19 Mayıs, merkez taş dolgu"},
+ yildiz:{ad:"Yıldız (K)",yon:0,kiyidan:false,etki:"Doğrudan denizden eser. Şehir merkezi ve Atakum'a dalga vurur.",oneri:"Orta şiddette kumsal dalga hattında levrek. Sertse mendireklerin iç tarafında istavrit ve kefal.",yerler:"Atakum kumsalı (orta dalgada), mendirek içleri"},
+ poyraz:{ad:"Poyraz (KD)",yon:45,kiyidan:false,etki:"Atakum, Kurupelit ve Terme'ye doğrudan dalga vurur. Çarşamba sahili nispeten korunaklıdır.",oneri:"Yatışırken Atakum ve Kurupelit'te köpüklü suda levrek. Sonbaharda balığı kıyıya itebilir.",yerler:"Atakum, Kurupelit (yatışırken), Çarşamba"},
+ gundogusu:{ad:"Gündoğusu (D)",yon:90,kiyidan:false,etki:"Kıyıya çapraz eser. Delta doğu yakaları ve 19 Mayıs–Kurupelit hattı dalga alır.",oneri:"Merkez ve Batıpark'ta mendireklerin batı tarafı korunaklıdır. İstavrit ve kefal dene.",yerler:"Batıpark, merkez, Tekkeköy"},
+ kesisleme:{ad:"Keşişleme (GD)",yon:135,kiyidan:true,etki:"Karadan eser. Merkez ve batı kıyısı sakin olur.",oneri:"Sakin suda kefal, zargana ve izmarit iyi gelir.",yerler:"Batıpark, Atakum, merkez"},
+ kible:{ad:"Kıble (G)",yon:180,kiyidan:true,etki:"Karadan eser. Deniz kıyıda düzleşir, su berraklaşır.",oneri:"Kayalıkta ince takımla izmarit ve kaya balığı. Gece ışıkla istavrit.",yerler:"Kurupelit, 19 Mayıs, merkez"},
+ lodos:{ad:"Lodos (GB)",yon:225,kiyidan:true,etki:"Karadan eser. Kıyıda deniz düzleşir ve su berraklaşır.",oneri:"Kayalık ve taş dolguda izmarit, isparoz ve kaya balığı. Levrek için zayıf bir gün.",yerler:"Kurupelit, 19 Mayıs, merkez taş dolgu"},
+ bati:{ad:"Günbatısı (B)",yon:270,kiyidan:false,etki:"Kızılırmak deltasının batısı ve Çarşamba sahili dalga alır. Merkez kısmen korunaklıdır.",oneri:"Çarşamba kumsalında surf casting ile levrek. Merkezde istavrit.",yerler:"Çarşamba sahili, merkez"},
+ karayel:{ad:"Karayel (KB)",yon:315,kiyidan:false,etki:"Batıpark, merkez ve Çarşamba sahili dalga alır. Tekkeköy kısmen korunaklıdır.",oneri:"Çarşamba kumsalında surf casting ile levrek. Tekkeköy'de korunaklı suda kefal.",yerler:"Çarşamba sahili, Tekkeköy"}
+};
+
+const WMO={0:"Açık",1:"Çoğunlukla açık",2:"Parçalı bulutlu",3:"Kapalı",45:"Sis",48:"Kırağılı sis",51:"Hafif çisenti",53:"Çisenti",55:"Yoğun çisenti",56:"Donan çisenti",57:"Donan çisenti",61:"Hafif yağmur",63:"Yağmur",65:"Şiddetli yağmur",66:"Donan yağmur",67:"Donan yağmur",71:"Hafif kar",73:"Kar",75:"Yoğun kar",77:"Kar taneleri",80:"Hafif sağanak",81:"Sağanak",82:"Şiddetli sağanak",85:"Kar sağanağı",86:"Yoğun kar sağanağı",95:"Gök gürültülü fırtına",96:"Dolulu fırtına",99:"Şiddetli dolulu fırtına"};
+
+/* ============================================================
+   2. YARDIMCILAR
+   ============================================================ */
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const bugunAy=new Date().getMonth();
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ik=(id,cls)=>'<svg class="ik '+(cls||"")+'"><use href="#i-'+id+'"/></svg>';
+const turBul=id=>TURLER.find(t=>t.id===id);
+const fmt=(v,d=0)=>v==null||isNaN(v)?"—":Number(v).toLocaleString("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d});
+function depoOku(k,v){try{const x=localStorage.getItem(k);return x?JSON.parse(x):v;}catch(e){return v;}}
+function depoYaz(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
+const DEPO_G="samsun_balik_gunluk_v1", DEPO_K="samsun_kiyi_osm_v2";
+let gunluk=depoOku(DEPO_G,[]);
+
+function yonAdi(der){ // derece -> RUZGARLAR anahtarı
+  const k=["yildiz","poyraz","gundogusu","kesisleme","kible","lodos","bati","karayel"];
+  return k[Math.round(((der%360)+360)%360/45)%8];
+}
+function ayEvresi(t){
+  const syn=29.530588853, ref=Date.UTC(2000,0,6,18,14);
+  const g=(((t-ref)/864e5)%syn+syn)%syn, f=g/syn;
+  const adlar=["Yeni ay","Hilal (büyüyen)","İlk dördün","Şişkin ay (büyüyen)","Dolunay","Şişkin ay (küçülen)","Son dördün","Hilal (küçülen)"];
+  return {ad:adlar[Math.round(f*8)%8],yuzde:Math.round((1-Math.cos(2*Math.PI*f))/2*100)};
+}
+
+// Yerel km projeksiyonu
+const LAT0=41.4,LON0=36.3,KX=Math.cos(LAT0*Math.PI/180)*111.32,KY=110.57;
+const toXY=([la,lo])=>[(lo-LON0)*KX,(la-LAT0)*KY];
+const toLL=([x,y])=>[y/KY+LAT0,x/KX+LON0];
+const mesafe=(a,b)=>{const p=toXY(a),q=toXY(b);return Math.hypot(p[0]-q[0],p[1]-q[1]);};
+
+// Douglas–Peucker sadeleştirme (km toleransı)
+function sadelestir(pts,tol){
+  if(pts.length<3) return pts;
+  const xy=pts.map(toXY), keep=new Uint8Array(pts.length); keep[0]=keep[pts.length-1]=1;
+  const st=[[0,pts.length-1]];
+  while(st.length){
+    const [a,b]=st.pop(); let md=0,mi=-1;
+    const [ax,ay]=xy[a],[bx,by]=xy[b],dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy)||1e-9;
+    for(let i=a+1;i<b;i++){const d=Math.abs(dy*xy[i][0]-dx*xy[i][1]+bx*ay-by*ax)/L; if(d>md){md=d;mi=i;}}
+    if(md>tol){keep[mi]=1; st.push([a,mi],[mi,b]);}
+  }
+  return pts.filter((_,i)=>keep[i]);
+}
+// Kıyıdan denize öteleme. taraf=+1: sol, -1: sağ. Normal ~pencereKm mesafeden hesaplanır.
+function otele(pts,km,taraf,pencereKm){
+  const xy=pts.map(toXY),n=xy.length,out=[],w=pencereKm||0.3;
+  const cum=[0]; for(let i=1;i<n;i++) cum.push(cum[i-1]+Math.hypot(xy[i][0]-xy[i-1][0],xy[i][1]-xy[i-1][1]));
+  let a=0,b=0;
+  for(let i=0;i<n;i++){
+    while(a<i && cum[i]-cum[a]>w) a++;
+    while(b<n-1 && cum[b]-cum[i]<w) b++;
+    const p=xy[a===i&&i>0?i-1:a], q=xy[b===i&&i<n-1?i+1:b];
+    let tx=q[0]-p[0],ty=q[1]-p[1]; const L=Math.hypot(tx,ty)||1; tx/=L; ty/=L;
+    out.push(toLL([xy[i][0]-ty*km*taraf, xy[i][1]+tx*km*taraf]));
+  }
+  return out;
+}
+function bant(pts,ic,dis,taraf,pencere){
+  const a=ic===0?pts:otele(pts,ic,taraf,pencere), b=otele(pts,dis,taraf,pencere);
+  return a.concat(b.reverse());
+}
+function elips(m,rx,ry,aci){
+  const [cx,cy]=toXY(m),r=aci*Math.PI/180,p=[];
+  for(let i=0;i<48;i++){const t=i/48*2*Math.PI,x=rx*Math.cos(t),y=ry*Math.sin(t);p.push(toLL([cx+x*Math.cos(r)-y*Math.sin(r),cy+x*Math.sin(r)+y*Math.cos(r)]));}
+  return p;
+}
+function enYakin(pts,p){let bi=0,bd=1e9;for(let i=0;i<pts.length;i++){const d=mesafe(pts[i],p);if(d<bd){bd=d;bi=i;}}return [bi,bd];}
+
+/* ============================================================
+   3. SEKMELER
+   ============================================================ */
+const GORUNUMLER=["harita","ne-tutulur","takimlar","turler","ruzgar","gunluk","rehber"];
+function goster(){
+  let v=(location.hash||"").slice(1); if(!GORUNUMLER.includes(v)) v="harita";
+  $$(".gorunum").forEach(s=>s.classList.toggle("aktif",s.id==="gorunum-"+v));
+  $$("#sekmeler a").forEach(a=>a.classList.toggle("aktif",a.dataset.v===v));
+  if(v==="harita"&&harita) setTimeout(()=>harita.invalidateSize(),50);
+  if(v==="gunluk") gunlukCiz();
+}
+window.addEventListener("hashchange",goster);
+
+/* ============================================================
+   4. HARİTA
+   ============================================================ */
+let harita=null, altliklar={}, aktifAltlik=null, karoYuklendi=false, cevrimdisi=false;
+const K={}; // katmanlar
+let anaKiyi=KIYI, kiyiTaraf=+1, kiyiKaynak="gomulu", tumKiyilar=[KIYI];
+let secimModu=false, secilenKonum=null, havaIsaret=null;
+
+function durumGuncelle(){
+  const n=$("#durum-nokta"),m=$("#durum-metin");
+  if(cevrimdisi){n.className="nokta kapali";m.textContent="Çevrimdışı önizleme";$("#mod-cip").textContent="Yaklaşık";$("#mod-cip").className="cip sicak";}
+  else if(karoYuklendi){n.className="nokta acik";m.textContent="Canlı veri açık";$("#mod-cip").textContent=kiyiKaynak==="osm"?"OSM kıyı":"Uydu";$("#mod-cip").className="cip yesil";}
+}
+
+function haritaKur(){
+  if(typeof L==="undefined"){
+    $("#harita").innerHTML='<div style="padding:40px;color:#0a1c2a;text-align:center">Harita kütüphanesi yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.</div>';
+    cevrimdisi=true; durumGuncelle(); return;
+  }
+  harita=L.map("harita",{zoomControl:false,minZoom:8,maxZoom:18,preferCanvas:false}).setView([41.43,36.33],10);
+  L.control.zoom({position:"bottomright"}).addTo(harita);
+  L.control.scale({imperial:false,position:"bottomright"}).addTo(harita);
+  harita.createPane("kara").style.zIndex=420;
+  harita.createPane("habitat").style.zIndex=430;
+
+  altliklar.uydu=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,attribution:"Uydu © Esri, Maxar, Earthstar Geographics"});
+  altliklar.osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap katkıcıları"});
+  altliklar.cizim=L.layerGroup();
+  karaCiz();
+
+  altliklar.uydu.on("tileload",()=>{ if(!karoYuklendi){karoYuklendi=true;cevrimiciBasla();} });
+  let hata=0; altliklar.uydu.on("tileerror",()=>{ hata++; if(!karoYuklendi&&hata>=3&&!cevrimdisi) cevrimdisiGec(); });
+  altlikSec("uydu");
+  setTimeout(()=>{ if(!karoYuklendi&&!cevrimdisi) cevrimdisiGec(); },5000);
+
+  // EMODnet derinlik (gerçek)
+  K.emodnet={ad:"Derinlik (EMODnet)",alt:"Ölçüm tabanlı DTM, ~115 m",renk:"linear-gradient(135deg,#8fd3f0,#1f6aa8)",acik:true,cevrimici:true,
+    grup:L.tileLayer.wms("https://ows.emodnet-bathymetry.eu/wms",{layers:"emodnet:mean_multicolour",format:"image/png",transparent:true,opacity:.55,version:"1.3.0",attribution:"Derinlik © EMODnet Bathymetry"})};
+  K.konturlar={ad:"Derinlik eğrileri (EMODnet)",alt:"50 m ve daha derin eğriler",renk:"#ffffff",acik:false,cevrimici:true,
+    grup:L.tileLayer.wms("https://ows.emodnet-bathymetry.eu/wms",{layers:"emodnet:contours",format:"image/png",transparent:true,version:"1.3.0"})};
+  K.bantlar={ad:"Derinlik bantları (temsili)",alt:"Çevrimdışı yedek, ölçüm değil",renk:"#45a3d6",acik:false,cevrimdisi:true,grup:L.layerGroup()};
+  K.habitat={ad:"Kıyı taban tipi",alt:"Kum, kaya, nehir ağzı, taş dolgu",renk:"#e8684a",acik:true,grup:L.layerGroup()};
+  K.kiyi={ad:"Kıyı çizgisi",alt:"OpenStreetMap",renk:"#ffffff",acik:false,cevrimici:true,grup:L.layerGroup()};
+  K.bulanik={ad:"Nehir bulanıklık yayılımı",alt:"Taşkın sonrası, temsili",renk:"#b08968",acik:false,grup:L.layerGroup()};
+  K.noktalar={ad:"Av noktaları",alt:NOKTALAR.length+" nokta",renk:"#14a39a",acik:true,grup:L.layerGroup()};
+  K.tutus={ad:"Kendi tutuşlarım",alt:"Bu tarayıcıda kayıtlı",renk:"#facc15",acik:true,grup:L.layerGroup()};
+
+  bulanikCiz(); kiyiyaBagliCiz(); noktalarCiz(); tutusKatmaniCiz();
+  katmanListesi();
+  $("#lejant-habitat").innerHTML=Object.values(HABITAT).map(h=>'<div class="katman" style="cursor:default"><span class="renk" style="background:'+h.renk+'"></span>'+h.ad+'</div>').join("");
+
+  harita.on("click",e=>{
+    const p=[+e.latlng.lat.toFixed(5),+e.latlng.lng.toFixed(5)];
+    if(secimModu){ secimModuKapat(); secilenKonum=p; tutusModalAc(); return; }
+    havaNoktaSec({ad:"Seçilen nokta",k:p,isaret:true});
+  });
+}
+
+function karaCiz(){
+  altliklar.cizim.clearLayers();
+  const kara=KIYI.slice(); kara.unshift([41.60,35.30]); kara.push([41.20,37.40],[40.60,37.40],[40.60,35.30]);
+  altliklar.cizim.addLayer(L.polygon(kara,{pane:"kara",color:"#9aa88a",weight:1.2,fillColor:"#ece9db",fillOpacity:1,interactive:false}));
+  [["Bafra",41.567,35.906],["19 Mayıs",41.488,36.06],["Atakum",41.322,36.245],["Samsun",41.272,36.33],["Tekkeköy",41.205,36.46],["Çarşamba",41.198,36.725],["Terme",41.2,36.975]].forEach(([a,la,lo])=>{
+    altliklar.cizim.addLayer(L.marker([la,lo],{pane:"kara",interactive:false,icon:L.divIcon({className:"",html:'<div class="yer-etiket">'+a+'</div>',iconSize:[70,14],iconAnchor:[35,7]})}));
+  });
+}
+function altlikSec(ad){
+  if(cevrimdisi&&ad!=="cizim") return;
+  if(aktifAltlik) harita.removeLayer(altliklar[aktifAltlik]);
+  altliklar[ad].addTo(harita); aktifAltlik=ad;
+  $("#harita").style.background=ad==="cizim"?"#a9cfe0":"#7fa9bd";
+  $$(".altlik-sec button").forEach(b=>b.classList.toggle("secili",b.dataset.altlik===ad));
+}
+function katmanListesi(){
+  const kl=$("#katman-listesi"); kl.innerHTML="";
+  ["emodnet","konturlar","bantlar","habitat","kiyi","bulanik","noktalar","tutus"].forEach(k=>{
+    const o=K[k]; const pasif=(o.cevrimici&&cevrimdisi)||(o.cevrimdisi&&!cevrimdisi&&karoYuklendi);
+    const lab=document.createElement("label"); lab.className="katman"+(pasif?" pasif":"");
+    lab.innerHTML='<input type="checkbox" '+(o.acik&&!pasif?"checked":"")+'><span class="renk" style="background:'+o.renk+';'+(o.renk==="#ffffff"?"border:1px solid #9ab":"")+'"></span><span>'+o.ad+'<small>'+o.alt+'</small></span>';
+    const cb=lab.querySelector("input");
+    cb.addEventListener("change",()=>{ o.acik=cb.checked; o.acik?o.grup.addTo(harita):harita.removeLayer(o.grup); });
+    if(o.acik&&!pasif) o.grup.addTo(harita); else if(harita.hasLayer(o.grup)) harita.removeLayer(o.grup);
+    kl.appendChild(lab);
+  });
+  $("#derinlik-lejant-bolum").style.display=cevrimdisi?"none":"";
+}
+function cevrimdisiGec(){
+  cevrimdisi=true; altlikSec("cizim");
+  $$(".altlik-sec button").forEach(b=>{if(b.dataset.altlik!=="cizim") b.disabled=true;});
+  $("#cevrimdisi-not").style.display="";
+  K.bantlar.acik=true; K.emodnet.acik=false;
+  katmanListesi(); durumGuncelle(); havaGetir();
+}
+function cevrimiciBasla(){
+  durumGuncelle(); katmanListesi(); osmKiyiYukle();
+}
+
+// --- OSM kıyı çizgisi ---
+async function osmKiyiYukle(){
+  const onbellek=depoOku(DEPO_K,null);
+  if(onbellek&&onbellek.zincirler&&Date.now()-onbellek.t<30*864e5){ osmUygula(onbellek.zincirler); return; }
+  const q='[out:json][timeout:60];way["natural"="coastline"](41.10,35.50,41.82,37.20);out geom;';
+  const uclar=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+  for(const u of uclar){
+    try{
+      const r=await fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}});
+      if(!r.ok) continue;
+      const j=await r.json();
+      const zincirler=zincirle(j.elements.filter(e=>e.type==="way"&&e.geometry).map(e=>e.geometry.map(g=>[+g.lat.toFixed(5),+g.lon.toFixed(5)])));
+      if(!zincirler.length) continue;
+      depoYaz(DEPO_K,{t:Date.now(),zincirler});
+      osmUygula(zincirler); return;
+    }catch(e){}
+  }
+}
+function zincirle(yollar){
+  const anahtar=p=>p[0]+","+p[1];
+  const kalan=yollar.slice(), zincirler=[];
+  while(kalan.length){
+    let z=kalan.shift().slice(), degisti=true;
+    while(degisti){
+      degisti=false;
+      for(let i=0;i<kalan.length;i++){
+        const w=kalan[i];
+        if(anahtar(w[0])===anahtar(z[z.length-1])){ z=z.concat(w.slice(1)); kalan.splice(i,1); degisti=true; break; }
+        if(anahtar(w[w.length-1])===anahtar(z[0])){ z=w.concat(z.slice(1)); kalan.splice(i,1); degisti=true; break; }
+      }
+    }
+    zincirler.push(sadelestir(z,0.012));
+  }
+  return zincirler.filter(z=>z.length>1);
+}
+function zincirUzunluk(z){let s=0;for(let i=1;i<z.length;i++) s+=mesafe(z[i-1],z[i]);return s;}
+function osmUygula(zincirler){
+  tumKiyilar=zincirler;
+  anaKiyi=zincirler.slice().sort((a,b)=>zincirUzunluk(b)-zincirUzunluk(a))[0];
+  kiyiTaraf=-1; kiyiKaynak="osm"; // OSM: kara solda, deniz sağda
+  K.kiyi.grup.clearLayers();
+  zincirler.forEach(z=>L.polyline(z,{color:"#ffffff",weight:1.6,opacity:.9,interactive:false}).addTo(K.kiyi.grup));
+  kiyiyaBagliCiz(); noktalarCiz(); durumGuncelle();
+}
+
+// --- Kıyıya bağlı katmanlar (habitat şeridi, temsili bantlar) ---
+function kiyiyaBagliCiz(){
+  // Habitat
+  K.habitat.grup.clearLayers();
+  SEGMENTLER.forEach(([b,e,h,acik])=>{
+    let parca;
+    if(kiyiKaynak==="osm"){
+      const [i1]=enYakin(anaKiyi,KIYI[b]), [i2]=enYakin(anaKiyi,KIYI[e]);
+      parca=anaKiyi.slice(Math.min(i1,i2),Math.max(i1,i2)+1);
+    } else parca=KIYI.slice(b,e+1);
+    if(parca.length<2) return;
+    L.polygon(bant(parca,0,kiyiKaynak==="osm"?0.22:0.35,kiyiTaraf,0.25),{pane:"habitat",color:HABITAT[h].renk,weight:1,fillColor:HABITAT[h].renk,fillOpacity:.7})
+     .bindPopup(()=>'<div class="pp"><h4>'+esc(HABITAT[h].ad)+'</h4><p>'+esc(acik)+'</p>'+habitatTurleri(h)+'</div>',{maxWidth:300})
+     .addTo(K.habitat.grup);
+  });
+  // Temsili bantlar (yalnızca gömülü kıyı ile, kara katmanının altında kalır)
+  K.bantlar.grup.clearLayers();
+  [[0,0.4,"0–5 m","#d6f4ff",.75],[0.4,1.2,"5–10 m","#8fd3f0",.6],[1.2,3,"10–20 m","#45a3d6",.5],[3,6,"20–50 m","#1f6aa8",.42]].forEach(([i,d,a,r,o])=>{
+    L.polygon(bant(KIYI,i,d,+1,1.2),{stroke:false,fillColor:r,fillOpacity:o}).bindTooltip("≈ "+a+" (temsili)",{sticky:true}).addTo(K.bantlar.grup);
+  });
+}
+function bulanikCiz(){
+  [[[41.785,35.975],7,4.2,20,"Kızılırmak"],[[41.405,36.69],5.5,3.5,35,"Yeşilırmak"],[[41.292,36.392],1.6,.9,20,"Mert Irmağı"],[[41.240,37.005],2.2,1.2,15,"Terme Çayı"]].forEach(([m,rx,ry,a,ad])=>{
+    L.polygon(elips(m,rx,ry,a),{color:"#8c5a2b",weight:1,dashArray:"4 4",fillColor:"#b08968",fillOpacity:.3})
+     .bindPopup('<div class="pp"><h4>'+ad+' bulanıklık yayılımı</h4><p>Taşkın ve yağmur sonrası tipik yayılım alanı (temsili). Levrek ve lüfer, bulanık suyun temiz suyla birleştiği sınırda avlanır.</p></div>')
+     .addTo(K.bulanik.grup);
+  });
+}
+function noktalarCiz(){
+  K.noktalar.grup.clearLayers();
+  NOKTALAR.forEach(n=>{
+    let k=n.k;
+    if(kiyiKaynak==="osm"){ // en yakın gerçek kıyı noktasına oturt
+      let en=null,ed=1e9; tumKiyilar.forEach(z=>{const [i,d]=enYakin(z,n.k); if(d<ed){ed=d;en=z[i];}});
+      if(en&&ed<1.5) k=en;
+    }
+    n.kGercek=k;
+    const renk=n.yasak?"#dc2626":(HABITAT[n.tip[0]]?.renk||"#14a39a");
+    const ikon=L.divIcon({className:"",html:'<div class="pin" style="background:'+renk+'"><svg viewBox="0 0 24 24"><use href="#i-'+(n.yasak?"uyari":"olta")+'"/></svg></div>',iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28]});
+    L.marker(k,{icon:ikon,bubblingMouseEvents:false}).bindPopup(()=>noktaPopup(n),{maxWidth:320})
+      .on("click",()=>havaNoktaSec({ad:n.ad,k:k}))
+      .addTo(K.noktalar.grup);
+  });
+}
+const seciliAy=()=>+$("#ay-sec").value;
+function habitatTurleri(h){
+  const ay=seciliAy(), l=TURLER.filter(t=>t.h.includes(h)&&t.a[ay]>0).sort((a,b)=>b.a[ay]-a.a[ay]);
+  return '<div class="bas">'+AYLAR[ay]+' ayında</div>'+(l.length?l.map(t=>'<span class="cip '+(t.a[ay]===2?"sicak":"")+'">'+t.ad+'</span>').join(""):'<span class="soluk kucuk">Belirgin tür yok</span>');
+}
+function noktaPopup(n){
+  const ay=seciliAy();
+  const l=TURLER.filter(t=>t.kiyi&&t.h.some(h=>n.tip.includes(h))&&t.a[ay]>0).sort((a,b)=>b.a[ay]-a.a[ay]);
+  const takimSet={}; l.forEach(t=>t.t.filter(x=>x[0]!=="~").forEach(x=>takimSet[x]=1));
+  const tipler=n.tip.map(t=>HABITAT[t]?HABITAT[t].ad:"Açık suya yakın").join(" · ");
+  return '<div class="pp"><h4>'+esc(n.ad)+'</h4><div class="alt">'+esc(tipler)+'</div><p>'+esc(n.acik)+'</p>'
+   +'<div class="bas">'+AYLAR[ay]+' ayında</div>'+(l.length?l.map(t=>'<span class="cip '+(t.a[ay]===2?"sicak":"")+'">'+t.ad+'</span>').join(""):'<span class="soluk kucuk">Belirgin tür yok</span>')
+   +(Object.keys(takimSet).length?'<div class="bas">Önerilen takım</div>'+Object.keys(takimSet).map(x=>'<span class="cip yesil">'+TAKIMLAR[x].kisa+'</span>').join(""):"")
+   +'<div class="bas">Dalga aldığı rüzgârlar</div><span class="kucuk">'+(n.maruz.length?n.maruz.map(r=>RUZGARLAR[r].ad).join(", "):"—")+'</span>'
+   +(n.dikkat?'<div class="uyari">'+ik("uyari")+' '+esc(n.dikkat)+'</div>':"")
+   +'<div class="alt mono" style="margin-top:8px">'+n.kGercek[0].toFixed(4)+', '+n.kGercek[1].toFixed(4)+(kiyiKaynak==="osm"?" · OSM kıyısına oturtuldu":" · yaklaşık")+'</div></div>';
+}
+function aktifTurlerCiz(){
+  const ay=seciliAy(), l=TURLER.filter(t=>t.a[ay]>0).sort((a,b)=>b.a[ay]-a.a[ay]);
+  $("#aktif-turler").innerHTML=l.map(t=>'<span class="cip '+(t.a[ay]===2?"sicak":"")+'" title="'+(t.a[ay]===2?"Bol":"Var")+'">'+t.ad+(t.kiyi?"":" ⛵")+'</span>').join("")+'<div class="soluk" style="font-size:11px;margin-top:4px">Turuncu: bol · ⛵ tekneden</div>';
+}
+function secimModuAc(){ location.hash="#harita"; secimModu=true; $("#ipucu-bant").style.display="block"; if(harita) harita.getContainer().classList.add("leaflet-crosshair"); }
+function secimModuKapat(){ secimModu=false; $("#ipucu-bant").style.display="none"; if(harita) harita.getContainer().classList.remove("leaflet-crosshair"); }
+
+/* ============================================================
+   5. CANLI HAVA VE DENİZ (Open-Meteo)
+   ============================================================ */
+let havaYer={ad:"Samsun merkez",k:[41.292,36.338]}, sonHava=null;
+function havaNoktaSec(y){
+  havaYer=y;
+  if(havaIsaret){ harita.removeLayer(havaIsaret); havaIsaret=null; }
+  if(y.isaret&&harita) havaIsaret=L.marker(y.k,{interactive:false,icon:L.divIcon({className:"",html:'<div class="secim-nokta"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(harita);
+  $("#hava-panel").classList.remove("hava-kapali","mobil-gizli");
+  havaGetir();
+}
+async function havaGetir(){
+  const [la,lo]=havaYer.k;
+  $("#hava-yer").textContent=havaYer.ad;
+  $("#hava-zaman").textContent=la.toFixed(3)+", "+lo.toFixed(3);
+  $("#hava-icerik").innerHTML='<div class="yukleniyor">Veriler yükleniyor…</div>';
+  const fUrl="https://api.open-meteo.com/v1/forecast?latitude="+la+"&longitude="+lo
+    +"&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m"
+    +"&hourly=pressure_msl,wind_speed_10m&daily=sunrise,sunset&past_hours=6&forecast_hours=24&timezone=Europe%2FIstanbul&wind_speed_unit=kmh";
+  const denizNokta=t=>[ (la+t).toFixed(4), lo.toFixed(4) ];
+  const mUrl=([a,b])=>"https://marine-api.open-meteo.com/v1/marine?latitude="+a+"&longitude="+b
+    +"&current=wave_height,wave_direction,wave_period,sea_surface_temperature&hourly=wave_height&forecast_hours=24&timezone=Europe%2FIstanbul";
+  try{
+    const ctl=new AbortController(); const zt=setTimeout(()=>ctl.abort(),9000);
+    const [f,m0]=await Promise.all([
+      fetch(fUrl,{signal:ctl.signal}).then(r=>{if(!r.ok) throw 0; return r.json();}),
+      fetch(mUrl(denizNokta(0.02)),{signal:ctl.signal}).then(r=>r.ok?r.json():null).catch(()=>null)
+    ]);
+    clearTimeout(zt);
+    let m=m0;
+    if(!m||!m.current||m.current.wave_height==null){ // kara hücresine düştüyse daha açıktan dene
+      m=await fetch(mUrl(denizNokta(0.07))).then(r=>r.ok?r.json():null).catch(()=>null);
+    }
+    sonHava={f,m,yer:havaYer,t:new Date()};
+    havaCiz(); ntCanliBilgi();
+  }catch(e){
+    sonHava=null;
+    $("#hava-icerik").innerHTML='<div class="hava-yorum"><div>'+ik("bilgi")+'<span><b>Canlı veri alınamadı.</b> '+(cevrimdisi?"Claude önizlemesi dış bağlantıları engelliyor. Sayfayı tarayıcıda açtığında (indirilen dosya veya GitHub Pages) bu panel Open-Meteo'dan anlık veriyi gösterir.":"İnternet bağlantını kontrol edip yenile düğmesine bas.")+'</span></div>'
+      +'<div>'+ik("ruzgar")+'<span>Resmî tahmin: <a href="https://www.mgm.gov.tr" target="_blank" rel="noopener">mgm.gov.tr</a> (www.mgm.gov.tr) · Dalga haritası: <a href="https://www.windy.com/41.35/36.3" target="_blank" rel="noopener">windy.com</a></span></div></div>';
+    ntCanliBilgi();
+  }
+}
+function sparkSvg(vals,renk){
+  const v=vals.filter(x=>x!=null); if(v.length<2) return "";
+  const mn=Math.min(...v),mx=Math.max(...v),r=mx-mn||1,W=300,H=38;
+  const pts=vals.map((x,i)=>x==null?null:[i/(vals.length-1)*W, H-4-(x-mn)/r*(H-10)]).filter(Boolean);
+  return '<svg class="spark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><path d="M'+pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" L")+'" fill="none" stroke="'+renk+'" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+}
+function havaCiz(){
+  const {f,m}=sonHava, c=f.current, mc=m&&m.current?m.current:{};
+  // Basınç eğilimi: şimdiki saat ile 3 saat öncesi
+  const ht=f.hourly.time, hp=f.hourly.pressure_msl;
+  const simdiIdx=Math.max(0,ht.findIndex(t=>t>=c.time.slice(0,13)+":00"));
+  const p3=hp[Math.max(0,simdiIdx-3)], egilim=(c.pressure_msl!=null&&p3!=null)?c.pressure_msl-p3:null;
+  const egOk=egilim==null?"":egilim<=-1?"↓":egilim>=1?"↑":"→";
+  const ruzKey=yonAdi(c.wind_direction_10m), R=RUZGARLAR[ruzKey];
+  const ay=ayEvresi(Date.now());
+  const gd=f.daily&&f.daily.sunrise?f.daily.sunrise[0].slice(11,16):"—", gb=f.daily&&f.daily.sunset?f.daily.sunset[0].slice(11,16):"—";
+  const dalga=mc.wave_height;
+  // yorumlar
+  const y=[];
+  if(dalga!=null&&dalga>=1.5) y.push(["uyari","<b>Dalga yüksek ("+fmt(dalga,1)+" m).</b> Mendirek ve kayalıklara çıkma."]);
+  if(egilim!=null&&egilim<=-1) y.push(["basinc","<b>Basınç düşüyor</b> ("+fmt(egilim,1)+" hPa/3 sa). Cephe öncesi balık aktifleşebilir."]);
+  else if(egilim!=null&&egilim>=1.5) y.push(["basinc","<b>Basınç hızla yükseliyor.</b> Hava düzeliyor, deniz yatışırken levrek fırsatı."]);
+  if(R) y.push(["ruzgar","<b>"+R.ad+":</b> "+(R.kiyidan?"Karadan esiyor, kıyı sakin.":"Denizden esiyor, dalga vuran kıyılar: "+NOKTALAR.filter(n=>n.maruz.includes(ruzKey)).map(n=>n.ad.split(" ")[0]).slice(0,4).join(", ")+".")]);
+  if(c.wind_gusts_10m>=50) y.push(["uyari","<b>Sert hamle ("+fmt(c.wind_gusts_10m)+" km/sa).</b> Tekneyle çıkma."]);
+  $("#hava-zaman").textContent="Güncelleme "+c.time.slice(11,16)+" · "+havaYer.k[0].toFixed(3)+", "+havaYer.k[1].toFixed(3);
+  $("#hava-icerik").innerHTML=
+    '<div class="hava-ana"><div class="derece">'+fmt(c.temperature_2m)+'°</div><div class="durum-metin"><b>'+(WMO[c.weather_code]||"—")+'</b><br>Hissedilen '+fmt(c.apparent_temperature)+'° · Bulut %'+fmt(c.cloud_cover)+'</div></div>'
+    +'<div class="hava-izgara">'
+    +'<div class="hv">'+ik("ruzgar")+'<div><small>Rüzgâr</small><b>'+fmt(c.wind_speed_10m)+' km/sa <span class="ok" style="transform:rotate('+((c.wind_direction_10m+180)%360)+'deg)">↑</span></b><i>'+(R?R.ad:"")+' · '+fmt(c.wind_direction_10m)+'° · hamle '+fmt(c.wind_gusts_10m)+'</i></div></div>'
+    +'<div class="hv">'+ik("dalga")+'<div><small>Dalga</small><b>'+fmt(dalga,1)+' m</b><i>'+(mc.wave_period!=null?fmt(mc.wave_period,0)+' sn · ':'')+(mc.wave_direction!=null?RUZGARLAR[yonAdi(mc.wave_direction)].ad.split(" ")[0]+"’dan":"veri yok")+'</i></div></div>'
+    +'<div class="hv">'+ik("deniz")+'<div><small>Deniz suyu</small><b>'+fmt(mc.sea_surface_temperature,1)+' °C</b><i>yüzey sıcaklığı</i></div></div>'
+    +'<div class="hv">'+ik("basinc")+'<div><small>Basınç</small><b>'+fmt(c.pressure_msl)+' hPa '+egOk+'</b><i>3 sa: '+(egilim==null?"—":(egilim>0?"+":"")+fmt(egilim,1))+'</i></div></div>'
+    +'<div class="hv">'+ik("damla")+'<div><small>Nem / yağış</small><b>%'+fmt(c.relative_humidity_2m)+'</b><i>'+fmt(c.precipitation,1)+' mm</i></div></div>'
+    +'<div class="hv">'+ik("ay")+'<div><small>Ay evresi</small><b>'+ay.ad.split(" (")[0]+'</b><i>%'+ay.yuzde+' aydınlık</i></div></div>'
+    +'<div class="hv">'+ik("gunes")+'<div><small>Gün doğumu</small><b>'+gd+'</b><i>batımı '+gb+'</i></div></div>'
+    +'<div class="hv">'+ik("dalga")+'<div><small>24 sa dalga</small>'+(m&&m.hourly?sparkSvg(m.hourly.wave_height,"#14a39a"):'<i>—</i>')+'</div></div>'
+    +'</div>'
+    +(y.length?'<div class="hava-yorum">'+y.map(([i,t])=>'<div>'+ik(i)+'<span>'+t+'</span></div>').join("")+'</div>':"")
+    +'<div class="hava-alt"><div class="kaynak">Kaynak: Open-Meteo (ECMWF, DWD, GFS) ve Open-Meteo Marine.<br>Resmî uyarılar için MGM’yi takip et.</div><button class="ana" id="hava-nt" style="font-size:12px;padding:7px 10px;white-space:nowrap">Ne tutulur?</button></div>';
+  $("#hava-nt").onclick=()=>{ ntCanliDoldur(); location.hash="#ne-tutulur"; };
+}
+
+/* ============================================================
+   6. NE TUTULUR
+   ============================================================ */
+function ntCanliBilgi(){
+  if(!sonHava){ $("#nt-canli-bilgi").textContent="Canlı veri yok. Koşulları elle seç."; $("#nt-canli-btn").disabled=true; return; }
+  const c=sonHava.f.current, mc=sonHava.m&&sonHava.m.current||{};
+  $("#nt-canli-btn").disabled=false;
+  $("#nt-canli-bilgi").innerHTML="Canlı veri ("+esc(sonHava.yer.ad)+"): "+RUZGARLAR[yonAdi(c.wind_direction_10m)].ad+" "+fmt(c.wind_speed_10m)+" km/sa · dalga "+fmt(mc.wave_height,1)+" m · deniz "+fmt(mc.sea_surface_temperature,1)+" °C";
+}
+function ntCanliDoldur(){
+  if(!sonHava) return;
+  const c=sonHava.f.current, mc=sonHava.m&&sonHava.m.current||{};
+  $("#nt-ay").value=new Date().getMonth();
+  $("#nt-ruzgar").value=c.wind_speed_10m<6?"sakin":yonAdi(c.wind_direction_10m);
+  const d=mc.wave_height; if(d!=null) $("#nt-dalga").value=d<0.4?"sakin":d<1.2?"orta":"dalgali";
+  const h=new Date().getHours(), gd=+sonHava.f.daily.sunrise[0].slice(11,13), gb=+sonHava.f.daily.sunset[0].slice(11,13);
+  $("#nt-saat").value=Math.abs(h-gd)<=1?"safak":Math.abs(h-gb)<=1?"aksam":(h>gd&&h<gb)?"gunduz":"gece";
+  neTutulur();
+}
+function neTutulur(){
+  const ay=+$("#nt-ay").value, ruz=$("#nt-ruzgar").value, dalga=$("#nt-dalga").value, su=$("#nt-su").value, saat=$("#nt-saat").value, yer=$("#nt-yer").value, firtina=$("#nt-firtina").checked;
+  const R=RUZGARLAR[ruz];
+  $("#nt-ozet").innerHTML="<b>"+R.ad+":</b> "+R.etki+" "+R.oneri+(firtina?" <b>Fırtına sonrası:</b> Köpüklü ve yatışan su levrek için en iyi fırsattır.":"");
+  const sonuc=TURLER.filter(t=>yer==="tekne"||t.kiyi).map(t=>{
+    const m=t.a[ay]; if(!m) return null;
+    let p=m*3+(t.su[su]||0)*1.2+(t.dalga[dalga]||0)*1.2+(t.saat[saat]||0); const n=[];
+    n.push(m===2?"Tam mevsimi":"Mevsimi var, yoğun değil");
+    if((t.su[su]||0)>=2) n.push("Bu su rengini sever"); if((t.su[su]||0)<0) n.push("Bu suda zorlaşır");
+    if((t.dalga[dalga]||0)>=2) n.push("Deniz durumu ideal"); if((t.dalga[dalga]||0)<0) n.push("Dalga dezavantaj");
+    if((t.saat[saat]||0)>=2) n.push("Saat çok uygun");
+    if(firtina&&t.id==="levrek"){p+=3;n.push("Fırtına sonrası levrek fırsatı");}
+    if(firtina&&t.id==="kefal") p+=1;
+    if(firtina&&["izmarit","zargana"].includes(t.id)) p-=1;
+    if(!R.kiyidan&&dalga!=="sakin"&&["izmarit","isparoz","zargana"].includes(t.id)) p-=1;
+    if(t.yasakNot) n.push("Yasak dönemini kontrol et");
+    const yerler=NOKTALAR.filter(x=>!x.yasak&&t.h.some(h=>x.tip.includes(h))).map(x=>{
+      const da=x.maruz.includes(ruz); let u=1;
+      if(dalga==="dalgali") u=da?(t.id==="levrek"?0:-2):1; else if(dalga==="orta") u=da?(["levrek","lufer"].includes(t.id)?2:0):1;
+      return {x,u,da};
+    }).sort((a,b)=>b.u-a.u).slice(0,3);
+    return {t,p,n,yerler};
+  }).filter(Boolean).sort((a,b)=>b.p-a.p);
+  const mx=Math.max(1,...sonuc.map(s=>s.p));
+  $("#nt-sonuc").innerHTML=sonuc.length?sonuc.map((s,i)=>{
+    const sadeceDerin=s.t.h.every(h=>h==="derin"||h==="kum")&&!s.t.kiyi;
+    const yerHtml=sadeceDerin?"Tekneyle "+s.t.der+" derinliğe çık.":s.yerler.map(y=>'<span class="cip">'+esc(y.x.ad)+(dalga!=="sakin"?(y.da?" · dalga alır":" · korunaklı"):"")+'</span>').join("");
+    const ana=s.t.t.filter(x=>x[0]!=="~").map(x=>TAKIMLAR[x].ad);
+    return '<div class="kart sonuc-kart"><span class="sira">#'+(i+1)+'</span><h4>'+s.t.ad+'</h4><div class="latin">'+s.t.latin+' · '+s.t.der+'</div>'
+     +'<div class="puan"><i style="width:'+Math.max(6,Math.round(s.p/mx*100))+'%"></i></div>'
+     +'<ul class="neden">'+s.n.map(x=>'<li>'+ik(/zor|dezavantaj|kontrol/.test(x)?"uyari":"tamam")+x+'</li>').join("")+'</ul>'
+     +'<div class="satir"><b>Takım:</b> '+ana.join(" veya ")+'<br><b>Yem:</b> '+esc(s.t.yem)+'</div>'
+     +'<div class="satir"><b>Nereye:</b><br>'+yerHtml+'</div></div>';
+  }).join(""):'<div class="kart bos">Bu ay ve koşullarda belirgin tür yok.</div>';
+}
+
+/* ============================================================
+   7. TAKIMLAR
+   ============================================================ */
+let takimMod="balik", takimSecim={balik:"levrek",takim:"spin"};
+function takimlarCiz(){
+  $$("#takim-mod button").forEach(b=>b.classList.toggle("secili",b.dataset.m===takimMod));
+  const liste=takimMod==="balik"?TURLER.map(t=>[t.id,t.ad]):Object.entries(TAKIMLAR).map(([k,v])=>[k,v.ad]);
+  $("#takim-secim").innerHTML=liste.map(([k,a])=>'<button data-k="'+k+'" class="'+(takimSecim[takimMod]===k?"secili":"")+'">'+a+'</button>').join("");
+  const spek=tk=>'<table class="spek"><tr><th>Kamış</th><td>'+tk.kamis+'</td></tr><tr><th>Makine</th><td>'+tk.makine+'</td></tr><tr><th>Misina</th><td>'+tk.misina+'</td></tr><tr><th>Uç takım</th><td>'+tk.ucu+'</td></tr><tr><th>Nerede</th><td>'+tk.yer+'</td></tr></table>';
+  let html="";
+  if(takimMod==="balik"){
+    const t=turBul(takimSecim.balik);
+    const ana=t.t.filter(x=>x[0]!=="~"), alt=t.t.filter(x=>x[0]==="~").map(x=>x.slice(1));
+    html='<div class="takim-duzen"><div class="kart"><h4 style="margin:0;font-size:19px">'+t.ad+'</h4><div class="latin">'+t.latin+'</div>'
+      +'<div class="aylar">'+t.a.map((v,i)=>'<div class="a'+v+(i===bugunAy?" bu":"")+'">'+AY_KISA[i]+'</div>').join("")+'</div>'
+      +'<dl class="oz"><dt>Derinlik</dt><dd>'+t.der+'</dd><dt>Yem</dt><dd>'+t.yem+'</dd><dt>İğne</dt><dd>'+t.igne+'</dd><dt>Nereden</dt><dd>'+(t.kiyi?"Kıyıdan":"Tekneden")+'</dd></dl>'
+      +'<p class="kucuk" style="margin:12px 0 0">'+t.not+'</p>'
+      +'<div class="bas" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--metin3);margin:14px 0 6px">Uygun noktalar</div>'
+      +NOKTALAR.filter(n=>!n.yasak&&t.h.some(h=>n.tip.includes(h))).map(n=>'<span class="cip">'+n.ad+'</span>').join("")+(t.kiyi?"":'<span class="soluk kucuk">Tekneyle açık su</span>')+'</div>'
+      +'<div style="display:flex;flex-direction:column;gap:14px">'
+      +ana.map(k=>'<div class="kart takim-kart"><span class="rozet">Ana tercih</span><h4 style="margin-top:8px">'+TAKIMLAR[k].ad+'</h4><p class="soluk kucuk" style="margin:4px 0 0">'+TAKIMLAR[k].aciklama+'</p>'+spek(TAKIMLAR[k])+'<p class="kucuk" style="margin:10px 0 0">💡 '+TAKIMLAR[k].ipucu+'</p></div>').join("")
+      +(alt.length?'<div class="kart"><span class="rozet alt">Alternatif</span><div style="margin-top:8px">'+alt.map(k=>'<button class="takim-git" data-k="'+k+'" style="margin:0 6px 6px 0">'+TAKIMLAR[k].ad+' →</button>').join("")+'</div></div>':"")
+      +'</div></div>';
+  } else {
+    const k=takimSecim.takim, tk=TAKIMLAR[k];
+    const anaB=TURLER.filter(t=>t.t.includes(k)), altB=TURLER.filter(t=>t.t.includes("~"+k));
+    html='<div class="takim-duzen"><div class="kart takim-kart"><h4 style="font-size:19px">'+tk.ad+'</h4><p class="soluk" style="margin:6px 0 0">'+tk.aciklama+'</p>'+spek(tk)+'<p class="kucuk" style="margin:12px 0 0">💡 '+tk.ipucu+'</p></div>'
+      +'<div class="kart"><span class="rozet">Bu takımla tutulanlar</span><div style="margin-top:12px">'
+      +anaB.map(t=>'<div style="padding:9px 0;border-bottom:1px solid var(--cizgi2);display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b>'+t.ad+'</b><div class="soluk kucuk">'+t.yem+'</div></div><span class="cip '+(t.a[bugunAy]===2?"sicak":t.a[bugunAy]?"yesil":"")+'">'+(t.a[bugunAy]===2?"Şu an bol":t.a[bugunAy]?"Şu an var":"Mevsim dışı")+'</span></div>').join("")
+      +'</div>'+(altB.length?'<div class="soluk kucuk" style="margin-top:12px">Alternatif olarak: '+altB.map(t=>t.ad).join(", ")+'</div>':"")+'</div></div>';
+  }
+  $("#takim-sonuc").innerHTML=html;
+  $$(".takim-git").forEach(b=>b.onclick=()=>{takimMod="takim";takimSecim.takim=b.dataset.k;takimlarCiz();});
+}
+function matrisCiz(){
+  const ks=Object.keys(TAKIMLAR);
+  $("#matris").innerHTML='<tr><th>Balık</th>'+ks.map(k=>'<th>'+TAKIMLAR[k].kisa+'</th>').join("")+'</tr>'
+    +TURLER.map(t=>'<tr><td>'+t.ad+'</td>'+ks.map(k=>t.t.includes(k)?'<td class="m2">●</td>':t.t.includes("~"+k)?'<td class="m1">○</td>':'<td></td>').join("")+'</tr>').join("");
+}
+
+/* ============================================================
+   8. TÜRLER / RÜZGÂR
+   ============================================================ */
+let turFiltre="hepsi";
+function turlerCiz(){
+  const fl={hepsi:"Hepsi",simdi:"Bu ay aktif",kiyi:"Kıyıdan",tekne:"Tekneden",kayalik:"Kayalık",kum:"Kumsal",nehir:"Nehir ağzı"};
+  $("#tur-filtre").innerHTML=Object.entries(fl).map(([k,v])=>'<button data-f="'+k+'" class="'+(turFiltre===k?"secili":"")+'">'+v+'</button>').join("");
+  const l=TURLER.filter(t=>turFiltre==="simdi"?t.a[bugunAy]>0:turFiltre==="kiyi"?t.kiyi:turFiltre==="tekne"?!t.kiyi:["kayalik","kum","nehir"].includes(turFiltre)?t.h.includes(turFiltre):true);
+  const hAd=h=>HABITAT[h]?HABITAT[h].ad:(h==="acik"?"Açık su":"Derin taban");
+  $("#tur-izgara").innerHTML=l.map(t=>'<div class="kart tur-kart"><h4>'+t.ad+(t.yasakNot?'<span class="cip kirmizi">Yasak dönemi var</span>':'')+'</h4><div class="latin">'+t.latin+'</div>'
+    +'<div class="aylar">'+t.a.map((v,i)=>'<div class="a'+v+(i===bugunAy?" bu":"")+'" title="'+AYLAR[i]+'">'+AY_KISA[i]+'</div>').join("")+'</div>'
+    +'<dl class="oz"><dt>Ortam</dt><dd>'+t.h.map(hAd).join(", ")+'</dd><dt>Derinlik</dt><dd>'+t.der+'</dd><dt>Yem</dt><dd>'+t.yem+'</dd><dt>Takım</dt><dd>'+t.t.filter(x=>x[0]!=="~").map(x=>TAKIMLAR[x].ad).join(", ")+'</dd></dl>'
+    +'<p class="kucuk" style="margin:12px 0 0;color:var(--metin2)">'+t.not+'</p></div>').join("");
+}
+function pusula(yon,kiyidan){
+  const r=kiyidan?"#14a39a":"#e8684a";
+  return '<svg class="pusula" viewBox="-60 -60 120 120"><circle r="54" fill="#f4f8f9" stroke="#e1e8eb"/>'
+   +["K","D","G","B"].map((h,i)=>'<text x="'+[0,44,0,-44][i]+'" y="'+[-40,4,48,4][i]+'" text-anchor="middle" font-size="11" font-weight="600" fill="#7c8e99">'+h+'</text>').join("")
+   +'<path d="M-30 20 Q0 6 30 20" fill="none" stroke="#d9b45a" stroke-width="3"/><text y="35" text-anchor="middle" font-size="8" fill="#a8873c">kara</text>'
+   +'<g transform="rotate('+yon+')"><line x1="0" y1="-46" x2="0" y2="-8" stroke="'+r+'" stroke-width="5" stroke-linecap="round"/><path d="M-8 -16 L0 -2 L8 -16 Z" fill="'+r+'"/></g></svg>';
+}
+function ruzgarCiz(){
+  $("#ruzgar-izgara").innerHTML=Object.entries(RUZGARLAR).filter(([k])=>k!=="sakin").map(([k,r])=>
+    '<div class="kart">'+pusula(r.yon,r.kiyidan)+'<h4 style="margin:0 0 6px;font-size:16px">'+r.ad+'</h4>'
+    +'<span class="cip '+(r.kiyidan?"yesil":"sicak")+'">'+(r.kiyidan?"Karadan · deniz düz":"Denizden · dalga vurur")+'</span>'
+    +'<p class="kucuk" style="margin:10px 0 6px">'+r.etki+'</p><p class="kucuk" style="margin:0 0 6px"><b>Ne yap:</b> '+r.oneri+'</p><p class="soluk kucuk" style="margin:0">📍 '+r.yerler+'</p></div>').join("");
+}
+
+/* ============================================================
+   9. GÜNLÜK
+   ============================================================ */
+function tutusModalAc(){ $("#tutus-konum").textContent=secilenKonum[0]+", "+secilenKonum[1]; $("#f-tarih").value=new Date().toISOString().slice(0,10);
+  if(sonHava) $("#f-ruzgar").value=yonAdi(sonHava.f.current.wind_direction_10m); $("#modal-tutus").classList.add("acik"); }
+function tutusKatmaniCiz(){
+  if(!K.tutus) return; K.tutus.grup.clearLayers();
+  gunluk.forEach(k=>{ const t=turBul(k.tur);
+    L.circleMarker(k.k,{radius:7,color:"#fff",weight:2.5,fillColor:"#facc15",fillOpacity:1,bubblingMouseEvents:false})
+     .bindPopup('<div class="pp"><h4>'+esc(t?t.ad:"Nokta")+' × '+esc(k.adet)+'</h4><div class="alt">'+esc(k.tarih)+' · '+esc(RUZGARLAR[k.ruzgar]?.ad||"")+(k.takim&&TAKIMLAR[k.takim]?' · '+TAKIMLAR[k.takim].kisa:'')+'</div>'+(k.not?'<p>'+esc(k.not)+'</p>':'')+'</div>').addTo(K.tutus.grup); });
+}
+function gunlukCiz(){
+  const n=gunluk.length, top=gunluk.reduce((s,k)=>s+(+k.adet||0),0);
+  const say=(f)=>{const o={};gunluk.forEach(k=>o[k[f]]=(o[k[f]]||0)+(+k.adet||0));return Object.entries(o).sort((a,b)=>b[1]-a[1])[0];};
+  const et=say("tur"), er=say("ruzgar"), etk=say("takim");
+  $("#g-istat").innerHTML='<div class="kart"><b>'+n+'</b><span>kayıt</span></div><div class="kart"><b>'+top+'</b><span>toplam balık</span></div>'
+    +'<div class="kart"><b>'+(et?esc(turBul(et[0])?.ad||"—"):"—")+'</b><span>en çok tutulan</span></div>'
+    +'<div class="kart"><b>'+(er?esc((RUZGARLAR[er[0]]?.ad||"—").split(" (")[0]):"—")+'</b><span>en verimli rüzgâr</span></div>'
+    +'<div class="kart"><b>'+(etk&&TAKIMLAR[etk[0]]?TAKIMLAR[etk[0]].kisa:"—")+'</b><span>en verimli takım</span></div>';
+  if(!n){ $("#g-liste").innerHTML='<div class="bos">Henüz kayıt yok. “Haritadan tutuş ekle” ile ilk tutuşunu işaretle.</div>'; return; }
+  $("#g-liste").innerHTML=gunluk.slice().sort((a,b)=>(b.tarih||"").localeCompare(a.tarih||"")).map(k=>{const t=turBul(k.tur);
+    return '<div class="kayit"><div><b>'+esc(t?t.ad:"Nokta")+'</b> × '+esc(k.adet)+'<br><small>'+esc(k.tarih)+' · '+esc(RUZGARLAR[k.ruzgar]?.ad||"")+' · su: '+esc(k.su)+(k.takim&&TAKIMLAR[k.takim]?' · '+TAKIMLAR[k.takim].kisa:'')+'</small>'+(k.not?'<br><small>'+esc(k.not)+'</small>':'')+'</div><div style="display:flex;gap:6px;align-items:flex-start"><button data-git="'+k.id+'">Haritada</button><button data-sil="'+k.id+'">Sil</button></div></div>';}).join("");
+}
+function gunlukKaydet(){ depoYaz(DEPO_G,gunluk); tutusKatmaniCiz(); gunlukCiz(); }
+
+/* ============================================================
+   9b. KONUM ve UYGULAMA (PWA)
+   ============================================================ */
+let konumIsaret=null;
+function konumumuBul(){
+  location.hash="#harita";
+  const hata=m=>{ $("#hava-panel").classList.remove("hava-kapali","mobil-gizli"); $("#hava-yer").textContent="Konum"; $("#hava-icerik").innerHTML='<div class="hava-yorum"><div>'+ik("bilgi")+'<span>'+m+'</span></div></div>'; };
+  if(!navigator.geolocation) return hata("Bu tarayıcı konum desteklemiyor.");
+  navigator.geolocation.getCurrentPosition(p=>{
+    const k=[+p.coords.latitude.toFixed(5),+p.coords.longitude.toFixed(5)];
+    if(harita){
+      if(konumIsaret) harita.removeLayer(konumIsaret);
+      konumIsaret=L.marker(k,{interactive:false,icon:L.divIcon({className:"",html:'<div class="konum-nokta"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(harita);
+      harita.setView(k,Math.max(harita.getZoom(),13));
+    }
+    havaNoktaSec({ad:"Konumum",k});
+  },e=>hata(e.code===1?"Konum izni verilmedi. Telefon ayarlarından bu uygulamaya konum izni ver. (Claude önizlemesinde konum her zaman kapalıdır.)":"Konum alınamadı. GPS'in açık olduğundan emin ol."),{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+}
+function uygulamaKur(){
+  try{
+    if("serviceWorker" in navigator && window.self===window.top && /^https:|^http:\/\/localhost/.test(location.href))
+      navigator.serviceWorker.register("sw.js").catch(()=>{});
+  }catch(e){}
+}
+
+/* ============================================================
+   10. BAŞLAT
+   ============================================================ */
+function basla(){
+  const ayOpt=AYLAR.map((a,i)=>'<option value="'+i+'"'+(i===bugunAy?" selected":"")+'>'+a+'</option>').join("");
+  $("#ay-sec").innerHTML=ayOpt; $("#nt-ay").innerHTML=ayOpt;
+  const ruzOpt=Object.entries(RUZGARLAR).map(([k,r])=>'<option value="'+k+'">'+r.ad+(k==="sakin"?"":(r.kiyidan?" · karadan":" · denizden"))+'</option>').join("");
+  $("#nt-ruzgar").innerHTML=ruzOpt; $("#f-ruzgar").innerHTML=ruzOpt;
+  $("#f-tur").innerHTML=TURLER.map(t=>'<option value="'+t.id+'">'+t.ad+'</option>').join("")+'<option value="diger">Diğer / sadece nokta</option>';
+  $("#f-takim").innerHTML='<option value="">—</option>'+Object.entries(TAKIMLAR).map(([k,v])=>'<option value="'+k+'">'+v.ad+'</option>').join("");
+
+  haritaKur(); aktifTurlerCiz(); turlerCiz(); ruzgarCiz(); neTutulur(); gunlukCiz(); takimlarCiz(); matrisCiz(); ntCanliBilgi();
+  havaGetir();
+
+  $("#ay-sec").addEventListener("change",()=>{aktifTurlerCiz(); if(harita) harita.closePopup();});
+  $$(".altlik-sec button").forEach(b=>b.addEventListener("click",()=>altlikSec(b.dataset.altlik)));
+  ["#nt-ay","#nt-ruzgar","#nt-dalga","#nt-su","#nt-saat","#nt-yer","#nt-firtina"].forEach(s=>$(s).addEventListener("change",neTutulur));
+  $("#nt-canli-btn").addEventListener("click",ntCanliDoldur);
+  $("#tur-filtre").addEventListener("click",e=>{const f=e.target.dataset.f; if(f){turFiltre=f;turlerCiz();}});
+  $("#takim-mod").addEventListener("click",e=>{const m=e.target.dataset.m; if(m){takimMod=m;takimlarCiz();}});
+  $("#takim-secim").addEventListener("click",e=>{const k=e.target.dataset.k; if(k){takimSecim[takimMod]=k;takimlarCiz();}});
+  $("#hava-yenile").addEventListener("click",havaGetir);
+  $("#konum-btn").addEventListener("click",konumumuBul); $("#mobil-konum").addEventListener("click",konumumuBul);
+  $("#hava-kucult").addEventListener("click",()=>$("#hava-panel").classList.toggle("hava-kapali"));
+  $("#tutus-ekle-btn").addEventListener("click",secimModuAc); $("#g-ekle").addEventListener("click",secimModuAc);
+  $("#secim-iptal").addEventListener("click",e=>{e.preventDefault();secimModuKapat();});
+  $("#f-iptal").addEventListener("click",()=>$("#modal-tutus").classList.remove("acik"));
+  $("#tutus-form").addEventListener("submit",e=>{e.preventDefault();
+    gunluk.push({id:Date.now().toString(36),k:secilenKonum,tur:$("#f-tur").value,tarih:$("#f-tarih").value,adet:$("#f-adet").value,takim:$("#f-takim").value,ruzgar:$("#f-ruzgar").value,su:$("#f-su").value,not:$("#f-not").value.trim()});
+    gunlukKaydet(); $("#modal-tutus").classList.remove("acik"); $("#f-not").value="";});
+  $("#g-liste").addEventListener("click",e=>{const b=e.target.closest("button"); if(!b) return;
+    if(b.dataset.sil){gunluk=gunluk.filter(k=>k.id!==b.dataset.sil);gunlukKaydet();}
+    if(b.dataset.git){const k=gunluk.find(x=>x.id===b.dataset.git); location.hash="#harita"; setTimeout(()=>harita&&harita.setView(k.k,15),120);}});
+  let onay=false; $("#g-sil").addEventListener("click",e=>{ if(!gunluk.length) return;
+    if(!onay){onay=true;e.currentTarget.textContent="Emin misin? Tekrar bas";const b=e.currentTarget;setTimeout(()=>{onay=false;b.textContent="Tümünü sil";},3000);return;}
+    gunluk=[];gunlukKaydet();onay=false;e.currentTarget.textContent="Tümünü sil";});
+  let mm="";
+  const mmAc=m=>{mm=m;$("#mm-durum").textContent="";
+    if(m==="disa"){$("#mm-baslik").textContent="Dışa aktar (GeoJSON)";$("#mm-aciklama").textContent="Bu metni kopyala. ArcMap'te JSON To Features ile, QGIS'te doğrudan katman olarak açabilirsin.";
+      $("#mm-metin").value=JSON.stringify({type:"FeatureCollection",features:gunluk.map(k=>({type:"Feature",geometry:{type:"Point",coordinates:[k.k[1],k.k[0]]},properties:{tur:k.tur,adet:k.adet,tarih:k.tarih,takim:k.takim,ruzgar:k.ruzgar,su:k.su,not:k.not}}))},null,1);$("#mm-eylem").textContent="Kopyala";}
+    else{$("#mm-baslik").textContent="İçe aktar";$("#mm-aciklama").textContent="Daha önce dışa aktardığın GeoJSON metnini yapıştır. Mevcut kayıtlara eklenir.";$("#mm-metin").value="";$("#mm-eylem").textContent="İçe aktar";}
+    $("#modal-metin").classList.add("acik");};
+  $("#g-disa").addEventListener("click",()=>mmAc("disa")); $("#g-ice").addEventListener("click",()=>mmAc("ice"));
+  $("#mm-kapat").addEventListener("click",()=>$("#modal-metin").classList.remove("acik"));
+  $("#mm-eylem").addEventListener("click",async()=>{
+    if(mm==="disa"){try{await navigator.clipboard.writeText($("#mm-metin").value);$("#mm-durum").textContent="Kopyalandı ✓";}catch(e){$("#mm-metin").select();$("#mm-durum").textContent="Otomatik kopyalanamadı. Metin seçildi, elle kopyala.";}}
+    else{try{const g=JSON.parse($("#mm-metin").value);let s=0;(g.features||[]).forEach(f=>{if(f.geometry&&f.geometry.type==="Point"){const p=f.properties||{};gunluk.push({id:Date.now().toString(36)+s,k:[f.geometry.coordinates[1],f.geometry.coordinates[0]],tur:p.tur||"diger",tarih:p.tarih||"",adet:p.adet||1,takim:p.takim||"",ruzgar:p.ruzgar||"sakin",su:p.su||"berrak",not:p.not||""});s++;}});gunlukKaydet();$("#mm-durum").textContent=s+" kayıt eklendi ✓";}catch(e){$("#mm-durum").textContent="Metin okunamadı. Geçerli bir GeoJSON olduğundan emin ol.";}}
+  });
+  $$("[data-kaydir]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();document.getElementById(a.dataset.kaydir).scrollIntoView({behavior:"smooth"});}));
+  $("#mobil-katman").addEventListener("click",()=>{$("#sol-panel").classList.toggle("acik");$("#hava-panel").classList.add("mobil-gizli");});
+  $("#mobil-hava").addEventListener("click",()=>{$("#hava-panel").classList.toggle("mobil-gizli");$("#sol-panel").classList.remove("acik");});
+  if(window.matchMedia("(max-width:860px)").matches) $("#hava-panel").classList.add("mobil-gizli");
+  goster(); uygulamaKur();
+}
+basla();
+</script>
+</body>
+</html>
