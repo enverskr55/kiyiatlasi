@@ -1009,4 +1009,24 @@ document.addEventListener("click",async e=>{
     bildir(r.error?"Gönderilemedi: "+r.error.message:"Teşekkürler, şikâyetin incelenecek.",!!r.error); }
 },true); // yakalama aşaması: harita pencereleri tıklamanın yukarı yayılmasını durduruyor
 
+
+/* =================== GÜNLÜK TUTUŞLARI: haritada herkese açık noktalar =================== */
+window.kiyiOturum=()=>!!(ben&&benProfil);
+window.kiyiGirisAc=()=>{ baslat().then(()=>girisIste()); };
+window.tutusGonderiOlustur=async o=>{ await baslat(); if(!CANLI||!sb) return {hata:"Çevrim içi paylaşım kapalı."};
+  if(!(ben&&benProfil)) return {giris:true};
+  let yol=null;
+  if(o.blob){ yol=ben.id+"/"+Date.now()+".jpg"; const y=await sb.storage.from("fotograflar").upload(yol,o.blob,{contentType:o.blob.type||"image/jpeg"}); if(y.error) return {hata:y.error.message}; }
+  const r=await sb.from("gonderiler").insert({kullanici_id:ben.id,metin:o.metin,tur:o.tur||null,foto_yol:yol,medya_tur:yol?"foto":null,enlem:o.enlem,boylam:o.boylam,gunluk:o.gunluk}).select("id").single();
+  if(r.error){ if(yol) sb.storage.from("fotograflar").remove([yol]); return {hata:r.error.message}; }
+  return {id:r.data.id,uid:ben.id}; };
+window.tutusGonderiSil=async id=>{ await baslat(); if(!CANLI||!sb||!ben) return false;
+  const r=await sb.from("gonderiler").delete().eq("id",id).eq("kullanici_id",ben.id).select("foto_yol"); if(r.error) return false;
+  const f=(r.data||[]).map(x=>x.foto_yol).filter(Boolean); if(f.length) await sb.storage.from("fotograflar").remove(f); return true; };
+window.tutusHaritaVeri=async()=>{ await baslat(); if(!CANLI||!sb) return [];
+  const {data,error}=await sb.from("akis").select("id,kullanici_id,kullanici_adi,avatar_yol,metin,tur,foto_yol,medya_tur,enlem,boylam,olusturma,gunluk,begeni_sayisi,yorum_sayisi")
+    .not("gunluk","is",null).not("enlem","is",null).order("olusturma",{ascending:false}).limit(500);
+  if(error) throw error; return data.map(g=>Object.assign(canli.bicim(g),{avatarUrl:avatarUrl(g.avatar_yol)})); };
+window.paylasimGonderiAc=(uid,gid)=>{ location.hash="#paylasim"; setTimeout(()=>{ baslat().then(()=>profilAc(uid,gid)); },150); };
+
 })();
