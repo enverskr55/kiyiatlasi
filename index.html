@@ -202,6 +202,74 @@ label.lbl{font-size:11.5px;font-weight:600;color:var(--metin3);text-transform:up
 .bolge-kutu button.nabiz{animation:nabiz 1.2s ease-out 2}
 @keyframes nabiz{0%{box-shadow:0 0 0 0 rgba(20,163,154,.9)}100%{box-shadow:0 0 0 12px rgba(20,163,154,0)}}
 .hava-panel.panel-gizli{display:none!important}
+/* üst ikonlar */
+.ust-ikonlar{display:flex;gap:4px;align-items:center}
+.ust-ikon{position:relative;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#cfe3ea;text-decoration:none}
+.ust-ikon:hover,.ust-ikon.aktif{background:rgba(255,255,255,.1);color:#fff}
+.ust-ikon .ik{width:21px;height:21px}
+.rozet{position:absolute;top:3px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#e8684a;color:#fff;font:700 10px/17px system-ui,sans-serif;text-align:center;border:2px solid var(--lacivert)}
+.rozet[hidden]{display:none}
+@media (max-width:860px){ .ust-ikonlar{margin-left:auto} .durum{margin-left:4px!important} }
+@media (max-width:480px){ .durum span{display:none} .durum{padding:6px} }
+/* bilgi alt sekmeleri */
+.bilgi-sekme{display:flex;gap:4px;background:var(--cizgi2);padding:3px;border-radius:12px;margin:0 0 16px;position:sticky;top:0;z-index:5}
+.bilgi-sekme a{flex:1;text-align:center;padding:9px 6px;border-radius:9px;font-weight:600;font-size:13.5px;color:var(--metin2);text-decoration:none}
+.bilgi-sekme a.secili{background:#fff;color:var(--metin);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* profil */
+.pr-icerik{padding-bottom:8px}
+.pr-kart{text-align:center;padding:22px 18px}
+.pr-avatar{width:96px;height:96px;border-radius:50%;margin:0 auto 10px;background:var(--vurgu);color:#fff;font:700 38px/96px system-ui,sans-serif;overflow:hidden;box-shadow:0 0 0 4px #fff,0 4px 14px rgba(0,0,0,.15)}
+.pr-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.pr-ad{font-size:20px;font-weight:700;margin:0}
+.pr-kadi{color:var(--metin3);margin:2px 0 8px}
+.pr-bio{white-space:pre-wrap;line-height:1.5;margin:8px auto 12px;max-width:440px}
+.pr-sayac{display:flex;justify-content:center;gap:6px;margin:10px 0 14px}
+.pr-sayac button{flex:1;max-width:110px;border:none;background:var(--cizgi2);border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--metin2)}
+.pr-sayac button b{font-size:17px;color:var(--metin)}
+.pr-eylem{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pr-duzen{text-align:left;margin-top:14px;border-top:1px solid var(--cizgi);padding-top:14px}
+.pr-duzen textarea,.pr-duzen input[type=text]{width:100%}
+.pr-foto-sec{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.avatar{overflow:hidden}
+.rehber-kutu{max-width:980px;margin:0 auto 90px;padding:0 16px}
+.rehber-kutu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:14px 16px;background:#fff;border:1px solid var(--cizgi);border-radius:var(--r);font-weight:700;box-shadow:var(--golge)}
+.rehber-kutu>summary::-webkit-details-marker{display:none}
+.rehber-kutu>summary::after{content:"▾";margin-left:auto;color:var(--metin3)}
+.rehber-kutu[open]>summary::after{content:"▴"}
+.rehber-kutu>.icerik{padding:16px 0 0}
+/* bildirim */
+.bd-oge{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid var(--cizgi);margin-bottom:8px;cursor:pointer}
+.bd-oge.yeni{background:#effcf9;border-color:#bfe9e2}
+.bd-oge .bd-metin{flex:1;font-size:14px;line-height:1.4}
+.bd-oge .bd-kucuk{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none;background:#e8eef0}
+.bd-ikon{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;margin-right:2px}
+/* mesajlar */
+.ms-icerik{max-width:640px}
+.ms-sohbet{display:flex;gap:10px;align-items:center;padding:12px;border-radius:12px;background:#fff;border:1px solid var(--cizgi);margin-bottom:8px;cursor:pointer;width:100%;text-align:left}
+.ms-sohbet .ms-ozet{flex:1;min-width:0}.ms-sohbet .ms-ozet div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--metin2);font-size:13px}
+.ms-sohbet.yeni{border-color:#bfe9e2;background:#effcf9}.ms-sohbet.yeni b{color:#0b5e57}
+.ms-ust{display:flex;align-items:center;gap:10px;padding:8px 0 12px;border-bottom:1px solid var(--cizgi);margin-bottom:10px;position:sticky;top:0;background:var(--zemin);z-index:5}
+.ms-akis{display:flex;flex-direction:column;gap:6px;padding-bottom:10px;min-height:40vh}
+.ms-balon{max-width:78%;padding:8px 12px;border-radius:16px;background:#fff;border:1px solid var(--cizgi);font-size:14px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;align-self:flex-start;position:relative}
+.ms-balon.benim{align-self:flex-end;background:#14a39a;color:#fff;border-color:#14a39a}
+.ms-balon small{display:block;font-size:10.5px;opacity:.65;margin-top:3px}
+.ms-gonderi{display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.05);border-radius:10px;padding:6px;margin-bottom:4px;cursor:pointer;color:inherit}
+.ms-balon.benim .ms-gonderi{background:rgba(255,255,255,.18)}
+.ms-gonderi img,.ms-gonderi .ms-gk{width:46px;height:46px;border-radius:8px;object-fit:cover;flex:none;background:#0b3a4f;display:flex;align-items:center;justify-content:center;color:#fff}
+.ms-gonderi span{font-size:12.5px;line-height:1.35}
+.ms-yaz{display:flex;gap:8px;position:sticky;bottom:0;background:var(--zemin);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.ms-yaz input{flex:1;min-width:0;padding:11px 14px;border-radius:999px;border:1px solid #cfdbe1;font:inherit;font-size:16px}
+@media (max-width:860px){ .ms-yaz{bottom:calc(62px + env(safe-area-inset-bottom))} }
+/* ilet penceresi */
+.modal-arka{position:fixed;inset:0;background:rgba(6,20,30,.55);z-index:4000;display:flex;align-items:flex-end;justify-content:center}
+.modal-arka[hidden]{display:none}
+.modal-kutu{background:#fff;width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:16px;max-height:80vh;overflow:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+@media (min-width:600px){ .modal-arka{align-items:center} .modal-kutu{border-radius:18px} }
+.modal-kutu input{width:100%;padding:10px 12px;font-size:16px}
+.ilet-kisi{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;padding:8px 4px;text-align:left;cursor:pointer;font-size:14px}
+.ilet-kisi.secili{background:#e7f8f5;border-radius:10px}
+.ilet-kisi .tik{margin-left:auto;color:#0e817a;font-weight:700}
 #mobil-hava{display:none!important}
 @media (max-width:480px){
   .bolge-kutu{left:8px;right:8px;transform:none;justify-content:center;gap:5px}
@@ -300,6 +368,8 @@ body.giris-modu{overflow:hidden}
 .g-mesaj{margin-top:12px;padding:10px 12px;border-radius:10px;background:#e7f8f5;color:#0b5e57;font-size:13.5px;line-height:1.45}.g-mesaj.hata{background:#fdecec;color:#a61b1b}
 .p-bildirim{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#0f2230;color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;z-index:2000;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:90vw}
 .p-bildirim.hata{background:#a11d1d}
+.p-gonderi.vurgulu{box-shadow:0 0 0 3px #2bb3a3}
+.pr-eylem a.dugme{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border:1px solid #d5e0e6;border-radius:10px;background:#fff;color:#0f2230;text-decoration:none;font:600 14px system-ui,sans-serif}
 button.tehlike{color:#a11d1d;border-color:#f3c2c2}
 button.baglanti{border:none;background:none;padding:0;color:var(--vurgu-koyu);text-decoration:underline}
 .kart.bos{text-align:center;color:var(--metin2);padding:28px}
@@ -461,6 +531,10 @@ header{padding-top:env(safe-area-inset-top);height:calc(58px + env(safe-area-ins
   <symbol id="i-uyari" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></symbol>
   <symbol id="i-tamam" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></symbol>
   <symbol id="i-kamera" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-kisi" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="i-zil" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-mesaj" viewBox="0 0 24 24"><path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-ilet" viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8z"/></symbol>
   <symbol id="i-yorum" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
   <symbol id="i-repost" viewBox="0 0 24 24"><path d="M4 11V8a2 2 0 0 1 2-2h12M15 3l3 3-3 3M20 13v3a2 2 0 0 1-2 2H6M9 21l-3-3 3-3"/></symbol>
   <symbol id="i-kaydet" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
@@ -478,13 +552,15 @@ header{padding-top:env(safe-area-inset-top);height:calc(58px + env(safe-area-ins
   <nav id="sekmeler">
     <a href="#harita" data-v="harita"><svg class="ik"><use href="#i-harita"/></svg>Harita</a>
     <a href="#ne-tutulur" data-v="ne-tutulur"><svg class="ik"><use href="#i-hedef"/></svg><span class="uzun">Ne tutulur?</span><span class="kisa">Tutulur</span></a>
-    <a href="#takimlar" data-v="takimlar"><svg class="ik"><use href="#i-olta"/></svg><span class="uzun">Olta ve takımlar</span><span class="kisa">Takım</span></a>
-    <a href="#turler" data-v="turler"><svg class="ik"><use href="#i-balik"/></svg>Türler</a>
-    <a href="#ruzgar" data-v="ruzgar"><svg class="ik"><use href="#i-ruzgar"/></svg><span class="uzun">Rüzgâr ve dalga</span><span class="kisa">Rüzgâr</span></a>
+    <a href="#takimlar" data-v="bilgi"><svg class="ik"><use href="#i-olta"/></svg><span class="uzun">Takım · Türler · Rüzgâr</span><span class="kisa">Bilgi</span></a>
     <a href="#gunluk" data-v="gunluk"><svg class="ik"><use href="#i-defter"/></svg><span class="uzun">Av günlüğü</span><span class="kisa">Günlük</span></a>
     <a href="#paylasim" data-v="paylasim"><svg class="ik"><use href="#i-kamera"/></svg><span class="uzun">Paylaşım</span><span class="kisa">Paylaş</span></a>
-    <a href="#rehber" data-v="rehber"><svg class="ik"><use href="#i-kitap"/></svg>Rehber</a>
+    <a href="#profil" data-v="profil"><svg class="ik"><use href="#i-kisi"/></svg>Profil</a>
   </nav>
+  <div class="ust-ikonlar">
+    <a href="#mesajlar" class="ust-ikon" id="ust-mesaj" title="Mesajlar" aria-label="Mesajlar"><svg class="ik"><use href="#i-mesaj"/></svg><b class="rozet" hidden></b></a>
+    <a href="#bildirimler" class="ust-ikon" id="ust-bildirim" title="Bildirimler" aria-label="Bildirimler"><svg class="ik"><use href="#i-zil"/></svg><b class="rozet" hidden></b></a>
+  </div>
   <div class="durum" id="durum" title="Canlı veri bağlantısı"><i class="nokta" id="durum-nokta"></i><span id="durum-metin">Bağlanıyor…</span></div>
 </header>
 
@@ -588,6 +664,7 @@ header{padding-top:env(safe-area-inset-top);height:calc(58px + env(safe-area-ins
   <!-- ================= TAKIMLAR ================= -->
   <section class="gorunum" id="gorunum-takimlar">
     <div class="icerik">
+      <div class="bilgi-sekme seg"><a href="#takimlar" class="secili">Takımlar</a><a href="#turler">Türler</a><a href="#ruzgar">Rüzgâr ve dalga</a></div>
       <div class="sayfa-bas">
         <h2>Olta çeşitleri ve takımlar</h2>
         <p>Balığı seç, hangi takımla tutulacağını gör. Ya da takımı seç, onunla neler tutabileceğini gör. Ölçüler Orta Karadeniz kıyısı için başlangıç önerisidir.</p>
@@ -609,6 +686,7 @@ header{padding-top:env(safe-area-inset-top);height:calc(58px + env(safe-area-ins
   <!-- ================= TÜRLER ================= -->
   <section class="gorunum" id="gorunum-turler">
     <div class="icerik">
+      <div class="bilgi-sekme seg"><a href="#takimlar">Takımlar</a><a href="#turler" class="secili">Türler</a><a href="#ruzgar">Rüzgâr ve dalga</a></div>
       <div class="sayfa-bas">
         <h2>Deniz ve tatlı su türleri</h2>
         <p>Takvimde koyu renk bol, açık renk var, gri nadir demek. Çerçeveli olan bulunduğumuz ay. Boy sınırı ve yasak dönemlerini her sezon resmi tebliğden kontrol et.</p>
@@ -621,6 +699,7 @@ header{padding-top:env(safe-area-inset-top);height:calc(58px + env(safe-area-ins
   <!-- ================= RÜZGÂR ================= -->
   <section class="gorunum" id="gorunum-ruzgar">
     <div class="icerik">
+      <div class="bilgi-sekme seg"><a href="#takimlar">Takımlar</a><a href="#turler">Türler</a><a href="#ruzgar" class="secili">Rüzgâr ve dalga</a></div>
       <div class="sayfa-bas">
         <h2>Rüzgâr, dalga ve su rengi</h2>
         <p>Karadeniz'de gelgit neredeyse yoktur. Bu kıyıda balığı asıl hareket ettiren şeyler rüzgâr yönü, dalga ve nehirlerin taşıdığı bulanık sudur. Kıyı büyük ölçüde kuzeye ve kuzeydoğuya baktığı için kuzeyli rüzgârlar dalgayı sahile vurur, güneyliler denizi düzleştirir.</p>
@@ -688,18 +767,20 @@ header{padding-top:env(safe-area-inset-top);height:calc(58px + env(safe-area-ins
   </section>
 
   <!-- ================= REHBER ================= -->
-  <section class="gorunum" id="gorunum-rehber">
+  <section class="gorunum" id="gorunum-profil">
+    <div class="icerik pr-icerik"><div id="pr-alan"></div><div id="pr-akis"></div></div>
+    <details class="rehber-kutu" id="rehber-ac"><summary><svg class="ik"><use href="#i-kitap"/></svg> Rehber ve veri kaynakları</summary>
     <div class="icerik rehber">
-      <div class="sayfa-bas"><h2>Rehber ve veri kaynakları</h2></div>
+      
       <div class="rehber-duzen">
         <div class="toc">
-          <a href="#rehber" data-kaydir="r-veri">Haritadaki veriler</a>
-          <a href="#rehber" data-kaydir="r-gis">ArcMap / QGIS ile</a>
-          <a href="#rehber" data-kaydir="r-uydu">Uydudan bulanıklık</a>
-          <a href="#rehber" data-kaydir="r-ek">Ek katman fikirleri</a>
-          <a href="#rehber" data-kaydir="r-yayin">Siteyi yayınla</a>
-          <a href="#rehber" data-kaydir="r-kural">Kurallar</a>
-          <a href="#rehber" data-kaydir="r-kaynak">Kaynaklar</a>
+          <a href="#profil" data-kaydir="r-veri">Haritadaki veriler</a>
+          <a href="#profil" data-kaydir="r-gis">ArcMap / QGIS ile</a>
+          <a href="#profil" data-kaydir="r-uydu">Uydudan bulanıklık</a>
+          <a href="#profil" data-kaydir="r-ek">Ek katman fikirleri</a>
+          <a href="#profil" data-kaydir="r-yayin">Siteyi yayınla</a>
+          <a href="#profil" data-kaydir="r-kural">Kurallar</a>
+          <a href="#profil" data-kaydir="r-kaynak">Kaynaklar</a>
         </div>
         <div>
           <h3 id="r-veri">Haritadaki veriler nereden geliyor?</h3>
@@ -777,6 +858,17 @@ header{padding-top:env(safe-area-inset-top);height:calc(58px + env(safe-area-ins
         </div>
       </div>
     </div>
+      </details>
+  </section>
+
+  <!-- ================= BİLDİRİMLER ================= -->
+  <section class="gorunum" id="gorunum-bildirimler">
+    <div class="icerik p-icerik"><div class="sayfa-bas"><h2>Bildirimler</h2></div><div id="bd-liste"></div></div>
+  </section>
+
+  <!-- ================= MESAJLAR ================= -->
+  <section class="gorunum" id="gorunum-mesajlar">
+    <div class="icerik p-icerik ms-icerik"><div id="ms-alan"></div></div>
   </section>
 </main>
 
@@ -1177,11 +1269,16 @@ function enYakin(pts,p){let bi=0,bd=1e9;for(let i=0;i<pts.length;i++){const d=me
 /* ============================================================
    3. SEKMELER
    ============================================================ */
-const GORUNUMLER=["harita","ne-tutulur","takimlar","turler","ruzgar","gunluk","paylasim","rehber"];
+const GORUNUMLER=["harita","ne-tutulur","takimlar","turler","ruzgar","gunluk","paylasim","profil","bildirimler","mesajlar"];
+const NAV_GRUP={takimlar:"bilgi",turler:"bilgi",ruzgar:"bilgi",bildirimler:"profil",mesajlar:"profil"};
 function goster(){
-  let v=(location.hash||"").slice(1); if(!GORUNUMLER.includes(v)) v="harita";
+  let v=(location.hash||"").slice(1);
+  if(v==="rehber"){ v="profil"; const d=document.getElementById("rehber-ac"); if(d){ d.open=true; setTimeout(()=>d.scrollIntoView({behavior:"smooth"}),80); } }
+  if(!GORUNUMLER.includes(v)) v="harita";
   $$(".gorunum").forEach(s=>s.classList.toggle("aktif",s.id==="gorunum-"+v));
-  $$("#sekmeler a").forEach(a=>a.classList.toggle("aktif",a.dataset.v===v));
+  $$("#sekmeler a").forEach(a=>a.classList.toggle("aktif",a.dataset.v===(NAV_GRUP[v]||v)));
+  $$(".ust-ikon").forEach(a=>a.classList.toggle("aktif",a.getAttribute("href")==="#"+v));
+  if(window.sosyalGoster) window.sosyalGoster(v);
   if(v==="harita"&&harita) setTimeout(()=>harita.invalidateSize(),50);
   if(v==="gunluk") gunlukCiz();
   if(v==="paylasim"&&window.paylasimGoster) window.paylasimGoster();
@@ -1301,7 +1398,8 @@ function haritaKur(){
     +'<p class="bolum-bas" style="margin-top:10px">Tatlı su</p>'
     +lj.filter(([k,h])=>h.tatli).map(([k,h])=>'<div class="katman" style="cursor:default"><span class="renk" style="background:'+h.renk+'"></span>'+h.ad+'</div>').join("");
 
-  harita.on("zoomend moveend",derinSayiCiz);
+  harita.on("zoomstart",()=>{ const p=harita.getPane("izobat"); if(p) p.style.visibility="hidden"; });
+  harita.on("zoomend moveend",()=>{ derinSayiCiz(); const p=harita.getPane("izobat"); if(p) p.style.visibility=""; });
   K.derinSayi.grup.on("add",derinSayiCiz);
   const bs=document.createElement("div"); bs.className="bolge-kutu";
   bs.id="bolge-sec"; bs.innerHTML='<div class="bk-der"><button data-der aria-haspopup="menu" aria-expanded="false" title="Derinlik: kıyı (0–50 m) ve açık deniz (50 m+)">Derinlik<small id="der-etiket"></small><span class="ok">▾</span></button>'
@@ -2127,6 +2225,6 @@ function basla(){
 }
 basla();
 </script>
-<script src="paylasim.js?v=17"></script>
+<script src="paylasim.js?v=18"></script>
 </body>
 </html>

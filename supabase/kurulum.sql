@@ -207,3 +207,129 @@ drop view if exists public.yorum_akis;
 create view public.yorum_akis with (security_invoker = on) as
 select y.*, p.kullanici_adi from public.yorumlar y join public.profiller p on p.id = y.kullanici_id
 where not exists (select 1 from public.engeller e where e.engelleyen = auth.uid() and e.engellenen = y.kullanici_id);
+
+-- =====================================================================
+-- v18 EKLERİ: profil fotoğrafı/biyografi, bildirimler, mesajlar
+-- (Bu bölüm yukarıdakilerden sonra çalıştırılır; tekrar çalıştırılabilir.)
+-- =====================================================================
+
+alter table public.profiller add column if not exists avatar_yol text;
+alter table public.profiller add column if not exists biyografi text;
+alter table public.profiller drop constraint if exists biyografi_uzunluk;
+alter table public.profiller add constraint biyografi_uzunluk check (char_length(biyografi) <= 200);
+drop policy if exists "profil kendin güncelle" on public.profiller;
+create policy "profil kendin güncelle" on public.profiller for update to authenticated
+  using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+revoke update on public.profiller from anon, authenticated;
+grant update (ad, avatar_yol, biyografi) on public.profiller to authenticated;
+
+create or replace view public.akis with (security_invoker = on) as
+select g.id, g.kullanici_id, g.metin, g.tur, g.foto_yol, g.enlem, g.boylam, g.gizli, g.olusturma, g.medya_tur,
+  p.kullanici_adi, p.ad,
+  (select count(*) from public.begeniler b where b.gonderi_id = g.id) as begeni_sayisi,
+  exists (select 1 from public.begeniler b where b.gonderi_id = g.id and b.kullanici_id = auth.uid()) as begendim,
+  (select count(*) from public.yorumlar y where y.gonderi_id = g.id
+     and not exists (select 1 from public.engeller e where e.engelleyen = auth.uid() and e.engellenen = y.kullanici_id)) as yorum_sayisi,
+  (select count(*) from public.repostlar r where r.gonderi_id = g.id) as repost_sayisi,
+  exists (select 1 from public.repostlar r where r.gonderi_id = g.id and r.kullanici_id = auth.uid()) as repostladim,
+  exists (select 1 from public.kaydedilenler k where k.gonderi_id = g.id and k.kullanici_id = auth.uid()) as kaydettim,
+  g.duzenleme, p.avatar_yol
+from public.gonderiler g join public.profiller p on p.id = g.kullanici_id
+where not g.gizli and not exists (select 1 from public.engeller e where e.engelleyen = auth.uid() and e.engellenen = g.kullanici_id);
+
+create or replace view public.yorum_akis with (security_invoker = on) as
+select y.id, y.gonderi_id, y.kullanici_id, y.metin, y.olusturma, p.kullanici_adi, p.avatar_yol
+from public.yorumlar y join public.profiller p on p.id = y.kullanici_id
+where not exists (select 1 from public.engeller e where e.engelleyen = auth.uid() and e.engellenen = y.kullanici_id);
+
+-- Bildirimler: yalnızca tetikleyici yazar, alıcı okur/okundu işaretler/siler
+create table if not exists public.bildirimler (
+  id bigint generated always as identity primary key,
+  alici_id uuid not null references public.profiller(id) on delete cascade,
+  yapan_id uuid not null references public.profiller(id) on delete cascade,
+  tur text not null check (tur in ('begeni','takip','yorum','repost')),
+  gonderi_id bigint references public.gonderiler(id) on delete cascade,
+  okundu boolean not null default false,
+  olusturma timestamptz not null default now()
+);
+create index if not exists bildirimler_alici on public.bildirimler (alici_id, olusturma desc);
+alter table public.bildirimler enable row level security;
+revoke insert, update on public.bildirimler from anon, authenticated;
+grant update (okundu) on public.bildirimler to authenticated;
+drop policy if exists "bildirim kendin gör" on public.bildirimler;
+create policy "bildirim kendin gör" on public.bildirimler for select to authenticated using ((select auth.uid()) = alici_id);
+drop policy if exists "bildirim kendin okundu" on public.bildirimler;
+create policy "bildirim kendin okundu" on public.bildirimler for update to authenticated
+  using ((select auth.uid()) = alici_id) with check ((select auth.uid()) = alici_id);
+drop policy if exists "bildirim kendin sil" on public.bildirimler;
+create policy "bildirim kendin sil" on public.bildirimler for delete to authenticated using ((select auth.uid()) = alici_id);
+
+create schema if not exists ozel;
+revoke all on schema ozel from anon, authenticated;
+create or replace function ozel.bildirim_olustur() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare alici uuid; yapan uuid; t text; gid bigint;
+begin
+  if TG_TABLE_NAME = 'takipler' then alici := new.takip_edilen; yapan := new.takip_eden; t := 'takip'; gid := null;
+  else
+    gid := new.gonderi_id; yapan := new.kullanici_id;
+    select kullanici_id into alici from public.gonderiler where id = gid;
+    t := case TG_TABLE_NAME when 'begeniler' then 'begeni' when 'yorumlar' then 'yorum' else 'repost' end;
+  end if;
+  if alici is null or alici = yapan then return new; end if;
+  if exists (select 1 from public.engeller where engelleyen = alici and engellenen = yapan) then return new; end if;
+  if t <> 'yorum' then delete from public.bildirimler where alici_id = alici and yapan_id = yapan and tur = t and gonderi_id is not distinct from gid; end if;
+  insert into public.bildirimler (alici_id, yapan_id, tur, gonderi_id) values (alici, yapan, t, gid);
+  return new;
+end; $$;
+revoke all on function ozel.bildirim_olustur() from public, anon, authenticated;
+drop trigger if exists bildirim_begeni on public.begeniler;
+create trigger bildirim_begeni after insert on public.begeniler for each row execute function ozel.bildirim_olustur();
+drop trigger if exists bildirim_takip on public.takipler;
+create trigger bildirim_takip after insert on public.takipler for each row execute function ozel.bildirim_olustur();
+drop trigger if exists bildirim_yorum on public.yorumlar;
+create trigger bildirim_yorum after insert on public.yorumlar for each row execute function ozel.bildirim_olustur();
+drop trigger if exists bildirim_repost on public.repostlar;
+create trigger bildirim_repost after insert on public.repostlar for each row execute function ozel.bildirim_olustur();
+
+create or replace view public.bildirim_akis with (security_invoker = on) as
+select b.id, b.alici_id, b.yapan_id, b.tur, b.gonderi_id, b.okundu, b.olusturma,
+  p.kullanici_adi as yapan_adi, p.avatar_yol as yapan_avatar, g.foto_yol, g.medya_tur,
+  left(g.metin, 60) as gonderi_ozet,
+  case when b.tur = 'yorum' then (select left(y.metin, 80) from public.yorumlar y
+    where y.gonderi_id = b.gonderi_id and y.kullanici_id = b.yapan_id order by y.olusturma desc limit 1) end as yorum_ozet
+from public.bildirimler b join public.profiller p on p.id = b.yapan_id
+left join public.gonderiler g on g.id = b.gonderi_id;
+
+-- Mesajlar
+create table if not exists public.mesajlar (
+  id bigint generated always as identity primary key,
+  gonderen_id uuid not null references public.profiller(id) on delete cascade,
+  alici_id uuid not null references public.profiller(id) on delete cascade,
+  metin text check (char_length(metin) <= 1000),
+  gonderi_id bigint references public.gonderiler(id) on delete set null,
+  okundu boolean not null default false,
+  olusturma timestamptz not null default now(),
+  check (gonderen_id <> alici_id),
+  check (char_length(coalesce(metin,'')) > 0 or gonderi_id is not null)
+);
+create index if not exists mesajlar_alici on public.mesajlar (alici_id, olusturma desc);
+create index if not exists mesajlar_gonderen on public.mesajlar (gonderen_id, olusturma desc);
+alter table public.mesajlar enable row level security;
+revoke update on public.mesajlar from anon, authenticated;
+grant update (okundu) on public.mesajlar to authenticated;
+drop policy if exists "mesaj taraflar görür" on public.mesajlar;
+create policy "mesaj taraflar görür" on public.mesajlar for select to authenticated
+  using ((select auth.uid()) = gonderen_id or (select auth.uid()) = alici_id);
+drop policy if exists "mesaj gönder" on public.mesajlar;
+create policy "mesaj gönder" on public.mesajlar for insert to authenticated
+  with check ((select auth.uid()) = gonderen_id and not exists (select 1 from public.engeller e
+    where (e.engelleyen = alici_id and e.engellenen = gonderen_id) or (e.engelleyen = gonderen_id and e.engellenen = alici_id)));
+drop policy if exists "mesaj okundu" on public.mesajlar;
+create policy "mesaj okundu" on public.mesajlar for update to authenticated
+  using ((select auth.uid()) = alici_id) with check ((select auth.uid()) = alici_id);
+drop policy if exists "mesaj gönderen siler" on public.mesajlar;
+create policy "mesaj gönderen siler" on public.mesajlar for delete to authenticated using ((select auth.uid()) = gonderen_id);
+
+alter table public.sikayetler add column if not exists mesaj_id bigint references public.mesajlar(id) on delete cascade;
+alter table public.sikayetler add column if not exists kullanici_id uuid references public.profiller(id) on delete cascade;
