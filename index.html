@@ -722,6 +722,8 @@ html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:br
 .tg-pin{width:34px;height:34px;border-radius:50%;border:3px solid #f97316;background:#fff7ed;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.45);font-size:17px}
 .tg-pin img{width:100%;height:100%;object-fit:cover}
 .tg-pop .pay-bas{flex-wrap:wrap;gap:2px 8px;padding-right:18px}
+.ben-pin{width:30px;height:30px;border-radius:50%;background:#facc15;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.ben-pin.acik{border-color:#f97316}
 .tg-pop h4{margin:8px 0 4px;font-size:15px}
 .tg-foto{width:100%;max-height:160px;object-fit:cover;border-radius:10px;margin-top:6px;display:block}
 .tg-bilgi{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
@@ -2837,8 +2839,9 @@ function tutusModalAc(){ $("#tutus-konum").textContent=secilenKonum[0]+", "+seci
 function tutusKatmaniCiz(){
   if(!K.tutus) return; K.tutus.grup.clearLayers();
   gunluk.forEach(k=>{ const t=turBul(k.tur);
-    L.circleMarker(k.k,{radius:7,color:"#fff",weight:2.5,fillColor:"#facc15",fillOpacity:1,bubblingMouseEvents:false})
-     .bindPopup('<div class="pp"><h4>'+esc(t?t.ad:"Nokta")+' × '+esc(k.adet)+'</h4><div class="alt">'+esc(k.tarih)+' · '+esc(RUZGARLAR[k.ruzgar]?.ad||"")+(k.takim&&TAKIMLAR[k.takim]?' · '+TAKIMLAR[k.takim].kisa:'')+'</div>'+(k.not?'<p>'+esc(k.not)+'</p>':'')
+    L.marker(k.k,{zIndexOffset:500,icon:L.divIcon({className:"",html:'<div class="ben-pin'+(k.gid?' acik':'')+'">🐟</div>',iconSize:[30,30],iconAnchor:[15,15]})})
+     .on("popupopen",ev=>{ const im=ev.popup.getElement().querySelector("[data-gfoto-pop]"); if(im) gFotoUrl(k.id).then(u=>{ if(u) im.src=u; else im.remove(); }); })
+     .bindPopup('<div class="pp tg-pop"><div class="soluk kucuk">📓 Av günlüğüm</div>'+(k.foto?'<img class="tg-foto" data-gfoto-pop="1" alt="Tutuş fotoğrafı">':'')+'<h4>'+esc(t?t.ad:"Nokta")+' × '+esc(k.adet)+'</h4><div class="alt">'+esc(k.tarih)+' · '+esc(RUZGARLAR[k.ruzgar]?.ad||"")+(k.takim&&TAKIMLAR[k.takim]?' · '+TAKIMLAR[k.takim].kisa:'')+(k.su?' · su: '+esc(k.su):'')+'</div>'+(k.not?'<p>'+esc(k.not)+'</p>':'')
        +'<div class="tg-eylem">'+(k.gid?'<span class="cip yesil">🌍 Herkese açık</span><button data-tg-gid="'+esc(k.gid)+'" data-tg-uid="'+esc(k.uid||"")+'">Gönderiyi aç</button>':'<span class="cip">🔒 Yalnız sen</span><button data-tg-yayinla="'+esc(k.id)+'">Herkese göster</button>')+'</div></div>').addTo(K.tutus.grup); });
   tgCiz();
 }
