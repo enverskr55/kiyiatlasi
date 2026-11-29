@@ -189,6 +189,21 @@ label.lbl{font-size:11.5px;font-weight:600;color:var(--metin3);text-transform:up
 .bolge-kutu button{border:none;cursor:pointer;font:600 12px/1 system-ui,sans-serif;padding:7px 11px;border-radius:999px;background:rgba(10,28,42,.72);color:#e6f1f5;box-shadow:0 2px 8px rgba(0,0,0,.25);backdrop-filter:blur(6px);white-space:nowrap}
 .bolge-kutu button small{font-weight:500;opacity:.7;margin-left:4px}
 .bolge-kutu button.secili{background:#14a39a;color:#fff}
+.bolge-kutu button[data-pay].secili{background:#e0782a}
+#harita-notu{display:none;position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:800;background:rgba(10,28,42,.85);color:#fff;font:500 12px system-ui,sans-serif;padding:7px 12px;border-radius:10px;max-width:86%;text-align:center}
+.pay-pin{width:42px;height:42px;border-radius:50%;border:3px solid #fff;background:#e0782a;box-shadow:0 2px 8px rgba(0,0,0,.4);overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font:700 16px system-ui,sans-serif;position:relative}
+.pay-pin img{width:100%;height:100%;object-fit:cover}
+.pay-pin b{position:absolute;right:-2px;bottom:-2px;background:#0a1c2a;color:#fff;font-size:10px;border-radius:999px;padding:1px 5px;border:2px solid #fff}
+.pay-popup .leaflet-popup-content{margin:10px 12px}
+.pay-liste{max-height:320px;overflow:auto}
+.pay-oge+.pay-oge{border-top:1px solid #e3eaee;margin-top:10px;padding-top:10px}
+.pay-bas{display:flex;align-items:center;gap:6px;margin-bottom:6px}.pay-bas .soluk{margin-left:auto}
+.pay-kisi{border:none;background:none;padding:0;display:flex;align-items:center;gap:6px;font:600 13px system-ui,sans-serif;cursor:pointer;color:#0f2230}
+.pay-kisi .avatar{width:24px;height:24px;font-size:11px}
+.pay-oge img{width:100%;border-radius:8px;display:block;margin-bottom:6px;max-height:220px;object-fit:cover}
+.pay-oge p{margin:4px 0 0;font-size:13px;line-height:1.45;white-space:pre-wrap}
+.p-yalniz-yazi{font-size:17px;line-height:1.5;padding:6px 2px}
+.leaflet-control-rotate a{background:#fff;border-radius:8px}
 .bolge-kutu button[data-bolge="acik"].secili{background:#1f6aa8}
 .dsayi{font:800 12px/16px system-ui,sans-serif;text-align:center;color:#fff!important;-webkit-text-stroke:3px #06202e;paint-order:stroke fill;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 .dsayi.d0{font-size:10px;opacity:.8}.dsayi.d50{font-size:13px;color:#bfe0ff!important}
@@ -736,6 +751,7 @@ header{padding-top:env(safe-area-inset-top);height:calc(58px + env(safe-area-ins
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"></script>
 <script src="ayar.js"></script>
 <script src="veri.js"></script>
 <script>
@@ -1179,17 +1195,13 @@ function haritaKur(){
     $("#harita").innerHTML='<div style="padding:40px;color:#0a1c2a;text-align:center">Harita kütüphanesi yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.</div>';
     cevrimdisi=true; durumGuncelle(); return;
   }
-  harita=L.map("harita",{zoomControl:false,minZoom:7,maxZoom:18,preferCanvas:false});
+  harita=L.map("harita",{zoomControl:false,minZoom:7,maxZoom:18,preferCanvas:false,
+    rotate:true,bearing:0,touchRotate:true,shiftKeyRotate:true,rotateControl:{closeOnZeroBearing:true,position:"bottomright"}});
   harita.fitBounds([[41.0,34.5],[42.05,37.9]]);
   L.control.zoom({position:"bottomright"}).addTo(harita);
   L.control.scale({imperial:false,position:"bottomright"}).addTo(harita);
-  harita.createPane("derinlik").style.zIndex=350;
-  harita.createPane("karagolge").style.zIndex=410; harita.getPane("karagolge").style.pointerEvents="none";
-  harita.createPane("kara").style.zIndex=420;
-  harita.createPane("tatli").style.zIndex=425;
-  harita.createPane("habitat").style.zIndex=430;
-  harita.createPane("izobat").style.zIndex=360;
-  harita.createPane("kiyicizgi").style.zIndex=435; harita.getPane("kiyicizgi").style.pointerEvents="none";
+  const pane=(ad,z,gecirgen)=>{ const p=harita.createPane(ad,harita._rotatePane||undefined); p.style.zIndex=z; if(gecirgen) p.style.pointerEvents="none"; return p; };
+  pane("derinlik",350); pane("karagolge",410,1); pane("kara",420); pane("tatli",425); pane("habitat",430); pane("izobat",360); pane("kiyicizgi",435,1);
 
   altliklar.uydu=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,attribution:"Uydu © Esri, Maxar, Earthstar Geographics"});
   altliklar.osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap katkıcıları"});
@@ -1228,9 +1240,10 @@ function haritaKur(){
   harita.on("zoomend moveend",derinSayiCiz);
   K.derinSayi.grup.on("add",derinSayiCiz);
   const bs=document.createElement("div"); bs.className="bolge-kutu";
-  bs.id="bolge-sec"; bs.innerHTML='<button data-bolge="kiyi" title="Kıyı balıkçılığı: 0–50 m derinlikler">Kıyı<small>0–50 m</small></button><button data-bolge="acik" title="Açık deniz balıkçılığı: 50 m ve daha derin">Açık deniz<small>50 m+</small></button>';
+  bs.id="bolge-sec"; bs.innerHTML='<button data-bolge="kiyi" title="Kıyı balıkçılığı: 0–50 m derinlikler">Kıyı<small>0–50 m</small></button><button data-bolge="acik" title="Açık deniz balıkçılığı: 50 m ve daha derin">Açık deniz<small>50 m+</small></button><button data-pay title="Kullanıcıların konum ekleyerek yaptığı paylaşımlar">Paylaşımlar</button>';
   $("#harita").parentNode.appendChild(bs); L.DomEvent.disableClickPropagation(bs);
-  bs.addEventListener("click",e=>{const b=e.target.closest("button"); if(b) bolgeDegis(b.dataset.bolge);});
+  bs.addEventListener("click",e=>{const b=e.target.closest("button"); if(!b) return; if(b.dataset.pay!=null) return payDegis(b); bolgeDegis(b.dataset.bolge);});
+  window.addEventListener("paylasim-degisti",()=>{ if(PAY.acik) payCiz(); });
   setTimeout(bolgeUygula,0);
   harita.on("click",e=>{
     const p=[+e.latlng.lat.toFixed(5),+e.latlng.lng.toFixed(5)];
@@ -1467,6 +1480,36 @@ function bolgeCiz(){
   const kiyiMod=BOLGE.kiyi, acikMod=BOLGE.acik&&!BOLGE.kiyi;
   L.polygon(halka,{pane:"derinlik",stroke:false,fillColor:acikMod?"#06202e":"#14a39a",fillOpacity:acikMod?.45:kiyiMod?.14:.08,interactive:false}).addTo(g);
 }
+/* ---------- Paylaşımlar katmanı ---------- */
+const PAY={acik:false,grup:L.layerGroup(),liste:[]};
+function payDegis(b){ PAY.acik=!PAY.acik; b.classList.toggle("secili",PAY.acik);
+  if(PAY.acik){ PAY.grup.addTo(harita); payCiz(); } else { PAY.grup.remove(); PAY.grup.clearLayers(); } }
+window.payAc=()=>{ const b=document.querySelector("#bolge-sec [data-pay]"); if(b&&!PAY.acik) payDegis(b); };
+async function payCiz(){
+  if(typeof window.paylasimHaritaVeri!=="function") return;
+  let l=[]; try{ l=await window.paylasimHaritaVeri(); }catch(e){ return; }
+  if(!PAY.acik) return;
+  PAY.grup.clearLayers(); PAY.liste=l;
+  const gr=new Map(); l.forEach(g=>{ const k=g.enlem+","+g.boylam; if(!gr.has(k)) gr.set(k,[]); gr.get(k).push(g); });
+  gr.forEach((arr,k)=>{ const [la,lo]=k.split(",").map(Number), g=arr[0];
+    const ic=g.fotoUrl?'<img src="'+esc(g.fotoUrl)+'" alt="">':'<span>'+esc((g.kullanici_adi||"?")[0].toUpperCase())+'</span>';
+    L.marker([la,lo],{icon:L.divIcon({className:"",html:'<div class="pay-pin">'+ic+(arr.length>1?'<b>'+arr.length+'</b>':'')+'</div>',iconSize:[42,42],iconAnchor:[21,21]})})
+      .bindPopup(()=>payPopup(arr),{maxWidth:270,minWidth:220,className:"pay-popup"}).addTo(PAY.grup);
+  });
+  if(!l.length) haritaNotu("Haritada henüz konumlu paylaşım yok. Paylaşırken “Konum ekle”yi seç.");
+}
+function haritaNotu(m){ let d=document.getElementById("harita-notu"); if(!d){ d=document.createElement("div"); d.id="harita-notu"; $("#harita").parentNode.appendChild(d); }
+  d.textContent=m; d.style.display="block"; clearTimeout(haritaNotu.t); haritaNotu.t=setTimeout(()=>d.style.display="none",4000); }
+function payPopup(arr){
+  return '<div class="pay-liste">'+arr.map(g=>'<div class="pay-oge">'
+    +'<div class="pay-bas"><button class="pay-kisi" data-kisi="'+esc(g.kullanici_id||"")+'"><span class="avatar">'+esc((g.kullanici_adi||"?")[0].toUpperCase())+'</span>@'+esc(g.kullanici_adi)+'</button><span class="soluk kucuk">'+esc(g.zaman||"")+'</span></div>'
+    +(g.fotoUrl?'<img src="'+esc(g.fotoUrl)+'" alt="'+esc(g.tur||"Paylaşım")+'">':'')
+    +(g.tur?'<span class="cip yesil">'+esc(g.tur)+'</span>':'')
+    +(g.metin?'<p>'+esc(g.metin)+'</p>':'')+'</div>').join("")+'</div>'
+    +'<p class="soluk kucuk" style="margin:6px 0 0">Konum yaklaşıktır (~1 km).</p>';
+}
+document.addEventListener("click",e=>{ const b=e.target.closest(".pay-kisi"); if(!b) return; if(b.dataset.kisi&&window.paylasimProfilAc) window.paylasimProfilAc(b.dataset.kisi); else location.hash="#paylasim"; });
+
 function bolgeDegis(mod){ BOLGE[mod]=!BOLGE[mod]; bolgeUygula(); }
 function bolgeUygula(){
   $$("#bolge-sec button").forEach(b=>b.classList.toggle("secili",!!BOLGE[b.dataset.bolge]));

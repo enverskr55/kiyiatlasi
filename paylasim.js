@@ -8,7 +8,7 @@ const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ik=(id)=>'<svg class="ik"><use href="#i-'+id+'"/></svg>';
 let sb=null, ben=null, benProfil=null, mod="herkes", profilId=null, hazir=false, secilenFoto=null, onizlemeUrl=null;
-const urlHavuzu=[];
+const urlHavuzu=[], haritaHavuzu=[];
 
 /* ---------- zaman ---------- */
 function once(t){
@@ -54,9 +54,12 @@ const yerel={
   async islem(tip,f){ const db=await this.db(); return new Promise((res,rej)=>{ const t=db.transaction("gonderi",tip), r=f(t.objectStore("gonderi")); t.oncomplete=()=>res(r&&r.result); t.onerror=()=>rej(t.error); }); },
   async listele(){ const l=await this.islem("readonly",s=>s.getAll())||[]; l.sort((a,b)=>b.id-a.id);
     urlHavuzu.splice(0).forEach(u=>URL.revokeObjectURL(u));
-    return l.map(g=>{ const u=URL.createObjectURL(g.blob); urlHavuzu.push(u); return Object.assign({},g,{kullanici_adi:"sen",fotoUrl:u,benim:true,begeni_sayisi:g.begendim?1:0}); }); },
+    return l.map(g=>{ let u=null; if(g.blob){ u=URL.createObjectURL(g.blob); urlHavuzu.push(u); } return Object.assign({},g,{kullanici_adi:"sen",fotoUrl:u,benim:true,begeni_sayisi:g.begendim?1:0}); }); },
   paylas(o){ return this.islem("readwrite",s=>s.put({id:Date.now(),blob:o.blob,metin:o.metin,tur:o.tur,enlem:o.enlem,boylam:o.boylam,olusturma:new Date().toISOString(),begendim:false})); },
   sil(id){ return this.islem("readwrite",s=>s.delete(id)); },
+  async haritaListe(){ const l=(await this.islem("readonly",s=>s.getAll())||[]).filter(g=>g.enlem!=null);
+    haritaHavuzu.splice(0).forEach(u=>URL.revokeObjectURL(u));
+    return l.map(g=>{ let u=null; if(g.blob){ u=URL.createObjectURL(g.blob); haritaHavuzu.push(u); } return Object.assign({},g,{kullanici_adi:"sen",fotoUrl:u,benim:true}); }); },
   async begen(g){ const l=await this.islem("readonly",s=>s.get(g.id)); l.begendim=!l.begendim; return this.islem("readwrite",s=>s.put(l)); }
 };
 
@@ -78,14 +81,19 @@ const canli={
       const ids=(t.data||[]).map(x=>x.takip_edilen); if(!ids.length) return []; q=q.in("kullanici_id",ids); }
     else if(mod==="benim"){ if(!ben) return []; q=q.eq("kullanici_id",ben.id); }
     const {data,error}=await q; if(error) throw error;
-    return data.map(g=>Object.assign(g,{fotoUrl:fotoUrl(g.foto_yol),benim:ben&&g.kullanici_id===ben.id}));
+    return data.map(g=>Object.assign(g,{fotoUrl:g.foto_yol?fotoUrl(g.foto_yol):null,benim:ben&&g.kullanici_id===ben.id}));
+  },
+  async haritaListe(){
+    const {data,error}=await sb.from("akis").select("*").not("enlem","is",null).order("olusturma",{ascending:false}).limit(300); if(error) throw error;
+    return data.map(g=>Object.assign(g,{fotoUrl:g.foto_yol?fotoUrl(g.foto_yol):null,benim:ben&&g.kullanici_id===ben.id}));
   },
   async paylas(o){
-    const yol=ben.id+"/"+Date.now()+".jpg";
-    const y=await sb.storage.from("fotograflar").upload(yol,o.blob,{contentType:"image/jpeg"}); if(y.error) throw y.error;
+    let yol=null;
+    if(o.blob){ yol=ben.id+"/"+Date.now()+".jpg";
+      const y=await sb.storage.from("fotograflar").upload(yol,o.blob,{contentType:"image/jpeg"}); if(y.error) throw y.error; }
     const r=await sb.from("gonderiler").insert({kullanici_id:ben.id,metin:o.metin,tur:o.tur,foto_yol:yol,enlem:o.enlem,boylam:o.boylam}); if(r.error) throw r.error;
   },
-  async sil(id,g){ await sb.storage.from("fotograflar").remove([g.foto_yol]); const r=await sb.from("gonderiler").delete().eq("id",id); if(r.error) throw r.error; },
+  async sil(id,g){ if(g.foto_yol) await sb.storage.from("fotograflar").remove([g.foto_yol]); const r=await sb.from("gonderiler").delete().eq("id",id); if(r.error) throw r.error; },
   async begen(g){ if(!ben) return girisIste();
     const r=g.begendim?await sb.from("begeniler").delete().eq("kullanici_id",ben.id).eq("gonderi_id",g.id):await sb.from("begeniler").insert({kullanici_id:ben.id,gonderi_id:g.id}); if(r.error) throw r.error; },
   async takipDurum(uid){ if(!ben) return false; const {count}=await sb.from("takipler").select("*",{count:"exact",head:true}).eq("takip_eden",ben.id).eq("takip_edilen",uid); return count>0; },
@@ -167,10 +175,10 @@ function gonderiHtml(g){
   return '<article class="kart p-gonderi" data-id="'+g.id+'">'
     +'<header><button class="p-kisi" data-kisi="'+esc(g.kullanici_id||"")+'"><span class="avatar">'+esc((g.kullanici_adi||"?")[0].toUpperCase())+'</span><b>@'+esc(g.kullanici_adi)+'</b></button><span class="soluk kucuk">'+once(g.olusturma)+'</span>'
     +'<button class="p-menu" data-menu="'+g.id+'" aria-label="Seçenekler">⋯</button></header>'
-    +'<img src="'+esc(g.fotoUrl)+'" alt="'+esc(g.tur||"Paylaşılan fotoğraf")+'" loading="lazy">'
+    +(g.fotoUrl?'<img src="'+esc(g.fotoUrl)+'" alt="'+esc(g.tur||"Paylaşılan fotoğraf")+'" loading="lazy">':'')
     +'<div class="p-govde"><div class="p-eylem"><button class="p-begen'+(g.begendim?" aktif":"")+'" data-begen="'+g.id+'">'+ik("kalp")+' <span>'+(g.begeni_sayisi||0)+'</span></button>'
     +'<button data-dis="'+g.id+'">'+ik("paylas")+' Paylaş</button>'+tur+konum+'</div>'
-    +(g.metin?'<p>'+esc(g.metin)+'</p>':"")+'</div></article>';
+    +(g.metin?'<p'+(g.fotoUrl?'':' class="p-yalniz-yazi"')+'>'+esc(g.metin)+'</p>':"")+'</div></article>';
 }
 let sonListe=[];
 async function akisYenile(){
@@ -198,6 +206,8 @@ function profilAc(uid){ if(!CANLI||!uid) return; profilId=uid; $("#gorunum-payla
 
 async function disPaylas(g){
   try{
+    if(!g.fotoUrl){ const t=(g.metin||"")+" #KıyıAtlası";
+      if(navigator.share) await navigator.share({text:t}); else { await navigator.clipboard.writeText(t); bildir("Yazı panoya kopyalandı."); } return; }
     const blob=await (await fetch(g.fotoUrl)).blob();
     const alt="Kıyı Atlası · "+(g.tur?g.tur+" · ":"")+new Date(g.olusturma).toLocaleDateString("tr-TR");
     const son=await yaziliFoto(blob,g.metin||"",alt);
@@ -216,7 +226,7 @@ function menuAc(g,btn){
   btn.parentNode.appendChild(m);
   m.onclick=async e=>{ const k=e.target.dataset.e; if(!k) return; m.remove();
     try{
-      if(k==="sil"){ if(!confirmSor("Gönderi silinsin mi?")) return; await api().sil(g.id,g); bildir("Gönderi silindi."); akisYenile(); }
+      if(k==="sil"){ if(!confirmSor("Gönderi silinsin mi?")) return; await api().sil(g.id,g); bildir("Gönderi silindi."); akisYenile(); degisti(); }
       if(k==="sikayet"){ const n=prompt("Şikâyet nedeni (ör. uygunsuz içerik, spam, yasak av):",""); if(n==null) return; await canli.sikayet(g,n.slice(0,300)); bildir("Teşekkürler, şikâyetin incelenecek."); }
       if(k==="engelle"){ await canli.engelle(g.kullanici_id); bildir("@"+g.kullanici_adi+" engellendi. Gönderilerini artık görmeyeceksin."); akisYenile(); }
     }catch(x){ bildir("İşlem yapılamadı: "+x.message,1); }
@@ -235,7 +245,7 @@ function yeniKur(){
       $("#p-foto-kaldir").onclick=()=>{ secilenFoto=null; $("#p-onizleme").innerHTML=""; $("#p-foto").value=""; };
     }catch(x){ bildir("Fotoğraf açılamadı.",1); } };
   $("#p-gonder").onclick=async()=>{
-    if(!secilenFoto) return bildir("Önce bir fotoğraf çek ya da seç.",1);
+    if(!secilenFoto&&!$("#p-metin").value.trim()) return bildir("Bir fotoğraf ekle ya da birkaç satır yaz.",1);
     if(CANLI&&!(ben&&benProfil)) return girisIste();
     const b=$("#p-gonder"); b.disabled=true; b.textContent="Paylaşılıyor…";
     try{
@@ -245,7 +255,7 @@ function yeniKur(){
       if(enlem!=null){ enlem=Math.round(enlem*100)/100; boylam=Math.round(boylam*100)/100; } // ~1 km: tam av noktası paylaşılmaz
       await api().paylas({blob:secilenFoto,metin:$("#p-metin").value.trim().slice(0,1000),tur:$("#p-tur").value||null,enlem,boylam});
       secilenFoto=null; $("#p-onizleme").innerHTML=""; $("#p-foto").value=""; $("#p-metin").value=""; $("#p-tur").value="";
-      bildir("Paylaşıldı."); mod=CANLI?"herkes":mod; profilId=null; sekmeIsaretle(); akisYenile();
+      bildir("Paylaşıldı."); degisti(); mod=CANLI?"herkes":mod; profilId=null; sekmeIsaretle(); akisYenile();
     }catch(x){ bildir(x.code===1?"Konum izni verilmedi.":"Paylaşılamadı: "+(x.message||x),1); }
     b.disabled=false; b.innerHTML=ik("gonder")+" Paylaş";
   };
@@ -262,7 +272,7 @@ async function basla(){
     const t=e.target.closest("button"); if(!t) return; const id=+t.dataset.begen||+t.dataset.dis||+t.dataset.menu;
     const g=sonListe.find(x=>x.id==(t.dataset.begen||t.dataset.dis||t.dataset.menu));
     if(t.dataset.kisi) return profilAc(t.dataset.kisi);
-    if(t.dataset.git){ const [la,lo]=t.dataset.git.split(",").map(Number); location.hash="#harita"; setTimeout(()=>{ if(typeof harita!=="undefined"&&harita) harita.setView([la,lo],13); },150); return; }
+    if(t.dataset.git){ const [la,lo]=t.dataset.git.split(",").map(Number); location.hash="#harita"; setTimeout(()=>{ if(typeof harita!=="undefined"&&harita) harita.setView([la,lo],13); if(window.payAc) window.payAc(); },150); return; }
     if(!g) return;
     if(t.dataset.begen) api().begen(g).then(akisYenile).catch(x=>bildir(x.message,1));
     if(t.dataset.dis) disPaylas(g);
@@ -278,5 +288,11 @@ async function basla(){
   }
   hesapCiz(); akisYenile();
 }
-window.paylasimGoster=basla;
+const degisti=()=>window.dispatchEvent(new Event("paylasim-degisti"));
+let baslaP=null; const baslat=()=>baslaP||(baslaP=basla());
+window.paylasimGoster=baslat;
+// Harita katmanı için: konumu olan gönderiler
+window.paylasimHaritaVeri=async()=>{ await baslat(); const l=CANLI?(sb?await canli.haritaListe():[]):await yerel.haritaListe();
+  return l.map(g=>Object.assign(g,{zaman:once(g.olusturma)})); };
+window.paylasimProfilAc=uid=>{ location.hash="#paylasim"; setTimeout(()=>{ baslat().then(()=>profilAc(uid)); },150); };
 })();

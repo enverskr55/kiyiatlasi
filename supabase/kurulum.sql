@@ -15,7 +15,7 @@ create table if not exists public.gonderiler (
   kullanici_id uuid not null references public.profiller(id) on delete cascade,
   metin text check (char_length(metin) <= 1000),
   tur text,
-  foto_yol text not null,
+  foto_yol text,               -- boş olabilir: yalnızca yazı paylaşımı
   enlem double precision,      -- yaklaşık (~1 km'ye yuvarlanmış) konum, isteğe bağlı
   boylam double precision,
   gizli boolean not null default false,  -- şikâyet sonrası yönetici gizleyebilir
@@ -109,3 +109,9 @@ begin
 end; $$;
 revoke all on function public.hesabimi_sil() from public;
 grant execute on function public.hesabimi_sil() to authenticated;
+
+-- Fotoğraf ya da yazıdan en az biri olmalı (önceki sürümü kurduysan bu blok da günceller)
+alter table public.gonderiler alter column foto_yol drop not null;
+alter table public.gonderiler drop constraint if exists gonderi_bos_olmasin;
+alter table public.gonderiler add constraint gonderi_bos_olmasin
+  check (foto_yol is not null or char_length(coalesce(metin, '')) > 0);
