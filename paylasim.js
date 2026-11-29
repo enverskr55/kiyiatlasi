@@ -401,6 +401,7 @@ async function basla(){
 const degisti=()=>window.dispatchEvent(new Event("paylasim-degisti"));
 let baslaP=null; const baslat=()=>baslaP||(baslaP=basla());
 window.paylasimGoster=baslat;
+if(location.hash==="#paylasim") baslat();  // sayfa doğrudan bu sekmede açıldıysa
 // Harita katmanı için: konumu olan gönderiler
 window.paylasimHaritaVeri=async()=>{ await baslat(); const l=CANLI?(sb?await canli.haritaListe():[]):await yerel.haritaListe();
   return l.map(g=>Object.assign(g,{zaman:once(g.olusturma)})); };
