@@ -658,6 +658,7 @@ const degisti=()=>window.dispatchEvent(new Event("paylasim-degisti"));
 let baslaP=null; const baslat=()=>baslaP||(baslaP=basla());
 window.paylasimGoster=baslat;
 if(CANLI||location.hash==="#paylasim") baslat();  // canlıda açılışta oturumu kontrol et, giriş ekranını göster
+{ const ilk=location.hash.slice(1); if(["profil","bildirimler","mesajlar"].includes(ilk)) sosyalGoster(ilk); }
 // Harita katmanı için: konumu olan gönderiler
 window.paylasimHaritaVeri=async()=>{ await baslat(); const l=CANLI?(sb?await canli.haritaListe():[]):await yerel.haritaListe();
   return l.map(g=>Object.assign(g,{zaman:once(g.olusturma)})); };
