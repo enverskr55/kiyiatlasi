@@ -1092,7 +1092,7 @@ html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:br
 <script src="ayar.js?v=11"></script>
 <script src="veri.js"></script>
 <script src="tr-veri.js?v=27"></script>
-<script src="turkiye.js?v=32"></script>
+<script src="turkiye.js?v=33"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1695,7 +1695,7 @@ function haritaKur(){
     +lj.filter(([k,h])=>h.tatli).map(([k,h])=>'<div class="katman" style="cursor:default"><span class="renk" style="background:'+h.renk+'"></span>'+h.ad+'</div>').join("");
 
   harita.on("zoomstart",()=>{ const p=harita.getPane("izobat"); if(p) p.style.visibility="hidden"; });
-  let ilZ=harita.getZoom(); harita.on("zoomend",()=>{ const z=harita.getZoom(); if((z<7)!==(ilZ<7)) TR.ilSinirCiz(); ilZ=z; });
+  harita.on("zoomend",()=>{ TR.zoomUygula(); });
   setTimeout(()=>{ TR_UI.etiket(); TR_UI.yukleSirayla(TR.secim); },0);
   harita.on("zoomend moveend",()=>{ derinSayiCiz(); const p=harita.getPane("izobat"); if(p) p.style.visibility=""; });
   K.derinSayi.grup.on("add",derinSayiCiz);
@@ -1746,8 +1746,9 @@ function katmanListesi(){
     const lab=document.createElement("label"); lab.className="katman"+(pasif?" pasif":"");
     lab.innerHTML='<input type="checkbox" '+(o.acik&&!pasif?"checked":"")+'><span class="renk" style="background:'+o.renk+';'+(o.renk==="#ffffff"?"border:1px solid #9ab":"")+'"></span><span>'+o.ad+'<small>'+o.alt+'</small></span>';
     const cb=lab.querySelector("input");
-    cb.addEventListener("change",()=>{ o.acik=cb.checked; o.acik?o.grup.addTo(harita):harita.removeLayer(o.grup); });
+    cb.addEventListener("change",()=>{ o.acik=cb.checked; o.acik?o.grup.addTo(harita):harita.removeLayer(o.grup); if(k==="trNokta") TR.zoomUygula(); });
     if(o.acik&&!pasif) o.grup.addTo(harita); else if(harita.hasLayer(o.grup)) harita.removeLayer(o.grup);
+    if(k==="trNokta") TR.zoomUygula();
     kl.appendChild(lab);
   });
   $("#derinlik-lejant-bolum").style.display=cevrimdisi?"none":"";

@@ -255,7 +255,7 @@ function katmanKur(){
   if(typeof harita==="undefined"||!harita) return;
   K.trIl={ad:"İl sınırları",alt:"Seçili iller vurgulanır",renk:"#f8fafc",acik:true,grup:L.layerGroup()};
   K.trSu={ad:"Türkiye iç suları",alt:"Göl, baraj, gölet, kanal, ırmak",renk:"#0891b2",acik:true,grup:L.layerGroup()};
-  K.trNokta={ad:"Mendirek ve iskeleler",alt:"Yüklenen iller · OpenStreetMap",renk:"#8b5cf6",acik:true,grup:L.layerGroup()};
+  K.trNokta={ad:"Mendirek ve iskeleler",alt:"Seçili il · yakınlaşınca görünür",renk:"#8b5cf6",acik:true,grup:L.layerGroup()};
   K.trSu.temel=L.layerGroup().addTo(K.trSu.grup);
   NE_GOL.forEach(g=>{ if(g.b[0]>40.9&&g.b[1]>34.1&&g.b[3]<38.2&&g.b[2]<42.2) return; L.polygon(g.h,{renderer:rc(),color:"#bfe3ff",weight:1,fillColor:SU_RENK[g.tip]||"#0891b2",fillOpacity:.55,interactive:false}).addTo(K.trSu.temel); });
   NE_NEHIR.forEach(n=>n.c.forEach(c=>L.polyline(c,{renderer:rc(),color:"#38bdf8",weight:2,opacity:.8,interactive:false}).addTo(K.trSu.temel)));
@@ -274,13 +274,24 @@ function gorunurlukGuncelle(){
   if(secim.length) K.trSu.grup.removeLayer(K.trSu.temel); else K.trSu.grup.addLayer(K.trSu.temel);
   if(K.kiyi&&K.kiyi.kur){ if(kurGizli()) K.kiyi.grup.removeLayer(K.kiyi.kur); else K.kiyi.grup.addLayer(K.kiyi.kur); }
   if(typeof katmanListesi==="function") try{ katmanListesi(); }catch(e){}
+  zoomUygula();
 }
+// Kıyı verisi il kutusundan geldiği için komşu il ve adaları da içerir; haritada yalnızca ilin kendi sahil şeridi çizilir
+function ilKiyisi(il,cizgiler){
+  const halkalar=il.halka.map(r=>r.concat([r[0]]));
+  const icinde=q=>{ if(!kutuda(q,il.b,.03)) return false; if(il.halka.some(r=>pip(q,r))) return true; return halkalar.some(r=>cizgiUz(q,r)<1.5); };
+  const out=[];
+  cizgiler.forEach(c=>{ let cur=[]; c.forEach(q=>{ if(icinde(q)) cur.push(q); else { if(cur.length>1) out.push(cur); cur=[]; } }); if(cur.length>1) out.push(cur); });
+  return out;
+}
+function zoomUygula(){ if(typeof harita==="undefined"||!harita||!K.trNokta) return; const g=K.trNokta;
+  if(g.acik&&harita.getZoom()>=10) { if(!harita.hasLayer(g.grup)) g.grup.addTo(harita); } else if(harita.hasLayer(g.grup)) harita.removeLayer(g.grup); }
 function katmanEkle(p,v){
   if(!K||!K.trSu) return; const l=K_ILK[p]=[], vis=gorunur(p);
   const ekle=(lay,g)=>{ l.push([lay,g]); if(vis) g.addLayer(lay); };
   v.su.forEach(s=>ekle(L.polygon(s.h,{renderer:rc(),color:"#bfe3ff",weight:1,opacity:.9,fillColor:SU_RENK[s.tip]||"#0891b2",fillOpacity:.55,fillRule:"evenodd",interactive:false}),K.trSu.grup));
   v.ak.forEach(a=>{ const can=a.tip==="canal"; a.c.forEach(c=>ekle(L.polyline(c,{renderer:rc(),color:can?"#93c5fd":"#38bdf8",weight:can?1.6:2,opacity:.9,dashArray:can?"5 3":null,interactive:false}),K.trSu.grup)); });
-  if(v.kiyi.length&&K.kiyi) v.kiyi.forEach(c=>ekle(L.polyline(c,{renderer:rc(),color:"#ffffff",weight:1.4,opacity:.9,interactive:false}),K.kiyi.grup));
+  if(v.kiyi.length&&K.kiyi) ilKiyisi(ILP[p],v.kiyi).forEach(c=>ekle(L.polyline(c,{renderer:rc(),color:"#ffffff",weight:1.4,opacity:.9,interactive:false}),K.kiyi.grup));
   v.nk.forEach(n=>{ const m=L.circleMarker(n.k,{renderer:rc(),radius:5,color:"#fff",weight:1.5,fillColor:n.tip==="balik"?"#16a34a":"#8b5cf6",fillOpacity:.95,bubblingMouseEvents:false});
     m.on("click",e=>{ L.DomEvent.stop(e); if(typeof haritaTik==="function") haritaTik(L.latLng(n.k[0],n.k[1]),{nokta:n}); }); ekle(m,K.trNokta.grup); });
 }
@@ -304,7 +315,7 @@ return {IL,ILP,IL_ADA,KURATOR,DENIZ_AD,HAVZA_AD,NE_GOL,KARA,
   get secim(){ return secim.slice(); }, secimAyarla(l){ secim=[...new Set(l.map(Number))].filter(p=>ILP[p]).sort((a,b)=>a-b); secimKaydet(); ilSinirCiz(); gorunurlukGuncelle(); olay(); },
   secimBolge,ilBolge,turBolgede,secimEtiket,
   ilYukle,yuklu,yukleniyor,durum:p=>YUK[p]||null,ilOzet,
-  katmanKur,ilSinirCiz,gorunurlukGuncelle,kurGizli,SU_RENK,NK_AD,NOKTA,SU,AKAR,yakinNokta,
+  katmanKur,ilSinirCiz,gorunurlukGuncelle,zoomUygula,kurGizli,SU_RENK,NK_AD,NOKTA,SU,AKAR,yakinNokta,
   kutu:kutuHesap,pip,km
 };
 })();
