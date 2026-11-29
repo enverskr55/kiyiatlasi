@@ -196,6 +196,8 @@ label.lbl{font-size:11.5px;font-weight:600;color:var(--metin3);text-transform:up
 .pay-pin b{position:absolute;right:-2px;bottom:-2px;background:#0a1c2a;color:#fff;font-size:10px;border-radius:999px;padding:1px 5px;border:2px solid #fff}
 .pay-popup .leaflet-popup-content{margin:10px 12px}
 .pay-liste{max-height:320px;overflow:auto}
+.pay-baslik{font:700 12px system-ui,sans-serif;color:#0e817a;text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px}
+.pay-oge video{width:100%;border-radius:8px;display:block;margin-bottom:6px;max-height:220px;background:#000}
 .pay-oge+.pay-oge{border-top:1px solid #e3eaee;margin-top:10px;padding-top:10px}
 .pay-bas{display:flex;align-items:center;gap:6px;margin-bottom:6px}.pay-bas .soluk{margin-left:auto}
 .pay-kisi{border:none;background:none;padding:0;display:flex;align-items:center;gap:6px;font:600 13px system-ui,sans-serif;cursor:pointer;color:#0f2230}
@@ -210,12 +212,27 @@ label.lbl{font-size:11.5px;font-weight:600;color:var(--metin3);text-transform:up
 .cip.mavi{background:#dbeafe;color:#1e40af}
 .segment{display:grid;gap:4px;background:var(--cizgi2);padding:3px;border-radius:10px}.segment button{border:none;background:transparent;padding:7px 8px;font-size:13px;justify-content:center;border-radius:8px;color:var(--metin2);font-weight:600}.segment button.secili{background:#fff;color:var(--metin);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .p-icerik{max-width:640px}
-.p-yeni{margin:14px 0 18px}
+.p-yeni{margin:0 0 18px}
+.p-yeni-ac{width:100%;display:flex;align-items:center;gap:10px;padding:12px 14px;margin:6px 0 14px;border-radius:14px;background:#fff;border:1px solid #dbe5ea;color:#5b6f7c;font-size:14px;text-align:left;cursor:pointer}
+.p-yeni-ac span:nth-child(2){flex:1}
+#p-onizleme video{width:100%;max-height:420px;border-radius:12px;display:block;margin-bottom:10px;background:#000}
+.p-gonderi video{width:100%;display:block;max-height:640px;background:#000}
+.p-repost-bas{display:flex;align-items:center;gap:6px;font-size:12px;color:#5b6f7c;padding:8px 12px 0}.p-repost-bas .ik{width:14px;height:14px}
+.p-eylem button[disabled]{opacity:.4}
+.p-rp.aktif{color:#0e817a;border-color:#99e0d6;background:#effcf9}
+.p-kaydet.aktif{color:#b45309;border-color:#fcd9a8;background:#fff8ed}.p-kaydet.aktif .ik{fill:#b45309}
+.p-yorumlar{margin-top:10px;border-top:1px solid #e3eaee;padding-top:10px;display:grid;gap:8px}
+.p-yorum{font-size:13px;line-height:1.45}
+.p-yorum-e{border:none;background:none;padding:0 4px;font-size:11px;color:#8a9aa5;cursor:pointer}
+.p-yorum-yaz{display:flex;gap:6px}.p-yorum-yaz input{flex:1;min-width:0;padding:8px 10px;border:1px solid #cfdbe1;border-radius:10px;font:inherit}
+.p-sayac button{border:none;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+.p-kisi-liste{margin-top:12px;border-top:1px solid #e3eaee;padding-top:10px;display:grid;gap:6px}
+.p-kisi-liste .p-kisi{display:flex;align-items:center;gap:8px;border:none;background:none;padding:4px 0;cursor:pointer;font:600 14px system-ui,sans-serif;color:#0f2230}
 .p-foto-btn{width:100%;justify-content:center;padding:14px;border-style:dashed;margin-bottom:10px;gap:8px}
 #p-onizleme{position:relative}#p-onizleme img{width:100%;max-height:420px;object-fit:cover;border-radius:12px;display:block;margin-bottom:10px}
 #p-foto-kaldir{position:absolute;top:8px;right:8px;border-radius:50%;width:32px;height:32px;padding:0;justify-content:center;background:rgba(0,0,0,.55);color:#fff;border:none}
 .p-satir{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.p-sekme{grid-template-columns:repeat(3,1fr);margin-bottom:14px}
+.p-sekme{grid-template-columns:repeat(4,1fr);margin-bottom:14px;position:sticky;top:0;z-index:5}
 .segment.iki{grid-template-columns:1fr 1fr;margin-bottom:12px}
 .p-gonderi{padding:0;overflow:hidden;margin-bottom:16px;position:relative}
 .p-gonderi header{display:flex;align-items:center;gap:8px;padding:10px 12px}
@@ -398,6 +415,9 @@ header{padding-top:env(safe-area-inset-top);height:calc(58px + env(safe-area-ins
   <symbol id="i-uyari" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></symbol>
   <symbol id="i-tamam" viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></symbol>
   <symbol id="i-kamera" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-yorum" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-repost" viewBox="0 0 24 24"><path d="M4 11V8a2 2 0 0 1 2-2h12M15 3l3 3-3 3M20 13v3a2 2 0 0 1-2 2H6M9 21l-3-3 3-3"/></symbol>
+  <symbol id="i-kaydet" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
   <symbol id="i-kalp" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
   <symbol id="i-paylas" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></symbol>
   <symbol id="i-gonder" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7z"/><path d="M11 13l9-9"/></symbol>
@@ -581,24 +601,21 @@ header{padding-top:env(safe-area-inset-top);height:calc(58px + env(safe-area-ins
   <!-- ================= PAYLAŞIM ================= -->
   <section class="gorunum" id="gorunum-paylasim">
     <div class="icerik p-icerik">
-      <div class="sayfa-bas">
-        <h2>Paylaşım</h2>
-        <p>Tuttuğun balığın ya da avlandığın yerin fotoğrafını çek, birkaç satır yaz, paylaş. Diğer balıkçıları takip et, onların paylaşımlarını gör.</p>
-      </div>
       <div id="p-hesap"></div>
-      <div class="kart p-yeni">
-        <input type="file" id="p-foto" accept="image/*" capture="environment" hidden>
+      <button id="p-yeni-ac" class="p-yeni-ac"><span class="avatar" id="p-yeni-avatar">+</span><span>Ne tuttun? Fotoğraf, video ya da yazı paylaş…</span><svg class="ik"><use href="#i-kamera"/></svg></button>
+      <div class="kart p-yeni" id="p-yeni" hidden>
+        <input type="file" id="p-foto" accept="image/*,video/*" hidden>
         <div id="p-onizleme"></div>
-        <button id="p-foto-btn" class="p-foto-btn"><svg class="ik"><use href="#i-kamera"/></svg>Fotoğraf çek ya da seç</button>
+        <button id="p-foto-btn" class="p-foto-btn"><svg class="ik"><use href="#i-kamera"/></svg>Fotoğraf / video çek ya da seç</button>
         <textarea id="p-metin" rows="3" maxlength="1000" placeholder="Ne tuttun, nerede, hangi takımla? Birkaç satır yaz…"></textarea>
         <div class="p-satir">
           <select id="p-tur"></select>
           <select id="p-konum"><option value="">Konum ekleme</option><option value="harita">Haritada son dokunduğum yer (~1 km)</option><option value="gps">Bulunduğum yer (~1 km)</option></select>
         </div>
-        <p class="soluk kucuk" style="margin:8px 0 0">Konum yaklaşık paylaşılır, tam av noktan gizli kalır. Fotoğraftaki gizli konum bilgisi (EXIF) yüklemeden önce silinir.</p>
+        <p class="soluk kucuk" style="margin:8px 0 0">Konum yaklaşık paylaşılır, tam av noktan gizli kalır. Fotoğraftaki gizli konum bilgisi (EXIF) yüklemeden önce silinir. Video en fazla 60 sn ve 50 MB.</p>
         <button class="ana" id="p-gonder" style="margin-top:12px;width:100%;justify-content:center"><svg class="ik"><use href="#i-gonder"/></svg> Paylaş</button>
       </div>
-      <div class="segment p-sekme" id="p-sekme"><button data-m="herkes" class="secili">Herkes</button><button data-m="takip">Takip ettiklerim</button><button data-m="benim">Benim</button></div>
+      <div class="segment p-sekme" id="p-sekme"><button data-m="herkes" class="secili">Herkes</button><button data-m="takip">Takip ettiklerim</button><button data-m="benim">Benim</button><button data-m="kayit">Kaydedilenler</button></div>
       <div id="p-profil-bas"></div>
       <div id="p-akis"></div>
       <div id="p-bildirim" class="p-bildirim" style="display:none"></div>
@@ -752,7 +769,7 @@ header{padding-top:env(safe-area-inset-top);height:calc(58px + env(safe-area-ins
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"></script>
-<script src="ayar.js"></script>
+<script src="ayar.js?v=10"></script>
 <script src="veri.js"></script>
 <script>
 "use strict";
@@ -1481,32 +1498,36 @@ function bolgeCiz(){
   L.polygon(halka,{pane:"derinlik",stroke:false,fillColor:acikMod?"#06202e":"#14a39a",fillOpacity:acikMod?.45:kiyiMod?.14:.08,interactive:false}).addTo(g);
 }
 /* ---------- Paylaşımlar katmanı ---------- */
-const PAY={acik:false,grup:L.layerGroup(),liste:[]};
+const PAY={acik:false,grup:L.layerGroup(),liste:[],isaret:{},hazirP:null};
 function payDegis(b){ PAY.acik=!PAY.acik; b.classList.toggle("secili",PAY.acik);
-  if(PAY.acik){ PAY.grup.addTo(harita); payCiz(); } else { PAY.grup.remove(); PAY.grup.clearLayers(); } }
-window.payAc=()=>{ const b=document.querySelector("#bolge-sec [data-pay]"); if(b&&!PAY.acik) payDegis(b); };
+  if(PAY.acik){ PAY.grup.addTo(harita); PAY.hazirP=payCiz(); } else { PAY.grup.remove(); PAY.grup.clearLayers(); PAY.isaret={}; } return PAY.hazirP; }
+window.payAc=()=>{ const b=document.querySelector("#bolge-sec [data-pay]"); return (b&&!PAY.acik)?payDegis(b):PAY.hazirP; };
+window.payKonumAc=async(la,lo)=>{ harita.setView([la,lo],13); await window.payAc(); await PAY.hazirP; const m=PAY.isaret[la+","+lo]; if(m) m.openPopup(); };
 async function payCiz(){
   if(typeof window.paylasimHaritaVeri!=="function") return;
   let l=[]; try{ l=await window.paylasimHaritaVeri(); }catch(e){ return; }
   if(!PAY.acik) return;
-  PAY.grup.clearLayers(); PAY.liste=l;
+  PAY.grup.clearLayers(); PAY.liste=l; PAY.isaret={};
   const gr=new Map(); l.forEach(g=>{ const k=g.enlem+","+g.boylam; if(!gr.has(k)) gr.set(k,[]); gr.get(k).push(g); });
-  gr.forEach((arr,k)=>{ const [la,lo]=k.split(",").map(Number), g=arr[0];
-    const ic=g.fotoUrl?'<img src="'+esc(g.fotoUrl)+'" alt="">':'<span>'+esc((g.kullanici_adi||"?")[0].toUpperCase())+'</span>';
-    L.marker([la,lo],{icon:L.divIcon({className:"",html:'<div class="pay-pin">'+ic+(arr.length>1?'<b>'+arr.length+'</b>':'')+'</div>',iconSize:[42,42],iconAnchor:[21,21]})})
-      .bindPopup(()=>payPopup(arr),{maxWidth:270,minWidth:220,className:"pay-popup"}).addTo(PAY.grup);
+  gr.forEach((arr,k)=>{ const [la,lo]=k.split(",").map(Number), g=arr.find(x=>x.fotoUrl&&x.medya_tur!=="video")||arr[0];
+    const ic=(g.fotoUrl&&g.medya_tur!=="video")?'<img src="'+esc(g.fotoUrl)+'" alt="">':'<span>'+(g.medya_tur==="video"?"▶":esc((g.kullanici_adi||"?")[0].toUpperCase()))+'</span>';
+    PAY.isaret[k]=L.marker([la,lo],{icon:L.divIcon({className:"",html:'<div class="pay-pin">'+ic+(arr.length>1?'<b>'+arr.length+'</b>':'')+'</div>',iconSize:[42,42],iconAnchor:[21,21]})})
+      .bindPopup(()=>payPopup(arr,la,lo),{maxWidth:280,minWidth:230,className:"pay-popup"}).addTo(PAY.grup);
   });
   if(!l.length) haritaNotu("Haritada henüz konumlu paylaşım yok. Paylaşırken “Konum ekle”yi seç.");
 }
 function haritaNotu(m){ let d=document.getElementById("harita-notu"); if(!d){ d=document.createElement("div"); d.id="harita-notu"; $("#harita").parentNode.appendChild(d); }
   d.textContent=m; d.style.display="block"; clearTimeout(haritaNotu.t); haritaNotu.t=setTimeout(()=>d.style.display="none",4000); }
-function payPopup(arr){
-  return '<div class="pay-liste">'+arr.map(g=>'<div class="pay-oge">'
+function payOge(g){ const medya=window.paylasimMedyaHtml?window.paylasimMedyaHtml(g):(g.fotoUrl?'<img src="'+esc(g.fotoUrl)+'" alt="">':'');
+  return '<div class="pay-oge">'
     +'<div class="pay-bas"><button class="pay-kisi" data-kisi="'+esc(g.kullanici_id||"")+'"><span class="avatar">'+esc((g.kullanici_adi||"?")[0].toUpperCase())+'</span>@'+esc(g.kullanici_adi)+'</button><span class="soluk kucuk">'+esc(g.zaman||"")+'</span></div>'
-    +(g.fotoUrl?'<img src="'+esc(g.fotoUrl)+'" alt="'+esc(g.tur||"Paylaşım")+'">':'')
-    +(g.tur?'<span class="cip yesil">'+esc(g.tur)+'</span>':'')
-    +(g.metin?'<p>'+esc(g.metin)+'</p>':'')+'</div>').join("")+'</div>'
-    +'<p class="soluk kucuk" style="margin:6px 0 0">Konum yaklaşıktır (~1 km).</p>';
+    +medya+(g.tur?'<span class="cip yesil">'+esc(g.tur)+'</span>':'')+(g.metin?'<p>'+esc(g.metin)+'</p>':'')
+    +'<div class="soluk kucuk" style="margin-top:4px">♥ '+(g.begeni_sayisi||0)+' · 💬 '+(g.yorum_sayisi||0)+'</div></div>'; }
+function payPopup(arr,la,lo){
+  const yakin=PAY.liste.filter(g=>!(g.enlem===la&&g.boylam===lo)&&Math.abs(g.enlem-la)<=0.03&&Math.abs(g.boylam-lo)<=0.04);
+  return '<div class="pay-liste"><div class="pay-baslik">Bu konumda '+arr.length+' paylaşım</div>'+arr.map(payOge).join("")
+    +(yakin.length?'<div class="pay-baslik" style="margin-top:12px">Yakındaki diğer paylaşımlar (~3 km)</div>'+yakin.slice(0,15).map(payOge).join(""):'')+'</div>'
+    +'<p class="soluk kucuk" style="margin:6px 0 0">Konumlar yaklaşıktır (~1 km).</p>';
 }
 document.addEventListener("click",e=>{ const b=e.target.closest(".pay-kisi"); if(!b) return; if(b.dataset.kisi&&window.paylasimProfilAc) window.paylasimProfilAc(b.dataset.kisi); else location.hash="#paylasim"; });
 
@@ -2039,6 +2060,6 @@ function basla(){
 }
 basla();
 </script>
-<script src="paylasim.js"></script>
+<script src="paylasim.js?v=10"></script>
 </body>
 </html>

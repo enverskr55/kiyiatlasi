@@ -8,7 +8,7 @@ Bu adımlar tamamlanana kadar Paylaşım sekmesi **deneme modunda** çalışır:
 
 ## 2. Tabloları kur
 1. Sol menüde **SQL Editor** → **New query** aç.
-2. Bu klasördeki `kurulum.sql` dosyasının tamamını yapıştır ve **Run** de. "Success" yazısını görmelisin.
+2. Bu klasördeki `kurulum.sql` dosyasının tamamını yapıştır ve **Run** de. "Success" yazısını görmelisin. Dosya güncellendiğinde (yorum, repost ve video gibi yeni özellikler geldiğinde) aynı şekilde yeniden çalıştır; tekrar çalıştırmak güvenlidir.
    - Bu adım şunları kurar: tablolar (profiller, gonderiler, takipler, begeniler, sikayetler, engeller), güvenlik kuralları, `fotograflar` deposu ve hesap silme fonksiyonu.
 
 ## 3. Giriş ayarları
