@@ -230,6 +230,16 @@ html[data-tema=koyu] .g-merhaba{color:#5eead4}
 .ust-ikon .rozet{position:absolute;top:1px;right:0;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;
   font:800 11px/15px system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:center;border:2px solid var(--lacivert);box-shadow:0 1px 4px rgba(0,0,0,.45);opacity:1}
 .ust-ikon .rozet[hidden]{display:none}
+/* Ana ekrana ekle şeridi */
+#kur-serit{position:fixed;left:50%;bottom:20px;z-index:2600;transform:translate(-50%,140%);transition:transform .3s ease;width:min(460px,calc(100% - 16px));display:flex;align-items:center;gap:10px;
+  background:var(--kart);color:var(--metin);border:1px solid var(--cizgi);border-radius:16px;padding:10px 10px 10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+#kur-serit.acik{transform:translate(-50%,0)}
+#kur-serit img{border-radius:10px;flex:none}
+#kur-serit .ks-metin{flex:1;min-width:0}#kur-serit .ks-metin b{display:block;font-size:14px}#kur-serit small{display:block;color:var(--metin2);font-size:12px;margin-top:2px}
+#kur-serit .ks-ios{display:inline-block;color:#2563eb;font-weight:700}
+#kur-serit .ks-yukle{flex:none;padding:8px 14px}
+#kur-serit .ks-kapat{flex:none;border:none;background:none;font-size:16px;color:var(--metin3);padding:6px}
+@media (max-width:860px){ #kur-serit{bottom:calc(72px + env(safe-area-inset-bottom))} }
 /* Nokta puan ve yorumları */
 .ny-ozet{display:flex;align-items:center;gap:6px;margin:2px 0 6px}.ny-ozet b{font-size:18px}
 .ny-y{color:#f5a524;letter-spacing:1px;font-size:13px}.ny-y.b{font-size:16px}
@@ -2935,6 +2945,6 @@ function basla(){
 }
 basla();
 </script>
-<script src="paylasim.js?v=34"></script>
+<script src="paylasim.js?v=35"></script>
 </body>
 </html>

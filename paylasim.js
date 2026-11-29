@@ -793,7 +793,28 @@ window.canliKonumVeri=async()=>{
 
 /* =================== PROFİL PAYLAŞ / QR =================== */
 let kurulumIstegi=null;
-window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); kurulumIstegi=e; });
+window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); kurulumIstegi=e; kurSeritPlanla(); });
+/* ---------- "Ana ekrana ekle" önerisi: Android'de tek dokunuşla yükleme, iPhone'da kısa tarif ---------- */
+const KUR_ANAHTAR="kiyi_kur_kapat";
+const kurYuklu=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const kurIos=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)&&/safari/i.test(navigator.userAgent)&&!/crios|fxios|edgios/i.test(navigator.userAgent);
+function kurKapatildi(){ try{ return Date.now()-(+localStorage.getItem(KUR_ANAHTAR)||0)<10*864e5; }catch(e){ return false; } }
+let kurZ=null;
+function kurSeritPlanla(){ clearTimeout(kurZ); if(kurYuklu()||kurKapatildi()) return; kurZ=setTimeout(kurSerit,6000); }
+function kurSerit(){
+  if(kurYuklu()||kurKapatildi()||document.getElementById("kur-serit")) return;
+  const ios=!kurulumIstegi&&kurIos(); if(!kurulumIstegi&&!ios) return;
+  const d=document.createElement("div"); d.id="kur-serit"; d.setAttribute("role","dialog"); d.setAttribute("aria-label","Ana ekrana ekle");
+  d.innerHTML='<img src="icon-192.png" alt="" width="40" height="40"><div class="ks-metin"><b>Kıyı Atlası’nı ana ekrana ekle</b><small>'
+    +(ios?'Alttaki Paylaş <span class="ks-ios">⬆︎</span> düğmesine, sonra <b>Ana Ekrana Ekle</b>’ye dokun.':'Tam ekran açılır, bildirimler gelir, çevrimdışı da çalışır.')+'</small></div>'
+    +(ios?'':'<button class="ana ks-yukle">Yükle</button>')+'<button class="ks-kapat" aria-label="Kapat">✕</button>';
+  document.body.appendChild(d); requestAnimationFrame(()=>d.classList.add("acik"));
+  const kapat=(hatirla)=>{ if(hatirla) try{ localStorage.setItem(KUR_ANAHTAR,String(Date.now())); }catch(e){} d.classList.remove("acik"); setTimeout(()=>d.remove(),300); };
+  d.querySelector(".ks-kapat").onclick=()=>kapat(true);
+  const y=d.querySelector(".ks-yukle"); if(y) y.onclick=async()=>{ if(!kurulumIstegi) return kapat(false); kurulumIstegi.prompt(); const c=await kurulumIstegi.userChoice.catch(()=>null); kurulumIstegi=null; kapat(!(c&&c.outcome==="accepted")); };
+}
+window.addEventListener("appinstalled",()=>{ kurulumIstegi=null; const d=document.getElementById("kur-serit"); if(d) d.remove(); bildir("Kıyı Atlası ana ekrana eklendi. Artık simgesinden açabilirsin."); });
+if(kurIos()) kurSeritPlanla();
 const profilLinki=p=>location.origin+location.pathname+"?u="+encodeURIComponent(p.kullanici_adi);
 async function qrCiz(metin,alt){
   if(!window.qrcode) await scriptYukle("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js");
