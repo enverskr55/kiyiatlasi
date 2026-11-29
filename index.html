@@ -1474,7 +1474,7 @@ async function noktaAnaliz(p){
     if(y.tip==="deniz"){
       const m=y.kiyiKm*1000;
       h+='<div class="ah-ozet"><div><small>Derinlik</small><b>'+(st.derinlik!=null?fmt(Math.max(0,-st.derinlik),1)+' m':'—')+'</b><i>'+(st.canliDer?'EMODnet ölçüm':'kıyı tablosundan tahmin')+'</i></div>'
-        +'<div><small>Kıyıya uzaklık</small><b>'+(m<1000?fmt(m)+' m':fmt(m/1000,1)+' km')+'</b><i>'+(seg?HABITAT[seg[2]].ad:"")+'</i></div></div>';
+        +'<div><small>Kıyıya uzaklık</small><b>'+(m<1000?fmt(m)+' m':fmt(m/1000,1)+' km')+'</b><i>'+(seg&&m<2000?HABITAT[seg[2]].ad:m>=2000?fmt(m/1852,1)+" deniz mili":"")+'</i></div></div>';
       h+='<div class="bas">Kıyıdan açığa derinlik</div>'+(st.profil?profilSvg(st.profil.deg,st.profil.uzun,m):(st.ist?profilSvg([0].concat(st.ist[4]),5000,m)+'<div class="alt">Kaba önizleme, ölçüm profili yükleniyor…</div>':'<div class="soluk kucuk">Profil yükleniyor…</div>'));
       if(m>150) h+=tekneHtml(y,st,m);
       if(st.ist&&st.ist[3]) h+='<div class="alt">Bu kıyıda 5 m: '+(st.ist[3][1]!=null?fmt(st.ist[3][1])+' m':'>12 km')+' · 10 m: '+(st.ist[3][2]!=null?fmt(st.ist[3][2])+' m':'—')+' · 20 m: '+(st.ist[3][3]!=null?fmt(st.ist[3][3])+' m':'—')+' açıkta</div>';
