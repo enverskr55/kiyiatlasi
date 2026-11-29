@@ -82,12 +82,15 @@ const yerel={
 function scriptYukle(src){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
 const fotoUrl=yol=>sb.storage.from("fotograflar").getPublicUrl(yol).data.publicUrl;
 async function profilYukle(){
-  if(!ben){ benProfil=null; return; }
+  if(!ben){ benProfil=null; profilHaber(); return; }
   const {data}=await sb.from("profiller").select("*").eq("id",ben.id).maybeSingle();
   benProfil=data;
   if(!benProfil){ const bek=localStorage.getItem("kiyi_bekleyen_ad");
     if(bek){ const r=await sb.from("profiller").insert({id:ben.id,kullanici_adi:bek}).select().single(); if(!r.error){ benProfil=r.data; localStorage.removeItem("kiyi_bekleyen_ad"); } } }
+  profilHaber();
 }
+// Av günlüğündeki karşılama gibi yerler için kullanıcı adını duyur
+function profilHaber(){ window.kiyiKullaniciAdi=ben&&benProfil?benProfil.kullanici_adi:null; window.dispatchEvent(new Event("kiyi-profil")); }
 const canli={
   bicim(g){ return Object.assign(g,{fotoUrl:g.foto_yol?fotoUrl(g.foto_yol):null,benim:!!(ben&&g.kullanici_id===ben.id)}); },
   async akisIdler(ids){ if(!ids.length) return []; const {data,error}=await sb.from("akis").select("*").in("id",ids); if(error) throw error; return data; },
@@ -441,7 +444,7 @@ async function baslaDevam(){
       if(!(ben&&benProfil)){ let gec=false; try{ gec=sessionStorage.getItem("kiyi_giris_gec")==="1"; }catch(e){} if(!gec) girisAc(ben?null:"kayit"); }
       sb.auth.onAuthStateChange(async(_e,s)=>{ const once_=ben&&ben.id; ben=s?s.user:null; await profilYukle(); hesapCiz(); akisYenile(); rozetGuncelle(); if((ben&&ben.id)!==once_){ sosyalYenile(); if(ben) ckBaslat(); else ckDurdur(false); window.dispatchEvent(new Event("canli-degisti")); } });
       if(ben) ckBaslat();
-      rozetGuncelle(); setInterval(()=>{ if(document.visibilityState==="visible") rozetGuncelle(); },45000);
+      rozetGuncelle(); setInterval(()=>{ if(document.visibilityState==="visible") rozetGuncelle(); },20000);
       document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") rozetGuncelle(); });
     }catch(e){ $("#p-hesap").innerHTML='<div class="dikkat-kutu">Sunucuya bağlanılamadı. İnternet bağlantını kontrol et.</div>'; }
   }
@@ -552,7 +555,30 @@ async function rozetGuncelle(){
   const [b,m]=await Promise.all([
     sb.from("bildirimler").select("*",{count:"exact",head:true}).eq("alici_id",ben.id).eq("okundu",false),
     sb.from("mesajlar").select("*",{count:"exact",head:true}).eq("alici_id",ben.id).eq("okundu",false)]);
-  yaz("ust-bildirim",b.count||0); yaz("ust-mesaj",m.count||0);
+  const nb=b.count||0, nm=m.count||0; yaz("ust-bildirim",nb); yaz("ust-mesaj",nm);
+  // ilk sayımdan sonra artış varsa: ses + titreşim + kısa bildirim
+  if(rozetSon&&rozetSon.id===ben.id&&(nb>rozetSon.b||nm>rozetSon.m)){
+    let m_="";
+    if(nm>rozetSon.m) m_="Yeni mesajın var";
+    else { const {data:son}=await sb.from("bildirim_akis").select("tur,yapan_adi").eq("alici_id",ben.id).eq("okundu",false).order("olusturma",{ascending:false}).limit(1);
+      const x=son&&son[0]; m_=x?"@"+x.yapan_adi+" "+((BD_METIN[x.tur]||[])[3]||"bildirim gönderdi"):"Yeni bildirimin var"; }
+    bildirimUyar(m_,nm>rozetSon.m?"mesaj":"bildirim");
+  }
+  rozetSon={id:ben.id,b:nb,m:nm};
+}
+let rozetSon=null, sesBag=null;
+const sesAcik=()=>{ try{ return localStorage.getItem("kiyi_ses")!=="0"; }catch(e){ return true; } };
+// Tarayıcılar sesi ancak kullanıcı bir yere dokunduktan sonra çalar: ilk dokunuşta ses bağlamını hazırla
+["pointerdown","keydown"].forEach(t=>document.addEventListener(t,()=>{ try{ if(!sesBag) sesBag=new (window.AudioContext||window.webkitAudioContext)(); if(sesBag.state==="suspended") sesBag.resume(); }catch(e){} },{passive:true}));
+function sesCal(tur){
+  if(!sesAcik()||!sesBag) return; try{ const t0=sesBag.currentTime;
+    (tur==="mesaj"?[[880,0],[1175,.13]]:[[660,0],[990,.12],[1320,.24]]).forEach(([f,d])=>{ const o=sesBag.createOscillator(), g=sesBag.createGain();
+      o.type="sine"; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0+d); g.gain.exponentialRampToValueAtTime(0.22,t0+d+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t0+d+0.22);
+      o.connect(g).connect(sesBag.destination); o.start(t0+d); o.stop(t0+d+0.25); }); }catch(e){} }
+function bildirimUyar(metin,tur){
+  sesCal(tur); try{ if(sesAcik()&&navigator.vibrate) navigator.vibrate(tur==="mesaj"?[80,60,80]:120); }catch(e){}
+  const h=tur==="mesaj"?"#mesajlar":"#bildirimler"; if(location.hash===h) return;
+  bildir(metin+" · görmek için dokun"); const d=$("#p-bildirim"); if(d){ d.style.cursor="pointer"; d.onclick=()=>{ location.hash=h; d.style.display="none"; d.onclick=null; }; }
 }
 const BD_METIN={begeni:["♥","#fdecef","#e11d48","gönderini beğendi"],takip:["＋","#e7f8f5","#0e817a","seni takip etmeye başladı"],yorum:["💬","#eef4fb","#1f6aa8","gönderine yorum yaptı"],repost:["⟳","#effcf9","#0e817a","gönderini yeniden paylaştı"]};
 async function bildirimSayfa(){
@@ -780,7 +806,8 @@ async function ayarlarSayfa(){
   const seg=(ad,sec,ops)=>'<div class="seg3" data-seg="'+ad+'">'+ops.map(([v,y])=>'<button data-v="'+v+'" class="'+(sec===v?"secili":"")+'">'+y+'</button>').join("")+'</div>';
   const giris=CANLI&&ben&&benProfil;
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent), kurulu=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
-  let h='<div class="ay-grup"><h3>Görünüm</h3><div class="ay-satir"><span>Tema<small>Koyu tema gece avında gözü yormaz.</small></span>'+seg("tema",tema,[["acik","Açık"],["koyu","Koyu"],["sistem","Otomatik"]])+'</div></div>';
+  let h='<div class="ay-grup"><h3>Görünüm</h3><div class="ay-satir"><span>Tema<small>Koyu tema gece avında gözü yormaz.</small></span>'+seg("tema",tema,[["acik","Açık"],["koyu","Koyu"],["sistem","Otomatik"]])+'</div>'
+    +'<div class="ay-satir"><span>Bildirim sesi<small>Mesaj, beğeni, yorum ve takip gelince kısa bir ses ve titreşim.</small></span>'+seg("ses",sesAcik()?"1":"0",[["1","Açık"],["0","Kapalı"]])+'</div></div>';
   if(giris){
     h+='<div class="ay-grup"><h3>Konum</h3><div class="ay-satir"><span>Hayalet avcı modu '+(ckAyar.acik?'<b style="color:#16a34a">kapalı · konumun paylaşılıyor</b>':'<b>açık · konumun gizli</b>')+'<small>Haritadaki “Canlı” düğmesinden açıp kapatabilir, kimlerin göreceğini seçebilirsin.</small></span><button id="ay-canli-git">Aç</button></div></div>';
     h+='<div class="ay-grup"><h3>Hesap</h3>'
@@ -800,6 +827,7 @@ async function ayarlarSayfa(){
   a.innerHTML=h;
   a.querySelectorAll("[data-seg]").forEach(sg=>sg.onclick=e=>{ const b=e.target.closest("[data-v]"); if(!b) return; sg.querySelectorAll("button").forEach(x=>x.classList.toggle("secili",x===b));
     if(sg.dataset.seg==="tema") temaUygula(b.dataset.v);
+    if(sg.dataset.seg==="ses"){ try{ localStorage.setItem("kiyi_ses",b.dataset.v); }catch(x){} if(b.dataset.v==="1") sesCal("bildirim"); }
   });
   if($("#ay-rehber")) $("#ay-rehber").onclick=()=>{ const d=$("#rehber-ac"); d.open=true; d.scrollIntoView({behavior:"smooth"}); };
   if($("#ay-kur")) $("#ay-kur").onclick=async()=>{ if(kurulumIstegi){ kurulumIstegi.prompt(); await kurulumIstegi.userChoice; kurulumIstegi=null; } else bildir("Tarayıcı menüsünden “Ana ekrana ekle” ya da “Uygulamayı yükle”yi seç."); };
