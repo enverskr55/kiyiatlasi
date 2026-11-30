@@ -929,6 +929,38 @@ body.kart-acik #kur-serit.acik{transform:translate(-50%,160%)} /* alttan kart a�
 .skor-hesap{margin-top:8px;font-size:12.5px;color:#eef8fb}
 .skor-hesap summary{cursor:pointer;color:#b8f0f7;font-weight:600}
 .skor-hesap ul{margin:6px 0 0;padding-left:18px;line-height:1.55}
+/* Ortak av planı */
+.plan-kart{margin-bottom:14px}
+.pl-bas{display:flex;align-items:center;gap:8px;margin-bottom:10px}.pl-bas h3{margin:0;flex:1}
+.pl-bas .ana{padding:7px 12px;font-size:13px}
+.pl-liste{display:grid;gap:10px}
+.pl-oge{display:flex;gap:10px;border:1px solid var(--cizgi);border-radius:12px;padding:10px;background:var(--kart)}
+.pl-oge.odak{border-color:var(--vurgu);box-shadow:0 0 0 2px var(--vurgu-acik)}
+.pl-tarih{flex:none;width:62px;border-radius:10px;background:var(--vurgu-acik);color:#075d6b;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 2px;text-align:center;line-height:1.2;align-self:flex-start}
+.pl-tarih b{font-size:12.5px}.pl-tarih span{font-size:17px;font-weight:800}
+html[data-tema=koyu] .pl-tarih{color:#9be6f0}
+.pl-govde{flex:1;min-width:0;font-size:13.5px;line-height:1.4}
+.pl-baslik{display:block;font-size:15px;overflow-wrap:anywhere}
+.pl-govde small{display:block;color:var(--metin2);font-size:12.5px;overflow-wrap:anywhere}
+.pl-not{margin:6px 0 0;font-size:13px;overflow-wrap:anywhere;white-space:pre-line}
+.pl-kisiler{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pl-kisi{display:inline-flex;align-items:center;border:1px solid var(--cizgi);border-radius:999px;background:var(--cizgi2)}
+.pl-kisi>button{display:inline-flex;align-items:center;gap:5px;border:none!important;background:none!important;box-shadow:none!important;padding:3px 9px 3px 3px;font-size:12.5px;color:var(--metin);font-weight:600}
+.pl-kisi .avatar{width:22px;height:22px;font-size:11px}
+.pl-kisi i{font-style:normal;font-weight:500;color:var(--metin2)}
+.pl-kisi .pl-cikar{border:none!important;background:none!important;box-shadow:none!important;color:var(--metin2);padding:3px 8px 3px 0;font-size:12px}
+.pl-eylem{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pl-eylem button{padding:6px 11px;font-size:13px}
+.pl-eylem .pl-sil{color:#b91c1c!important}html[data-tema=koyu] .pl-eylem .pl-sil{color:#fca5a5!important}
+.pl-tumu{border:none;background:none;color:#086e7e;font-weight:700;padding:8px 0 0;font-size:13px}
+html[data-tema=koyu] .pl-tumu{color:#7fdbe8}
+.pl-form{max-height:92vh;overflow-y:auto}
+.pl-form label{display:block;font-size:13px;font-weight:600;color:var(--metin2);margin:10px 0 0}
+.pl-form label input,.pl-form label select,.pl-form label textarea{margin-top:4px;font-weight:400;color:var(--metin)}
+.pl-form textarea{width:100%;box-sizing:border-box}
+.pl-iki{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pl-etiket{font-size:13px;font-weight:600;color:var(--metin2);margin:10px 0 4px}
+.pl-konum button{width:100%;justify-content:center;margin-top:8px;font-size:13px}
+.pl-konum button.var{border-color:#16a34a;color:#15803d}html[data-tema=koyu] .pl-konum button.var{color:#86efac}
 /* Topluluk: haftanın tutuşu ve il sıralaması */
 .topluluk{margin-bottom:14px}
 .topluluk h3{margin:0 0 10px;display:flex;align-items:center;gap:8px}
@@ -1325,6 +1357,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
         <p class="soluk kucuk" style="margin:8px 0 0">Konum yaklaşık paylaşılır, tam av noktan gizli kalır. Fotoğraftaki gizli konum bilgisi (EXIF) yüklemeden önce silinir. Video en fazla 60 sn ve 50 MB.</p>
         <button class="ana" id="p-gonder" style="margin-top:12px;width:100%;justify-content:center"><svg class="ik"><use href="#i-gonder"/></svg> Paylaş</button>
       </div>
+      <div id="plan-alan"></div>
       <div id="topluluk-alan"></div>
       <div class="segment p-sekme" id="p-sekme"><button data-m="herkes" class="secili">Herkes</button><button data-m="takip">Takip</button></div>
       <button id="p-yeni-ac" class="p-fab" aria-label="Yeni gönderi paylaş" title="Yeni gönderi"><svg class="ik"><use href="#i-arti"/></svg></button>
@@ -3429,6 +3462,6 @@ function basla(){
 }
 basla();
 </script>
-<script src="paylasim.js?v=39"></script>
+<script src="paylasim.js?v=40"></script>
 </body>
 </html>

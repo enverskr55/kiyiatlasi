@@ -30,7 +30,7 @@ Her grup bitince: test (telefon öykünmesi, açık+koyu tema, kontrast denetimi
 - [x] C. Av günlüğü: boy/ağırlık + kişisel rekorlar · rozetler · paylaşılabilir tutuş kartı · takvim · fotoğraftan tarih/saat
 - [x] D. Bilgi: düğüm rehberi · takım çantam
 - [x] E. Ayarlar: yazı boyutu · gece (kırmızı) modu
-- [~] F. Topluluk: haftanın tutuşu ve il sıralaması YAPILDI (v66) · ortak av planı BEKLİYOR: av_planlari + av_plan_katilim göçü kullanıcı onayı bekliyor (Supabase aracı onay sordu, cevap gelmedi). Onay gelince göçü uygula, sonra arayüzü (Akış'ta Av planları) yaz.
+- [x] F. Topluluk: haftanın tutuşu ve il sıralaması (v66) · ortak av planı (v67): av_planlari + av_plan_katilim tabloları Supabase'de (göç `ortak_av_plani`, `bildirim_akis_plan`; dosya supabase/av_planlari.sql). Arayüz: Akış'ın üstünde "Av planları" kartı (paylasim.js `planCiz`, `planModal`). Katılınca plan sahibine 'plan' bildirimi + push.
 - [x] G. Tüm ekranlarda kontrast denetimi (açık/koyu): 12 ekran, 0 sorun (v66)
 
 ## Açık işler (30 Kasım 2026, v58)
