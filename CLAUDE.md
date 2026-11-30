@@ -15,6 +15,8 @@ Uygulamada kullanıcıya görünen her değişiklikten sonra:
 - index.html / sw.js içindeki ?v= numaralarını ve sw.js SURUM'u artır, commit, `git -c push.negotiate=true push -q`.
 - **Kullanıcı kalıcı onayı (30 Kasım 2026): "maine gönder ve bir daha sorma."** Her değişiklik test edilip commit'lendikten sonra sormadan `main`'e de gönder (GitHub Pages'te yayınlanır), sonra canlıda sw.js SURUM'unu kontrol et.
 - Supabase projesi: tqvbhzqevnvwtmeabbvk. service_role anahtarı asla istemciye konmaz.
+- **Eski telefon uyumu:** Kod ES2019'u geçmemeli (`?.` ve `??` kullanma). Yayından önce `npx es-check es2019` ile denetle. Supabase kütüphanesi 2.85.0'a sabit (2.86+ ES2021 ister); "@2" gibi kayan sürüm kullanma.
+- **Veri kotası:** Supabase ücretsiz planda aylık 5 GB aktarım. Video/fotoğrafı tam boyutta tekrar tekrar indirtecek bir şey ekleme (video preload="none", fotoğraflar servis çalışanında önbellekte).
 
 ## Harita kaynakları
 **30 Kasım 2026 kullanıcı kararı:** "Ticari kuralları bir kenara bırak, en güncel ve en iyi görüntüyü kullan." Bu yüzden uydu yeniden Esri.
