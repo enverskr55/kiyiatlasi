@@ -1741,11 +1741,16 @@ function haritaKur(){
   altliklar.uydu=L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",{maxNativeZoom:14,maxZoom:18,
     attribution:'<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless https://cloudless.eox.at</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>'});
   // Sokak: OpenFreeMap vektör haritası (OpenStreetMap verisi; ücretsiz, ticari kullanım serbest, anahtar yok).
-  // MapLibre yalnızca Sokak ilk seçildiğinde indirilir; atıf stilin kendisinden gelir.
+  // MapLibre yalnızca Sokak ilk seçildiğinde indirilir; atıf aşağıda sabit (OpenFreeMap / OpenMapTiles / OpenStreetMap).
   altliklar.osm=L.layerGroup();
   altliklar.osm.on("add",()=>{
     sokakYukle().then(()=>{
-      if(!sokakGL) sokakGL=L.maplibreGL({style:"https://tiles.openfreemap.org/styles/liberty"});
+      if(!sokakGL){ sokakGL=L.maplibreGL({style:"https://tiles.openfreemap.org/styles/liberty"});
+        // Eklenti atfı kaldırırken haritayı önce kapatıp boş metin döndürüyor: sabit atıf ver ki Uydu'ya dönünce silinsin.
+        sokakGL.getAttribution=()=>'<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+        // Sokak açılışta seçiliyse Uydu karosu hiç gelmez: çevrimiçi olduğumuzu Sokak'ın ilk yüklenmesinden anla.
+        const geldi=()=>{ if(!karoYuklendi&&!cevrimdisi){karoYuklendi=true;cevrimiciBasla();} };
+        sokakGL.once("add",()=>{ const mm=sokakGL.getMaplibreMap(); if(mm) mm.once("load",geldi); }); }
       if(harita.hasLayer(altliklar.osm)&&!altliklar.osm.hasLayer(sokakGL)) altliklar.osm.addLayer(sokakGL);
     }).catch(()=>{ if(aktifAltlik==="osm") altlikSec("uydu"); });
   });
@@ -1756,7 +1761,14 @@ function haritaKur(){
   let hata=0; altliklar.uydu.on("tileerror",()=>{ hata++; if(!karoYuklendi&&hata>=3&&!cevrimdisi) cevrimdisiGec(); });
   let ilkAltlik="uydu"; try{ const k=localStorage.getItem("kiyi_altlik"); if(k&&k!=="cizim"&&altliklar[k]) ilkAltlik=k; }catch(e){}
   altlikSec(ilkAltlik);
-  setTimeout(()=>{ if(!karoYuklendi&&!cevrimdisi) cevrimdisiGec(); },5000);
+  // 5 sn içinde karo gelmezse çevrimdışı say. Sokak seçiliyse önce ona süre tanı (MapLibre ~800 KB), gelmezse Uydu'yu dene.
+  let sokakBekledi=false;
+  const cevrimdisiSay=()=>{ if(karoYuklendi||cevrimdisi) return;
+    if(aktifAltlik==="osm"&&!sokakGL&&sokakSoz){ const t=()=>setTimeout(cevrimdisiSay,5000); sokakSoz.then(t,t); return; }
+    if(aktifAltlik==="osm"&&!sokakBekledi){ sokakBekledi=true; setTimeout(cevrimdisiSay,5000); return; }
+    if(aktifAltlik==="osm"){ altlikSec("uydu"); setTimeout(cevrimdisiSay,5000); return; }
+    cevrimdisiGec(); };
+  setTimeout(cevrimdisiSay,5000);
 
   K.emodnet={ad:"Derinlik renkleri (EMODnet)",alt:"Ölçüm tabanlı, karaya taşmaz",renk:"linear-gradient(135deg,#e8684a,#f2c14e,#8fd3f0,#1f6aa8)",acik:false,cevrimici:true,
     grup:new DerinlikKatmani({katman:"emodnet:mean_multicolour",opacity:.6})};
