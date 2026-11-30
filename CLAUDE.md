@@ -21,8 +21,11 @@ Kural: lisans ücreti ya da ceza riski olan hiçbir kaynak kullanılmaz.
 - Sokak: OpenFreeMap `liberty` stili, MapLibre GL 4.7.1 + maplibre-gl-leaflet 0.1.4 ile; yalnızca Sokak seçilince yüklenir. Sokak'ta döndürme kapalı.
 - Kullanılmaz: Esri (ticari ücretli, çevrimdışı yasak), tile.openstreetmap.org (ticari ve toplu indirme yasak), Protomaps API, EOX 2018+.
 
-## Açık işler (30 Kasım 2026, v52)
+## Açık işler (30 Kasım 2026, v54)
 - EOX'un ücretsiz karo sunucusunun ticari kullanımı net değil: ücretli sürümden önce cloudless@eox.at'e yazılı sor ya da 2016 karolarını kendi sunucuna taşı.
 - İl il çevrimdışı harita indirme: kendi barındırılan Protomaps PMTiles (il başına dosya) planlandı, yapılmadı.
-- v51 (Sentinel-2) ve v52 (OpenFreeMap) canlıda telefonda henüz test edilmedi.
+- v51–v54 canlıda gerçek telefonda henüz test edilmedi (yalnız Playwright telefon öykünmesiyle).
+- Open-Meteo'nun ücretsiz sürümü bildiğimiz kadarıyla yalnız ticari olmayan kullanım için: hava paneli ve Bugün av skoru buna dayanıyor. Ticarileşmeden önce lisansı netleştir ya da başka kaynak bul. Test makinesi 429 alıyor; testlerde sahte hava verisi kullan.
+- Tür ve tarif görselleri hâlâ Wikipedia'dan anlık geliyor (artık yalnız ilgili sayfa açılınca). Kendi sunucuna taşımak için her görselin lisansı ve atfı tek tek çıkarılmalı.
+- Denizdeyim otomatik haber vermez (sunucuda zamanlı iş yok); istenirse Supabase zamanlı iş + push.
 - GitHub Pages ticari bir işin ücretsiz barındırılması için uygun olmayabilir; ticarileşince Cloudflare gibi bir yere taşımayı düşün.
