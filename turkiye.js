@@ -286,7 +286,7 @@ const SU_RENK={gol:"#0891b2",baraj:"#2563eb",golet:"#3b82f6",lagun:"#0d9488"};
 const NK_AD={breakwater:"Mendirek",pier:"İskele",groyne:"Mahmuz (dalgakıran)",balik:"Balık tutma yeri",marina:"Marina",liman:"Liman",burun:"Burun",
   gol_kiyi:"Göl kıyısı",baraj_kiyi:"Baraj gölü kıyısı",golet_kiyi:"Gölet kıyısı",lagun_kiyi:"Lagün kıyısı",irmak:"Irmak kıyısı",kanal:"Kanal kıyısı",agiz:"Irmak ağzı"};
 const NK_TATLI=new Set(["gol_kiyi","baraj_kiyi","golet_kiyi","lagun_kiyi","irmak","kanal"]);
-const nkRenk=t=>t==="balik"?"#16a34a":t==="agiz"?"#b7791f":NK_TATLI.has(t)?"#2563eb":"#14a39a";
+const nkRenk=t=>t==="balik"?"#16a34a":t==="agiz"?"#b7791f":NK_TATLI.has(t)?"#2563eb":"#0a8294";
 const NK_ONCELIK={balik:0,agiz:1,baraj_kiyi:2,gol_kiyi:2,burun:3,breakwater:3,marina:4,liman:4,pier:4,irmak:5,lagun_kiyi:5,golet_kiyi:6,kanal:6,groyne:7};
 function rc(){ return rCanvas||(rCanvas=L.canvas({pane:"tatli",padding:.3})); }
 // --- Kıyı çizgisi: deniz tarafında yumuşak parıltı + koyu hale + ince açık çizgi; kalınlık yakınlığa göre ---
@@ -315,7 +315,7 @@ function katmanKur(){
   if(typeof harita==="undefined"||!harita) return;
   K.trIl={ad:"İl sınırları",alt:"Seçili iller vurgulanır",renk:"#f8fafc",acik:true,grup:L.layerGroup()};
   K.trSu={ad:"Türkiye iç suları",alt:"Göl, baraj, gölet, kanal, ırmak",renk:"#0891b2",acik:true,grup:L.layerGroup()};
-  K.trNokta={ad:"Balık tutma noktaları",alt:"Seçili il · deniz, göl, baraj, ırmak",renk:"#14a39a",acik:true,grup:L.layerGroup()};
+  K.trNokta={ad:"Balık tutma noktaları",alt:"Seçili il · deniz, göl, baraj, ırmak",renk:"#0a8294",acik:true,grup:L.layerGroup()};
   K.trSu.temel=L.layerGroup().addTo(K.trSu.grup);
   NE_GOL.forEach(g=>{ if(g.b[0]>40.9&&g.b[1]>34.1&&g.b[3]<38.2&&g.b[2]<42.2) return; L.polygon(g.h,{renderer:rc(),color:"#bfe3ff",weight:1,fillColor:SU_RENK[g.tip]||"#0891b2",fillOpacity:.55,interactive:false}).addTo(K.trSu.temel); });
   NE_NEHIR.forEach(n=>n.c.forEach(c=>L.polyline(c,{renderer:rc(),color:"#38bdf8",weight:2,opacity:.8,interactive:false}).addTo(K.trSu.temel)));

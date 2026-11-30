@@ -609,7 +609,7 @@ function bildirimUyar(metin,tur){
   const h=tur==="mesaj"?"#mesajlar":"#bildirimler"; if(location.hash===h) return;
   bildir(metin+" · görmek için dokun"); const d=$("#p-bildirim"); if(d){ d.style.cursor="pointer"; d.onclick=()=>{ location.hash=h; d.style.display="none"; d.onclick=null; }; }
 }
-const BD_METIN={begeni:["♥","#fdecef","#e11d48","gönderini beğendi"],takip:["＋","#e7f8f5","#0e817a","seni takip etmeye başladı"],yorum:["💬","#eef4fb","#1f6aa8","gönderine yorum yaptı"],repost:["⟳","#effcf9","#0e817a","gönderini yeniden paylaştı"]};
+const BD_METIN={begeni:["♥","#fdecef","#e11d48","gönderini beğendi"],takip:["＋","#e7f8f5","#086e7e","seni takip etmeye başladı"],yorum:["💬","#eef4fb","#2470c9","gönderine yorum yaptı"],repost:["⟳","#effcf9","#086e7e","gönderini yeniden paylaştı"]};
 async function bildirimSayfa(){
   await baslat(); const alan=$("#bd-liste");
   if(!CANLI) { alan.innerHTML='<div class="kart">Bildirimler, hesaplar açılınca çalışır.</div>'; return; }
@@ -821,9 +821,9 @@ async function qrCiz(metin,alt){
   const q=window.qrcode(0,"M"); q.addData(metin); q.make();
   const n=q.getModuleCount(), h=10, kenar=4, boy=(n+kenar*2)*h, altY=alt?56:0;
   const c=document.createElement("canvas"); c.width=boy; c.height=boy+altY; const x=c.getContext("2d");
-  x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.fillStyle="#0a1c2a";
+  x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.fillStyle="#0a2236";
   for(let r=0;r<n;r++) for(let k=0;k<n;k++) if(q.isDark(r,k)) x.fillRect((k+kenar)*h,(r+kenar)*h,h,h);
-  if(alt){ x.fillStyle="#0e817a"; x.font="bold 22px system-ui,sans-serif"; x.textAlign="center"; x.fillText(alt,boy/2,boy+18); x.fillStyle="#4a5f6d"; x.font="15px system-ui,sans-serif"; x.fillText("Kıyı Atlası",boy/2,boy+42); }
+  if(alt){ x.fillStyle="#086e7e"; x.font="bold 22px system-ui,sans-serif"; x.textAlign="center"; x.fillText(alt,boy/2,boy+18); x.fillStyle="#4a5f6d"; x.font="15px system-ui,sans-serif"; x.fillText("Kıyı Atlası",boy/2,boy+42); }
   return c;
 }
 async function profilPaylas(p){

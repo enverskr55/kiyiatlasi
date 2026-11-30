@@ -1,0 +1,388 @@
+/* Kıyı Atlası · ekler (v54)
+   Telefonda alttan açılan bilgi kartı, tek dokunuşla tutuş, arama, av noktası kümeleri,
+   Bugün kartı (av skoru, güneş/ay saatleri), Kurallar, av günlüğü istatistikleri,
+   Denizdeyim güvenlik kartı ve sıcak noktalar katmanı.
+   index.html'deki ana betikten ÖNCE yüklenir; yalnız fonksiyon tanımlar.
+   Ana betik basla() sonunda ekBasla()'yı çağırır. */
+"use strict";
+
+const mobilMi=()=>window.matchMedia("(max-width:860px)").matches;
+const ikiHane=n=>String(n).padStart(2,"0");
+const saatYaz=d=>ikiHane(d.getHours())+":"+ikiHane(d.getMinutes());
+function kmArasi(a,b){ const r=Math.PI/180, x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r), y=(b[0]-a[0])*r; return Math.hypot(x,y)*6371; }
+const sadeYazi=s=>String(s||"").toLocaleLowerCase("tr").replace(/[çğıöşüâîû]/g,c=>({ç:"c",ğ:"g",ı:"i",ö:"o",ş:"s",ü:"u",â:"a",î:"i",û:"u"}[c]));
+
+function ekBasla(){
+  if(window.L&&harita){
+    if(mobilMi()) L.Popup.prototype.options.autoPan=false; // kart alttan açılır; harita kendiliğinden kaymasın
+    altKartKur(); kumeKur(); isiKur();
+  }
+  const b=document.getElementById("hizli-tutus"); if(b) b.addEventListener("click",hizliTutus);
+  const y=document.getElementById("f-yer-degis"); if(y) y.addEventListener("click",()=>{ document.getElementById("modal-tutus").classList.remove("acik"); secimModuAc(); });
+  const a=document.getElementById("ara-ac"); if(a) a.addEventListener("click",araAc);
+  denizdeyimDenetle(); setInterval(denizdeyimDenetle,60000);
+}
+
+/* ============ Alttan açılan bilgi kartı (telefonda harita açılır pencereleri yerine) ============ */
+const AK={el:null,govde:null,popup:null};
+function altKartKur(){
+  const d=document.createElement("div"); d.id="alt-kart"; d.className="alt-kart"; d.hidden=true;
+  d.setAttribute("role","dialog"); d.setAttribute("aria-label","Nokta bilgisi");
+  d.innerHTML='<div class="ak-tutamak" title="Büyüt / küçült"><i></i></div><button type="button" class="ak-kapat" aria-label="Kartı kapat">✕</button><div class="ak-govde"></div>';
+  document.getElementById("gorunum-harita").appendChild(d); AK.el=d; AK.govde=d.querySelector(".ak-govde");
+  L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+  d.querySelector(".ak-kapat").addEventListener("click",()=>harita.closePopup());
+  // tutamaktan aşağı çek: kapat · yukarı çek ya da dokun: büyüt/küçült
+  const t=d.querySelector(".ak-tutamak"); let y0=null,dy=0;
+  t.addEventListener("touchstart",e=>{ y0=e.touches[0].clientY; dy=0; d.style.transition="none"; },{passive:true});
+  t.addEventListener("touchmove",e=>{ if(y0==null) return; dy=e.touches[0].clientY-y0; if(dy>0) d.style.transform="translateY("+dy+"px)"; },{passive:true});
+  t.addEventListener("touchend",()=>{ d.style.transition=""; d.style.transform=""; if(dy>70) harita.closePopup(); else if(dy<-30) d.classList.add("buyuk"); else if(Math.abs(dy)<6) d.classList.toggle("buyuk"); y0=null; });
+  t.addEventListener("click",e=>{ if(e.pointerType==="mouse") d.classList.toggle("buyuk"); });
+  harita.on("popupopen",e=>{
+    if(!mobilMi()) return;
+    const p=e.popup, c=p._contentNode; if(!c||!p._container) return;
+    AK.popup=p; AK.govde.innerHTML=""; AK.govde.appendChild(c); p._container.style.display="none";
+    d.className="alt-kart "+(p.options.className||""); d.hidden=false; AK.govde.scrollTop=0;
+    requestAnimationFrame(()=>d.classList.add("acik"));
+    // dokunulan nokta kartın altında kalmasın
+    setTimeout(()=>{ if(AK.popup!==p) return; const pt=harita.latLngToContainerPoint(p.getLatLng()), h=harita.getSize().y, kh=d.offsetHeight;
+      if(pt.y>h-kh-24) harita.panBy([0,pt.y-(h-kh)/2],{animate:true}); },80);
+  });
+  harita.on("popupclose",e=>{
+    if(AK.popup!==e.popup) return; AK.popup=null; d.classList.remove("acik","buyuk");
+    setTimeout(()=>{ if(!AK.popup){ d.hidden=true; AK.govde.innerHTML=""; } },220);
+  });
+  window.addEventListener("hashchange",()=>{ if(AK.popup&&location.hash&&location.hash!=="#harita") harita.closePopup(); });
+}
+
+/* ============ Tek dokunuşla tutuş: bulunduğun yer + o anki hava ============ */
+function hizliTutus(){
+  const b=document.getElementById("hizli-tutus");
+  const haritadan=m=>{ haritaNotu(m||"Konum alınamadı. Tutuş yerini haritada seç."); secimModuAc(); };
+  if(!navigator.geolocation) return haritadan();
+  b&&b.classList.add("bekliyor");
+  navigator.geolocation.getCurrentPosition(p=>{
+    b&&b.classList.remove("bekliyor");
+    secilenKonum=[+p.coords.latitude.toFixed(5),+p.coords.longitude.toFixed(5)];
+    tutusModalAc();
+    document.getElementById("tutus-konum").textContent=secilenKonum[0]+", "+secilenKonum[1]+" · bulunduğun yer (±"+Math.round(p.coords.accuracy)+" m)";
+  },e=>{ b&&b.classList.remove("bekliyor"); haritadan(e&&e.code===1?"Konum izni yok. Tutuş yerini haritada seç.":null); },
+  {enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+}
+// Kayda eklenen hava özeti (yakındaki canlı veri varsa)
+function havaAnlik(k){
+  if(!sonHava||!sonHava.f||!k||kmArasi(sonHava.yer.k,k)>30) return null;
+  const c=sonHava.f.current, mc=sonHava.m&&sonHava.m.current||{}, ay=ayEvresi(Date.now());
+  return {r:Math.round(c.wind_speed_10m),y:yonAdi(c.wind_direction_10m),d:mc.wave_height!=null?+mc.wave_height.toFixed(1):null,b:Math.round(c.pressure_msl),ay:ay.ad.split(" (")[0]};
+}
+
+/* ============ Arama: il, av noktası, göl/baraj, balık türü ============ */
+function araAc(){
+  let p=document.getElementById("ara-panel");
+  if(!p){
+    p=document.createElement("div"); p.id="ara-panel"; p.className="ara-panel"; p.setAttribute("role","dialog"); p.setAttribute("aria-label","Ara");
+    p.innerHTML='<div class="ara-ust"><svg class="ik"><use href="#i-ara"/></svg><input type="search" id="ara-kutu" placeholder="İl, nokta, göl ya da balık ara" autocomplete="off" enterkeyhint="search"><button type="button" class="ara-kapat">Vazgeç</button></div><div class="ara-sonuc" id="ara-sonuc"></div>';
+    document.body.appendChild(p);
+    const k=p.querySelector("input"); let zt=null;
+    k.addEventListener("input",()=>{ clearTimeout(zt); zt=setTimeout(()=>araSonuc(k.value),120); });
+    k.addEventListener("keydown",e=>{ if(e.key==="Enter"){ const ilk=p.querySelector(".ara-oge"); if(ilk) ilk.click(); } if(e.key==="Escape") araKapat(); });
+    p.querySelector(".ara-kapat").addEventListener("click",araKapat);
+    p.addEventListener("click",e=>{ const o=e.target.closest(".ara-oge"); if(o) araSec(o.dataset.tip,o.dataset.i); });
+  }
+  p.hidden=false; document.body.classList.add("ara-modu");
+  const k=p.querySelector("input"); k.value=""; araSonuc(""); setTimeout(()=>k.focus(),30);
+}
+function araKapat(){ const p=document.getElementById("ara-panel"); if(p) p.hidden=true; document.body.classList.remove("ara-modu"); }
+let ARA=[];
+function araSonuc(q){
+  const s=sadeYazi(q.trim()), kutu=document.getElementById("ara-sonuc");
+  if(s.length<2){ kutu.innerHTML='<p class="ara-ipucu">En az iki harf yaz. Örnek: <b>Sinop</b>, <b>Kurupelit</b>, <b>Altınkaya</b>, <b>levrek</b>.</p>'; ARA=[]; return; }
+  const eslesir=a=>sadeYazi(a).includes(s), once=(a)=>sadeYazi(a).startsWith(s)?0:1;
+  const iller=TR.IL.filter(i=>eslesir(i.ad)).sort((a,b)=>once(a.ad)-once(b.ad)).slice(0,5).map(i=>({tip:"il",ad:i.ad,alt:"İl · haritada göster ve seç",o:i}));
+  const nk=NOKTALAR.filter(n=>eslesir(n.ad)).slice(0,6).map(n=>({tip:"nokta",ad:n.ad,alt:n.il+" · "+(n.tatli?"tatlı su noktası":"av noktası"),o:n}));
+  const trn=(TR.NOKTA||[]).filter(n=>n.ad&&eslesir(n.ad)).slice(0,6).map(n=>({tip:"trnokta",ad:n.ad,alt:(TR.NK_AD[n.tip]||"Nokta")+(n.p&&TR.ILP[n.p]?" · "+TR.ILP[n.p].ad:""),o:n}));
+  const su=SULAR.filter(x=>x.ad&&eslesir(x.ad)).slice(0,4).map(x=>({tip:"su",ad:x.ad,alt:"Göl / baraj · Sinop–Ordu",o:x}));
+  const tur=TURLER.filter(t=>eslesir(t.ad)||eslesir(t.latin)).slice(0,6).map(t=>({tip:"tur",ad:t.ad,alt:t.latin+(t.tatli?" · tatlı su":" · deniz"),o:t}));
+  ARA=iller.concat(nk,trn,su,tur);
+  const grup=(ad,l)=>l.length?'<p class="ara-bas">'+ad+'</p>'+l.map(r=>'<button type="button" class="ara-oge" data-tip="'+r.tip+'" data-i="'+ARA.indexOf(r)+'"><b>'+esc(r.ad)+'</b><small>'+esc(r.alt)+'</small></button>').join(""):"";
+  kutu.innerHTML=ARA.length?grup("İller",iller)+grup("Av noktaları",nk.concat(trn))+grup("Göller ve barajlar",su)+grup("Balık türleri",tur)
+    :'<p class="ara-ipucu">“'+esc(q)+'” için sonuç yok. Ayrıntılı noktalar yalnız yüklenmiş illerde aranır; önce haritadan il seç.</p>';
+}
+function araSec(tip,i){
+  const r=ARA[+i]; if(!r) return; araKapat();
+  if(tip==="tur"){ turFiltre="hepsi"; turTumu=true; location.hash="#turler"; turlerCiz();
+    setTimeout(()=>{ const k=document.querySelector('.tur-kart[data-tur="'+r.o.id+'"]'); if(k){ k.scrollIntoView({behavior:"smooth",block:"center"}); k.classList.add("vurgula"); setTimeout(()=>k.classList.remove("vurgula"),2200); } },250); return; }
+  location.hash="#harita";
+  setTimeout(()=>{ if(!harita) return; harita.invalidateSize();
+    if(tip==="il"){ const il=r.o; if(!TR.secim.includes(il.p)){ TR.secimAyarla(TR.secim.concat([il.p])); TR_UI.etiket(); TR_UI.yukleSirayla(TR.secim); try{ aktifTurlerCiz(); ntIlDoldur(); }catch(e){} cizildi.delete("turler"); cizildi.delete("ne-tutulur"); }
+      harita.fitBounds([[il.b[0],il.b[1]],[il.b[2],il.b[3]]],{padding:[20,20]}); return; }
+    if(tip==="su"){ const b=L.latLngBounds([].concat(...r.o.halkalar)); harita.fitBounds(b,{padding:[30,30],maxZoom:14}); return; }
+    if(tip==="nokta"&&!TR.gorunur(IL_NO[r.o.il])){ TR.secimAyarla(TR.secim.concat([IL_NO[r.o.il]])); TR_UI.etiket(); TR_UI.yukleSirayla(TR.secim); kurGorunurluk(); cizildi.delete("turler"); cizildi.delete("ne-tutulur"); }
+    const k=tip==="nokta"?(r.o.kGercek||r.o.k):r.o.k;
+    harita.setView(k,15);
+    if(tip==="trnokta") setTimeout(()=>haritaTik(L.latLng(k[0],k[1]),{nokta:r.o}),350);
+    else setTimeout(()=>{ const m=isaretBul(k); if(m) m.openPopup(); else haritaNotu(r.o.ad); },350);
+  },150);
+}
+function isaretBul(k){ let bul=null; const gez=g=>g.eachLayer(l=>{ if(bul) return; if(l.getLatLng){ const p=l.getLatLng(); if(Math.abs(p.lat-k[0])<1e-6&&Math.abs(p.lng-k[1])<1e-6) bul=l; } else if(l.eachLayer) gez(l); });
+  [K.noktalar,K.tatliNokta].forEach(o=>{ if(o&&harita.hasLayer(o.grup)) gez(o.grup); }); return bul; }
+
+/* ============ Av noktası kümeleri: uzaktayken üst üste binen iğneler yerine sayılı balon ============ */
+const KUME={grup:null,z:11,zt:null};
+function kumeKur(){
+  KUME.grup=L.layerGroup().addTo(harita);
+  const sonra=()=>{ clearTimeout(KUME.zt); KUME.zt=setTimeout(kumeGuncelle,80); };
+  harita.on("zoomend moveend",sonra);
+  harita.on("layeradd layerremove",e=>{ if(e.layer===K.noktalar.grup||e.layer===K.tatliNokta.grup) sonra(); });
+  window.addEventListener("tr-veri",sonra); sonra();
+}
+function kumeGuncelle(){
+  if(!harita||!KUME.grup) return;
+  const z=harita.getZoom(), uzak=z<KUME.z;
+  harita.getContainer().classList.toggle("kume-uzak",uzak); KUME.grup.clearLayers(); if(!uzak) return;
+  const acik=o=>o&&harita.hasLayer(o.grup), b=harita.getBounds().pad(.2), hucre=56, g=new Map();
+  NOKTALAR.forEach(n=>{ if(!(n.tatli?acik(K.tatliNokta):acik(K.noktalar))||!TR.gorunur(IL_NO[n.il])) return;
+    const k=n.kGercek||n.k; if(!b.contains(k)) return;
+    const pt=harita.project(k,z), a=Math.floor(pt.x/hucre)+":"+Math.floor(pt.y/hucre), c=g.get(a)||{n:0,la:0,lo:0};
+    c.n++; c.la+=k[0]; c.lo+=k[1]; g.set(a,c); });
+  g.forEach(c=>{ const k=[c.la/c.n,c.lo/c.n];
+    L.marker(k,{icon:L.divIcon({className:"",html:'<div class="kume'+(c.n>9?" cok":"")+'">'+c.n+'</div>',iconSize:[40,40],iconAnchor:[20,20]}),
+      bubblingMouseEvents:false,title:c.n+" av noktası · yakınlaştırmak için dokun"}).on("click",()=>harita.flyTo(k,Math.max(KUME.z,z+3),{duration:.6})).addTo(KUME.grup); });
+}
+
+/* ============ Sıcak noktalarım: av günlüğündeki tutuşların yoğunluğu (yalnız bu cihazda) ============ */
+function isiKur(){
+  K.isi={ad:"Sıcak noktalarım",alt:"Av günlüğündeki tutuşlarının yoğunluğu (yalnız sende)",renk:"#ff6b4a",acik:false,grup:L.layerGroup()};
+  isiCiz(); katmanListesi();
+}
+function isiCiz(){
+  if(!K.isi) return; K.isi.grup.clearLayers();
+  gunluk.forEach(k=>{ if(!k.k) return; const a=Math.max(1,+k.adet||1);
+    L.circle(k.k,{radius:320,stroke:false,fillColor:"#ff6b4a",fillOpacity:Math.min(.45,.12+.05*a),interactive:false}).addTo(K.isi.grup);
+    L.circle(k.k,{radius:110,stroke:false,fillColor:"#e0402a",fillOpacity:Math.min(.6,.2+.06*a),interactive:false}).addTo(K.isi.grup); });
+}
+function isiGoster(){ if(!K.isi) return; K.isi.acik=true; katmanListesi(); location.hash="#harita";
+  setTimeout(()=>{ const l=gunluk.filter(k=>k.k); if(l.length) harita.fitBounds(L.latLngBounds(l.map(k=>k.k)).pad(.3),{maxZoom:13}); },150); }
+
+/* ============ Güneş ve ay (yaklaşık; ±10 dk) ============ */
+function ayKonumu(t,la,lo){
+  const r=Math.PI/180, d=t/864e5+2440587.5-2451545.0;
+  const L0=(218.316+13.176396*d)*r, M=(134.963+13.064993*d)*r, F=(93.272+13.229350*d)*r;
+  const boy=L0+6.289*r*Math.sin(M), en=5.128*r*Math.sin(F), e=23.4397*r;
+  const ra=Math.atan2(Math.sin(boy)*Math.cos(e)-Math.tan(en)*Math.sin(e),Math.cos(boy));
+  const dec=Math.asin(Math.sin(en)*Math.cos(e)+Math.cos(en)*Math.sin(e)*Math.sin(boy));
+  const H=(280.16+360.9856235*d)*r+lo*r-ra, f=la*r;
+  return Math.asin(Math.sin(f)*Math.sin(dec)+Math.cos(f)*Math.cos(dec)*Math.cos(H))/r; // yükseklik (derece)
+}
+// Ay doğuş/batış ve tepe/dip geçişleri; güçlü saatler (solunar halk takvimi) bunlardan çıkar
+function aySaatleri(bas,bit,la,lo){
+  const adim=10*6e4, olay=[]; let a0=ayKonumu(bas-adim,la,lo), a1=ayKonumu(bas,la,lo);
+  for(let t=bas;t<=bit;t+=adim){ const a2=ayKonumu(t+adim,la,lo);
+    if(a0<0.13&&a1>=0.13) olay.push({tip:"dogus",t}); if(a0>=0.13&&a1<0.13) olay.push({tip:"batis",t});
+    if(a1>a0&&a1>=a2) olay.push({tip:"tepe",t}); if(a1<a0&&a1<=a2) olay.push({tip:"dip",t});
+    a0=a1; a1=a2; }
+  return olay;
+}
+
+/* ============ Av skoru: saat saat 1–5 ============ */
+const SKOR_AD=["","Zayıf","Vasat","Orta","İyi","Çok iyi"];
+function saatlikSkor(){
+  if(!sonHava||!sonHava.f||!sonHava.f.hourly) return null;
+  const f=sonHava.f, h=f.hourly, m=sonHava.m&&sonHava.m.hourly, [la,lo]=sonHava.yer.k, icSu=!!sonHava.icSu;
+  const simdi=f.current.time.slice(0,13)+":00", i0=Math.max(0,h.time.indexOf(simdi));
+  const gun={}; (f.daily&&f.daily.time||[]).forEach((g,i)=>gun[g]={dog:new Date(f.daily.sunrise[i]).getTime(),bat:new Date(f.daily.sunset[i]).getTime()});
+  const bas=new Date(h.time[i0]).getTime(), bit=bas+24*36e5, olay=aySaatleri(bas-2*36e5,bit+2*36e5,la,lo);
+  const evre=ayEvresi(Date.now()), evreBonus=/Yeni ay|Dolunay/.test(evre.ad)?.25:0;
+  const dalgaAl=ts=>{ if(!m||!m.time) return null; const j=m.time.indexOf(ts); return j>=0?m.wave_height[j]:null; };
+  const l=[];
+  for(let i=i0;i<Math.min(h.time.length,i0+24);i++){
+    const ts=h.time[i], t=new Date(ts).getTime(), g=gun[ts.slice(0,10)];
+    const w=h.wind_speed_10m[i], gu=h.wind_gusts_10m?h.wind_gusts_10m[i]:null, pr=h.precipitation?h.precipitation[i]:0;
+    const dp=(h.pressure_msl[i]!=null&&h.pressure_msl[i-3]!=null)?h.pressure_msl[i]-h.pressure_msl[i-3]:null, dl=icSu?null:dalgaAl(ts);
+    let s=2; const n=[]; let tehlike=null; // sakin, sıradan bir saat ≈ 3 (Orta); şafak/akşam ve ay saatleri yükseltir
+    if(g){ const yakin=Math.min(Math.abs(t+18e5-g.dog),Math.abs(t+18e5-g.bat));
+      if(yakin<=90*6e4){ s+=1; n.push([1,t+18e5<g.dog+90*6e4&&Math.abs(t+18e5-g.dog)<=90*6e4?"Şafak saatleri":"Gün batımı saatleri"]); }
+      else if(t>g.dog&&t<g.bat&&new Date(t).getHours()>=11&&new Date(t).getHours()<=15){ s-=.25; n.push([-1,"Öğle saatleri, balık derinde"]); } }
+    if(w!=null){ if(w<20){ s+=.5; n.push([1,"Rüzgâr hafif ("+Math.round(w)+" km/sa)"]); } else if(w>=40){ s-=2; n.push([-1,"Rüzgâr çok sert ("+Math.round(w)+" km/sa)"]); } else if(w>=30){ s-=1; n.push([-1,"Rüzgâr sert ("+Math.round(w)+" km/sa)"]); } }
+    if(gu!=null&&gu>=50){ s-=1.5; tehlike="Sert hamle "+Math.round(gu)+" km/sa"; }
+    if(dl!=null){ if(dl>=1.5){ s-=1.5; tehlike=tehlike||"Dalga "+fmt(dl,1)+" m"; } else if(dl>=1){ s-=.5; n.push([-1,"Dalga yüksekçe ("+fmt(dl,1)+" m)"]); } else if(dl>=.3){ s+=.5; n.push([1,"Hafif dalga, su hareketli ("+fmt(dl,1)+" m)"]); } }
+    if(dp!=null){ if(dp<=-1){ s+=.5; n.push([1,"Basınç düşüyor: cephe öncesi hareket"]); } else if(dp>=1.5){ s+=.25; n.push([1,"Basınç yükseliyor: deniz yatışıyor"]); } }
+    if(pr>=2){ s-=.5; n.push([-1,"Kuvvetli yağış"]); }
+    const buyuk=olay.some(o=>(o.tip==="tepe"||o.tip==="dip")&&Math.abs(o.t-(t+18e5))<=60*6e4), kucuk=olay.some(o=>(o.tip==="dogus"||o.tip==="batis")&&Math.abs(o.t-(t+18e5))<=30*6e4);
+    if(buyuk){ s+=.75; n.push([1,"Ayın güçlü saati (solunar)"]); } else if(kucuk){ s+=.4; n.push([1,"Ayın ikincil saati (solunar)"]); }
+    s+=evreBonus; s=Math.max(1,Math.min(5,s)); if(tehlike) s=Math.min(s,1.5);
+    l.push({ts,t,saat:ts.slice(11,16),s:Math.round(s*2)/2,n,tehlike,w,gu,dl});
+  }
+  return {l,olay,evre,gun,icSu};
+}
+function enIyiPencere(l){ let en=null; for(let i=0;i+1<l.length;i++){ if(l[i].tehlike||l[i+1].tehlike) continue; const o=(l[i].s+l[i+1].s)/2; if(!en||o>en.o) en={i,o}; } return en; }
+
+// Bugün kartındaki bir hata hava paneline ya da Ne tutulur'a sıçramasın
+function bugunCiz(){ try{ bugunCizIc(); }catch(e){ console.error("Bugün kartı",e); const k=document.getElementById("bugun-alan"); if(k) k.innerHTML='<div class="kart bugun-yok">Bugün kartı gösterilemedi. Sayfayı yenile.</div>'; } }
+function bugunCizIc(){
+  const kok=document.getElementById("bugun-alan"); if(!kok) return;
+  const yer=sonHava?sonHava.yer:havaYer, sk=saatlikSkor();
+  let h='<div class="bugun-ust"><div><h2>Bugün</h2><p class="soluk">📍 <b>'+esc(yer.ad)+'</b> · haritada başka bir yere dokununca bu kart o noktaya göre güncellenir.</p></div>'
+    +'<button type="button" id="bugun-konum">'+ik("hedef")+'Konumumu kullan</button></div>';
+  if(!sk||!sk.l.length){
+    h+='<div class="kart bugun-yok">'+(navigator.onLine?'Hava verisi yükleniyor ya da alınamadı.':'İnternet yok; av skoru için canlı hava verisi gerekir.')+' <button type="button" id="bugun-yenile">'+ik("yenile")+'Yenile</button></div>';
+  } else {
+    const su=sk.l[0], en=enIyiPencere(sk.l), puan=Math.round(su.s);
+    const nedenler=su.n.slice().sort((a,b)=>b[0]-a[0]).slice(0,4);
+    h+='<div class="bugun-izgara">'
+      +'<div class="kart skor-kart'+(su.tehlike?" tehlikeli":"")+'"><small>Şu an av skoru</small><div class="skor"><b>'+fmt(su.s,su.s%1?1:0)+'</b><span>/ 5</span></div>'
+      +'<div class="skor-ad">'+SKOR_AD[puan]+'</div><div class="skor-nokta" aria-hidden="true">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=puan?"dolu":"")+'"></i>').join("")+'</div>'
+      +(su.tehlike?'<div class="tehlike-not">'+ik("uyari")+' <b>Güvenli değil:</b> '+esc(su.tehlike)+'. Mendirek, kayalık ve tekneden uzak dur.</div>':'')
+      +'<ul class="neden">'+nedenler.map(([y,t])=>'<li>'+ik(y>0?"tamam":"uyari")+esc(t)+'</li>').join("")+'</ul></div>'
+      +'<div class="kart saat-kart"><div class="saat-bas"><small>Önümüzdeki 24 saat</small>'+(en?'<b>En iyi: '+sk.l[en.i].saat+'–'+(sk.l[en.i+2]?sk.l[en.i+2].saat:ikiHane((+sk.l[en.i].saat.slice(0,2)+2)%24)+":00")+'</b>':'<b>Güvenli pencere yok</b>')+'</div>'
+      +skorGrafik(sk.l,en)+'<div class="saat-oku" id="saat-oku">Bir saate dokun: o saatin skoru ve nedeni burada görünür.</div>'
+      +'<details class="tablo-ac"><summary>Saat saat tablo</summary><table class="tablo"><tr><th>Saat</th><th>Skor</th><th>Rüzgâr</th><th>Dalga</th></tr>'
+      +sk.l.map(x=>'<tr><td>'+x.saat+'</td><td>'+fmt(x.s,x.s%1?1:0)+(x.tehlike?' ⚠':'')+'</td><td>'+(x.w!=null?Math.round(x.w)+' km/sa':'—')+'</td><td>'+(x.dl!=null?fmt(x.dl,1)+' m':'—')+'</td></tr>').join("")+'</table></details></div>'
+      +gunesAyKart(sk)
+      +'</div>'
+      +'<p class="soluk kucuk">Skor bir öneridir: ışık, rüzgâr, dalga, basınç eğilimi ve ayın konumundan hesaplanır. Ayın “güçlü saatleri” balıkçılar arasında yaygın solunar takvimine dayanır, bilimsel kesinliği yoktur. Resmî uyarılar için MGM’yi takip et.</p>';
+  }
+  h+=denizdeyimHtml();
+  kok.innerHTML=h;
+  const kb=document.getElementById("bugun-konum"); if(kb) kb.onclick=bugunKonum;
+  const yb=document.getElementById("bugun-yenile"); if(yb) yb.onclick=()=>havaGetir();
+  const g=kok.querySelector(".skor-grafik"); if(g&&sk) g.addEventListener("click",e=>{ const r=e.target.closest("[data-i]"); if(!r) return; saatOku(sk.l[+r.dataset.i]);
+    g.querySelectorAll(".sec").forEach(x=>x.classList.remove("sec")); const b=g.querySelector('path.cubuk[data-i="'+r.dataset.i+'"]'); if(b) b.classList.add("sec"); });
+  denizdeyimBagla();
+}
+function saatOku(x){ const o=document.getElementById("saat-oku"); if(!o||!x) return;
+  o.innerHTML='<b>'+x.saat+' · skor '+fmt(x.s,x.s%1?1:0)+' ('+SKOR_AD[Math.round(x.s)]+')</b> · '+(x.tehlike?'⚠ '+esc(x.tehlike)+' · ':'')+(x.n.length?esc(x.n.map(a=>a[1]).join(" · ")):"belirgin etken yok"); }
+// Sütun: üstü 3px yuvarlak, tabanı düz (taban çizgisine oturur)
+function sutun(x,y,w,h,r){ r=Math.min(r,h,w/2); return "M"+x+" "+(y+h)+"V"+(y+r)+"Q"+x+" "+y+" "+(x+r)+" "+y+"H"+(x+w-r)+"Q"+(x+w)+" "+y+" "+(x+w)+" "+(y+r)+"V"+(y+h)+"Z"; }
+function skorGrafik(l,en){
+  const W=24*16, H=104, alt=18, ust=8, yuk=H-alt-ust, iyi=en?[en.i,en.i+1]:[];
+  let s='<svg class="skor-grafik" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Saat saat av skoru, 1 ile 5 arası"><line class="eksen" x1="0" x2="'+W+'" y1="'+(H-alt)+'" y2="'+(H-alt)+'"/>';
+  l.forEach((x,i)=>{ const bh=Math.max(4,(x.s/5)*yuk), xx=i*16+2, yy=H-alt-bh, sinif=x.tehlike?"tehlike":iyi.includes(i)?"iyi":"";
+    s+='<path class="cubuk '+sinif+'" data-i="'+i+'" d="'+sutun(xx,yy,12,bh,3)+'"><title>'+x.saat+' · skor '+fmt(x.s,x.s%1?1:0)+(x.tehlike?' · '+x.tehlike:'')+'</title></path>'
+      +'<rect class="vur" data-i="'+i+'" x="'+(i*16)+'" y="0" width="16" height="'+(H-alt)+'"/>';
+    if(i%3===0) s+='<text x="'+(xx+6)+'" y="'+(H-4)+'" text-anchor="middle">'+(i===0?"şimdi":x.saat.slice(0,2))+'</text>'; });
+  return s+'</svg>';
+}
+function gunesAyKart(sk){
+  const g=sk.gun[sk.l[0].ts.slice(0,10)], olay=sk.olay.filter(o=>o.t>=sk.l[0].t-36e5&&o.t<=sk.l[0].t+24*36e5);
+  const ilk=tip=>{ const o=olay.find(x=>x.tip===tip); return o?saatYaz(new Date(o.t)):"—"; };
+  const guclu=olay.filter(o=>o.tip==="tepe"||o.tip==="dip").map(o=>saatYaz(new Date(o.t-36e5))+"–"+saatYaz(new Date(o.t+36e5)));
+  return '<div class="kart gunes-ay"><div class="ga-izgara">'
+    +'<div>'+ik("gunes")+'<small>Gün doğumu</small><b>'+(g?saatYaz(new Date(g.dog)):"—")+'</b></div>'
+    +'<div>'+ik("gunes")+'<small>Gün batımı</small><b>'+(g?saatYaz(new Date(g.bat)):"—")+'</b></div>'
+    +'<div>'+ik("ay")+'<small>Ay evresi</small><b>'+esc(sk.evre.ad.split(" (")[0])+'</b><i>%'+sk.evre.yuzde+' aydınlık</i></div>'
+    +'<div>'+ik("ay")+'<small>Ay doğuşu / batışı</small><b>'+ilk("dogus")+' / '+ilk("batis")+'</b></div>'
+    +'</div>'+(guclu.length?'<p class="kucuk" style="margin:10px 0 0"><b>Ayın güçlü saatleri:</b> '+guclu.join(" · ")+'</p>':'')+'</div>';
+}
+function bugunKonum(){
+  const b=document.getElementById("bugun-konum"); if(!navigator.geolocation) return haritaNotu("Bu tarayıcı konum desteklemiyor.");
+  b&&(b.disabled=true);
+  navigator.geolocation.getCurrentPosition(p=>{ havaNoktaSec({ad:"Bulunduğun yer",k:[+p.coords.latitude.toFixed(5),+p.coords.longitude.toFixed(5)]}); },
+    e=>{ b&&(b.disabled=false); tgUyari(e.code===1?"Konum izni verilmedi. Telefon ayarlarından konum izni ver.":"Konum alınamadı. GPS açık mı?"); },
+    {enableHighAccuracy:false,timeout:10000,maximumAge:300000});
+}
+
+/* ============ Denizdeyim: dönüş saatini yakınına bildir ============ */
+const DZ_ANAHTAR="kiyi_denizdeyim_v1";
+function denizdeyimHtml(){
+  const d=depoOku(DZ_ANAHTAR,null), varsay=new Date(Date.now()+3*36e5);
+  const durum=d?(Date.now()>d.donus?'<div class="dz-gec">'+ik("uyari")+'<span><b>Dönüş saatin ('+saatYaz(new Date(d.donus))+') geçti.</b> Döndüysen “Döndüm”e bas ve yakınına haber ver.</span></div>'
+    :'<div class="dz-aktif">'+ik("tamam")+'<span>Dönüş saatin <b>'+saatYaz(new Date(d.donus))+'</b> olarak paylaşıldı'+(d.not?' · '+esc(d.not):'')+'. Kalan: <b>'+kalanYaz(d.donus-Date.now())+'</b></span></div>'):"";
+  return '<div class="kart dz-kart" id="denizdeyim"><div class="dz-bas">'+ik("dalga")+'<div><b>Denizdeyim</b><small>Avlanmaya çıkmadan önce dönüş saatini bir yakınına bildir.</small></div></div>'
+    +durum
+    +'<div class="dz-form"><label><span class="lbl">Dönüş saati</span><input type="time" id="dz-saat" value="'+(d?saatYaz(new Date(d.donus)):saatYaz(varsay))+'"></label>'
+    +'<label><span class="lbl">Nereye / kiminle</span><input type="text" id="dz-not" maxlength="80" placeholder="ör. Kurupelit mendireği, Ali ile" value="'+esc(d&&d.not||"")+'"></label></div>'
+    +'<div class="dz-dugme"><button type="button" class="ana" id="dz-paylas">'+ik("paylas")+'Konumumla paylaş</button>'
+    +(d?'<button type="button" id="dz-dondum">'+ik("tamam")+'Döndüm</button>':'')
+    +'<a class="acil" href="tel:112">'+ik("uyari")+'112 Acil</a></div>'
+    +'<p class="soluk kucuk" style="margin:10px 0 0">Uygulama kapalıyken kendiliğinden kimseye haber veremez; bu yüzden mesajı sen gönderirsin. Açıkken dönüş saatin geçince seni uyarır. Telsizin varsa acil durumda VHF 16. kanalı kullan.</p></div>';
+}
+function kalanYaz(ms){ const dk=Math.max(0,Math.round(ms/6e4)); return dk>=60?Math.floor(dk/60)+" sa "+(dk%60)+" dk":dk+" dk"; }
+function denizdeyimBagla(){
+  const p=document.getElementById("dz-paylas"); if(p) p.onclick=denizdeyimPaylas;
+  const d=document.getElementById("dz-dondum"); if(d) d.onclick=()=>{ try{ localStorage.removeItem(DZ_ANAHTAR); }catch(e){} bugunCiz(); tgUyari("Hoş geldin! Yakınına döndüğünü haber vermeyi unutma."); };
+}
+function denizdeyimPaylas(){
+  const sa=(document.getElementById("dz-saat").value||"").split(":"), not=(document.getElementById("dz-not").value||"").trim();
+  if(sa.length<2) return tgUyari("Dönüş saatini seç.");
+  const donus=new Date(); donus.setHours(+sa[0],+sa[1],0,0); if(donus.getTime()<Date.now()-5*6e4) donus.setDate(donus.getDate()+1);
+  const gonder=k=>{
+    const link=k?"https://www.openstreetmap.org/?mlat="+k[0].toFixed(5)+"&mlon="+k[1].toFixed(5)+"#map=15/"+k[0].toFixed(5)+"/"+k[1].toFixed(5):"";
+    const metin="Avdayım"+(not?" ("+not+")":"")+". Dönüş saatim: "+saatYaz(donus)+(donus.getDate()!==new Date().getDate()?" (yarın)":"")+"."
+      +(k?"\nKonumum ("+saatYaz(new Date())+"): "+link:"")+"\nBu saatte haber vermezsem beni ara; ulaşamazsan 112'yi ara.\n— Kıyı Atlası";
+    depoYaz(DZ_ANAHTAR,{donus:donus.getTime(),not,k:k||null,uyarildi:false});
+    if(navigator.share) navigator.share({text:metin}).catch(()=>{}); else window.open("https://wa.me/?text="+encodeURIComponent(metin),"_blank","noopener");
+    if("Notification" in window&&Notification.permission==="default") try{ Notification.requestPermission(); }catch(e){}
+    bugunCiz();
+  };
+  if(!navigator.geolocation) return gonder(sonHava?sonHava.yer.k:null);
+  navigator.geolocation.getCurrentPosition(p=>gonder([p.coords.latitude,p.coords.longitude]),()=>gonder(null),{enableHighAccuracy:true,timeout:8000,maximumAge:120000});
+}
+function denizdeyimDenetle(){
+  const d=depoOku(DZ_ANAHTAR,null); if(!d) return;
+  if(Date.now()>d.donus&&!d.uyarildi){
+    d.uyarildi=true; depoYaz(DZ_ANAHTAR,d);
+    const m="Dönüş saatin ("+saatYaz(new Date(d.donus))+") geçti. Döndüysen yakınına haber ver.";
+    tgUyari(m); try{ navigator.vibrate&&navigator.vibrate([300,120,300]); }catch(e){}
+    if("Notification" in window&&Notification.permission==="granted"&&navigator.serviceWorker) navigator.serviceWorker.ready.then(r=>r.showNotification("Kıyı Atlası · Denizdeyim",{body:m,tag:"denizdeyim",icon:"icon-192.png",data:{url:"#ne-tutulur"}})).catch(()=>{});
+  }
+  if(location.hash==="#ne-tutulur"&&document.getElementById("denizdeyim")&&!document.activeElement.closest?.("#denizdeyim")) bugunCiz();
+}
+
+/* ============ Kurallar ============ */
+function kurallarCiz(){
+  const kok=document.getElementById("kurallar-alan"); if(!kok) return;
+  const ay=bugunAy, yasakli=TURLER.filter(t=>t.yasakNot||/yasa[kğ]|boy sınır|asgari boy/i.test(t.not)), zehirli=TURLER.filter(t=>t.zehir);
+  const genel=document.getElementById("r-kural"), genelUl=genel&&genel.nextElementSibling&&genel.nextElementSibling.tagName==="UL"?genel.nextElementSibling.innerHTML:"";
+  kok.innerHTML=
+    '<div class="kart'+(icSuYasak(ay)?" kural-uyari":"")+'"><h3 style="margin-top:0">'+AYLAR[ay]+' ayında</h3><p style="margin:0">'
+      +(icSuYasak(ay)?ik("uyari")+' <b>İç sularda genel av yasağı dönemindeyiz</b> (genel: 15 Mart – 15 Haziran; il bazında değişebilir). Sazan, yayın, kızılkanat, siraz ve tatlısu kefali bu dönemde avlanmaz. İl müdürlüğünün duyurusuna bak.'
+        :'İç sularda genel üreme dönemi yasağı şu an yok (genel: 15 Mart – 15 Haziran). Tür bazındaki yasakları aşağıdan kontrol et.')+'</p></div>'
+    +'<div class="kart"><h3 style="margin-top:0">Bu balık tutulabilir mi?</h3><select id="kural-tur" aria-label="Balık türü seç"><option value="">Tür seç…</option>'
+      +TURLER.slice().sort((a,b)=>a.ad.localeCompare(b.ad,"tr")).map(t=>'<option value="'+t.id+'">'+esc(t.ad)+'</option>').join("")+'</select><div id="kural-sonuc"></div></div>'
+    +'<h3>Yasak dönemi ya da boy sınırı notu olan türler</h3><div class="kural-liste">'
+      +yasakli.map(t=>'<div class="kart kural-oge"><b>'+esc(t.ad)+'</b>'+(t.tatli?' <span class="cip mavi">tatlı su</span>':' <span class="cip">deniz</span>')+'<p>'+esc(t.not)+'</p></div>').join("")+'</div>'
+    +'<h3>Zehirli ve istilacı türler</h3><div class="kural-liste">'
+      +zehirli.map(t=>'<div class="kart kural-oge zehir"><b>'+ik("uyari")+' '+esc(t.ad)+'</b><p>'+esc(t.not)+'</p></div>').join("")+'</div>'
+    +(genelUl?'<h3>Genel kurallar ve güvenlik</h3><div class="kart"><ul class="kural-genel">'+genelUl+'</ul></div>':'')
+    +'<p class="soluk kucuk">Kaynak ve güncel tebliğ: <a href="https://www.tarimorman.gov.tr/BSGM" target="_blank" rel="noopener">Tarım ve Orman Bakanlığı · Balıkçılık ve Su Ürünleri Genel Müdürlüğü</a>. Bu sayfa hukuki bilgi değildir; çelişki olursa tebliğ geçerlidir.</p>';
+  document.getElementById("kural-tur").addEventListener("change",e=>kuralTur(e.target.value));
+}
+function kuralTur(id){
+  const o=document.getElementById("kural-sonuc"), t=turBul(id); if(!t){ o.innerHTML=""; return; }
+  const ay=bugunAy, m=t.a[ay], sat=[];
+  if(t.zehir) sat.push(["uyari","<b>Zehirli / istilacı.</b> "+esc(t.not)]);
+  if(t.tatli&&icSuYasak(ay)) sat.push(["uyari","<b>Şu an iç sularda genel üreme dönemi yasağı var</b> (genel: 15 Mart – 15 Haziran). Bu türün ve ilin tarihini il müdürlüğünden kontrol et."]);
+  if(t.yasakNot||/yasa[kğ]|boy|cm/i.test(t.not)) sat.push(["uyari","<b>Kural notu:</b> "+esc(t.not)]);
+  sat.push([m?"tamam":"bilgi",AYLAR[ay]+" ayında "+(m===2?"tam mevsimi (bol)":m===1?"mevsiminde (var)":"mevsimi değil (nadir)")+"."]);
+  if(!t.zehir&&!t.yasakNot&&!/yasa[kğ]|boy|cm/i.test(t.not)) sat.push(["bilgi","Uygulamada bu tür için özel yasak notu yok. Asgari boy ve günlük miktar için yine de güncel tebliğe bak."]);
+  o.innerHTML='<ul class="neden kural-cevap">'+sat.map(([i,x])=>'<li>'+ik(i)+'<span>'+x+'</span></li>').join("")+'</ul>';
+}
+
+/* ============ Av günlüğü istatistikleri ============ */
+function istatistikCiz(){
+  const kok=document.getElementById("g-analiz"); if(!kok) return; isiCiz();
+  if(gunluk.length<2){ kok.innerHTML=gunluk.length?'<p class="soluk kucuk">Bir tutuş daha kaydedince en verimli ayların ve koşulların burada görünür.</p>':''; return; }
+  const ay=Array(12).fill(0); gunluk.forEach(k=>{ const a=+String(k.tarih||"").slice(5,7)-1; if(a>=0&&a<12) ay[a]+=(+k.adet||1); });
+  const say=f=>{ const o={}; gunluk.forEach(k=>{ const v=f(k); if(v) o[v]=(o[v]||0)+(+k.adet||1); }); return Object.entries(o).sort((a,b)=>b[1]-a[1]); };
+  const dilim=k=>{ if(!k.saat) return null; const s=+k.saat.slice(0,2); return s<5?"Gece":s<9?"Sabah erken":s<17?"Gündüz":s<21?"Akşam":"Gece"; };
+  const suAd={berrak:"Berrak su",bulanik:"Hafif bulanık su",cok:"Çamurlu su"};
+  const satir=(baslik,l,ad)=>l.length?'<div><small>'+baslik+'</small><b>'+esc(ad(l[0][0]))+'</b><i>'+l[0][1]+' balık</i></div>':"";
+  const sDilim=say(dilim), sSu=say(k=>k.su), sAy=say(k=>k.hava&&k.hava.ay), sTakim=say(k=>k.takim);
+  kok.innerHTML='<div class="kart g-analiz"><h3 style="margin-top:0">Senin verimli koşulların</h3><div class="ga-izgara">'
+    +satir("En iyi saat dilimi",sDilim,x=>x)+satir("En iyi su",sSu,x=>suAd[x]||x)+satir("En iyi ay evresi",sAy,x=>x)+satir("En iyi takım",sTakim,x=>TAKIMLAR[x]?TAKIMLAR[x].kisa:x)
+    +'</div>'+(!sDilim.length?'<p class="soluk kucuk">Yeni kayıtlarda saat ve hava özeti de saklanır; saat dilimi ve ay evresi istatistiği onlardan çıkar.</p>':'')
+    +'<div class="ay-bas"><small>Aylara göre tutulan balık</small></div>'+ayGrafik(ay)
+    +'<details class="tablo-ac"><summary>Tablo olarak gör</summary><table class="tablo"><tr><th>Ay</th><th>Balık</th></tr>'+ay.map((v,i)=>v?'<tr><td>'+AYLAR[i]+'</td><td>'+v+'</td></tr>':'').join("")+'</table></details>'
+    +'<button type="button" id="isi-goster" style="margin-top:12px">'+ik("harita")+'Sıcak noktalarımı haritada göster</button></div>';
+  document.getElementById("isi-goster").onclick=isiGoster;
+}
+function ayGrafik(ay){
+  const W=12*26, H=96, alt=18, ust=14, yuk=H-alt-ust, mx=Math.max(1,...ay), enI=ay.indexOf(Math.max(...ay));
+  let s='<svg class="ay-grafik" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Aylara göre tutulan balık sayısı"><line class="eksen" x1="0" x2="'+W+'" y1="'+(H-alt)+'" y2="'+(H-alt)+'"/>';
+  ay.forEach((v,i)=>{ const bh=v?Math.max(4,v/mx*yuk):0, x=i*26+4, y=H-alt-bh;
+    if(v) s+='<path class="cubuk'+(i===enI?" iyi":"")+'" d="'+sutun(x,y,18,bh,3)+'"><title>'+AYLAR[i]+': '+v+' balık</title></path>';
+    if(i===enI&&v) s+='<text class="deger" x="'+(x+9)+'" y="'+(y-4)+'" text-anchor="middle">'+v+'</text>';
+    s+='<text x="'+(x+9)+'" y="'+(H-4)+'" text-anchor="middle"'+(i===bugunAy?' class="bu"':'')+'>'+AY_KISA[i].slice(0,1)+'</text>'; });
+  return s+'</svg>';
+}
