@@ -1740,7 +1740,15 @@ function haritaKur(){
   // Uydu: Sentinel-2 cloudless 2016 (EOX, CC BY 4.0 — ticari kullanım serbest, atıf zorunlu). 10 m çözünürlük; 14'ten sonra büyütülür.
   altliklar.uydu=L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",{maxNativeZoom:14,maxZoom:18,
     attribution:'<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless https://cloudless.eox.at</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>'});
-  altliklar.osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap katkıcıları"});
+  // Sokak: OpenFreeMap vektör haritası (OpenStreetMap verisi; ücretsiz, ticari kullanım serbest, anahtar yok).
+  // MapLibre yalnızca Sokak ilk seçildiğinde indirilir; atıf stilin kendisinden gelir.
+  altliklar.osm=L.layerGroup();
+  altliklar.osm.on("add",()=>{
+    sokakYukle().then(()=>{
+      if(!sokakGL) sokakGL=L.maplibreGL({style:"https://tiles.openfreemap.org/styles/liberty"});
+      if(harita.hasLayer(altliklar.osm)&&!altliklar.osm.hasLayer(sokakGL)) altliklar.osm.addLayer(sokakGL);
+    }).catch(()=>{ if(aktifAltlik==="osm") altlikSec("uydu"); });
+  });
   altliklar.cizim=L.layerGroup();
   karaCiz();
 
@@ -1815,8 +1823,22 @@ function karaGolgeCiz(){
   K.karagolge.grup.clearLayers();
   L.polygon([KARA_HALKASI].concat(ADALAR),{pane:"karagolge",stroke:false,fillColor:"#0a1c2a",fillOpacity:.32,interactive:false}).addTo(K.karagolge.grup);
 }
+let sokakGL=null, sokakSoz=null;
+function sokakYukle(){
+  if(window.L&&L.maplibreGL) return Promise.resolve();
+  if(sokakSoz) return sokakSoz;
+  const js=src=>new Promise((ok,hata)=>{ const e=document.createElement("script"); e.src=src; e.onload=ok; e.onerror=hata; document.head.appendChild(e); });
+  const css=document.createElement("link"); css.rel="stylesheet"; css.href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css"; document.head.appendChild(css);
+  sokakSoz=js("https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js")
+    .then(()=>js("https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"))
+    .catch(e=>{ sokakSoz=null; throw e; });
+  return sokakSoz;
+}
 function altlikSec(ad){
   if(cevrimdisi&&ad!=="cizim") return;
+  // Vektör sokak haritası döndürmeyi desteklemez: Sokak'ta kuzey hep yukarıda.
+  try{ if(harita.setBearing){ if(ad==="osm"){ harita.setBearing(0); harita.touchRotate&&harita.touchRotate.disable(); harita.shiftKeyRotate&&harita.shiftKeyRotate.disable(); }
+    else { harita.touchRotate&&harita.touchRotate.enable(); harita.shiftKeyRotate&&harita.shiftKeyRotate.enable(); } } }catch(e){}
   if(aktifAltlik) harita.removeLayer(altliklar[aktifAltlik]);
   altliklar[ad].addTo(harita); aktifAltlik=ad; if(!cevrimdisi) try{ localStorage.setItem("kiyi_altlik",ad); }catch(e){}
   $("#harita").style.background=ad==="cizim"?"#a9cfe0":"#7fa9bd";
