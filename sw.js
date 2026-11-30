@@ -1,7 +1,7 @@
 // Kıyı Atlası – çevrimdışı önbellek
-const SURUM = "kiyi-atlasi-v66";
-const KABUK = SURUM + "-kabuk", KARO = SURUM + "-karo", VERI = SURUM + "-veri";
-const CEKIRDEK = ["./", "./index.html", "./ayar.js?v=11", "./veri.js?v=2", "./tr-veri.js?v=27", "./turkiye.js?v=41", "./ekler.js?v=9", "./paylasim.js?v=39", "./gizlilik.html", "./kosullar.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
+const SURUM = "kiyi-atlasi-v67";
+const KABUK = SURUM + "-kabuk", KARO = SURUM + "-karo", VERI = SURUM + "-veri", MEDYA = "kiyi-medya-1"; // MEDYA sürümden bağımsız: güncellemede silinmez
+const CEKIRDEK = ["./", "./index.html", "./ayar.js?v=11", "./veri.js?v=2", "./tr-veri.js?v=27", "./turkiye.js?v=41", "./ekler.js?v=9", "./paylasim.js?v=40", "./gizlilik.html", "./kosullar.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js", "https://cdn.jsdelivr.net/npm/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"];
 const KARO_LIMIT = 2500;
 
@@ -9,12 +9,17 @@ self.addEventListener("install", e => {
   e.waitUntil(caches.open(KABUK).then(c => Promise.allSettled(CEKIRDEK.map(u => c.add(u)))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => !k.startsWith(SURUM)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => !k.startsWith(SURUM) && k !== MEDYA).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 async function karoKirp() {
   const c = await caches.open(KARO), ks = await c.keys();
   if (ks.length > KARO_LIMIT) for (const k of ks.slice(0, ks.length - KARO_LIMIT)) await c.delete(k);
+}
+let medyaZ = 0;
+async function medyaKirp() { // en çok 150 fotoğraf tut
+  if (Date.now() - medyaZ < 60000) return; medyaZ = Date.now();
+  const c = await caches.open(MEDYA), ks = await c.keys(); if (ks.length > 150) for (const k of ks.slice(0, ks.length - 150)) await c.delete(k);
 }
 async function onceAg(req, cacheAdi) {           // canlı veri: önce ağ, yoksa son kayıt
   const c = await caches.open(cacheAdi);
@@ -44,6 +49,8 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const u = new URL(req.url);
   if (req.mode === "navigate") { e.respondWith(onceAg(new Request(req.url, {cache: "no-cache", credentials: "same-origin"}), KABUK).catch(() => caches.match("./index.html"))); return; }
+  // Paylaşılan fotoğraflar benzersiz adlı ve değişmez: bir kez indir, sonra telefondan göster (Supabase veri kotasını korur). Videolar önbelleğe alınmaz.
+  if (/supabase\.co$/.test(u.hostname) && u.pathname.includes("/storage/v1/object/public/") && !/\.(mov|mp4|webm|m4v)$/i.test(u.pathname)) { e.respondWith(onceOnbellek(req, MEDYA, false).then(r => { medyaKirp(); return r; })); return; }
   if (/supabase\.co$/.test(u.hostname)) return;          // canlı akış ve giriş: hiç önbellekleme
   if (/open-meteo\.com$/.test(u.hostname)) { e.respondWith(onceAg(req, VERI)); return; }
   if (/emodnet-bathymetry\.eu$/.test(u.hostname)) { e.respondWith(onceAgKaro(req)); return; }

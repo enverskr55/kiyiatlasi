@@ -143,7 +143,7 @@ const canli={
   async paylas(o){
     let yol=null;
     if(o.blob){ const uz=o.video?((o.blob.type.split("/")[1]||"mp4").replace("quicktime","mov")):"jpg"; yol=ben.id+"/"+Date.now()+"."+uz;
-      const y=await sb.storage.from("fotograflar").upload(yol,o.blob,{contentType:o.blob.type||"image/jpeg"}); if(y.error) throw y.error; }
+      const y=await sb.storage.from("fotograflar").upload(yol,o.blob,{contentType:o.blob.type||"image/jpeg",cacheControl:"31536000"}); if(y.error) throw y.error; }
     const r=await sb.from("gonderiler").insert({kullanici_id:ben.id,metin:o.metin,tur:o.tur,foto_yol:yol,medya_tur:o.blob?(o.video?"video":"foto"):null,enlem:o.enlem,boylam:o.boylam}); if(r.error) throw r.error;
   },
   async sil(id,g){ const r=await sb.from("gonderiler").delete().eq("id",id).select("id"); if(r.error) throw r.error; if(!r.data||!r.data.length) throw new Error("Gönderi bulunamadı ya da silme yetkin yok.");
@@ -248,7 +248,7 @@ function girisAc(tip){
 }
 
 function medyaHtml(g){ if(!g.fotoUrl) return "";
-  return g.medya_tur==="video"?'<video src="'+esc(g.fotoUrl)+'" controls playsinline preload="metadata"></video>':'<img src="'+esc(g.fotoUrl)+'" alt="'+esc(g.tur||"Paylaşılan fotoğraf")+'" loading="lazy">'; }
+  return g.medya_tur==="video"?'<video src="'+esc(g.fotoUrl)+'" controls playsinline preload="none"></video>':'<img src="'+esc(g.fotoUrl)+'" alt="'+esc(g.tur||"Paylaşılan fotoğraf")+'" loading="lazy">'; }
 window.paylasimMedyaHtml=medyaHtml;
 function gonderiHtml(g){
   const konum=g.enlem!=null?'<button class="cip p-konum" data-git="'+g.enlem+','+g.boylam+'" data-gid="'+g.id+'">'+ik("pin")+' Bu konumdaki paylaşımlar</button>':"";
@@ -379,9 +379,9 @@ function yeniKur(){
   $("#p-foto").onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
     try{
       if(f.type.startsWith("video/")){
-        if(f.size>50*1024*1024){ $("#p-foto").value=""; return bildir("Video en fazla 50 MB olabilir. Daha kısa bir video seç.",1); }
+        if(f.size>20*1024*1024){ $("#p-foto").value=""; return bildir("Video en fazla 20 MB olabilir. Daha kısa bir video seç ya da kamerayı daha düşük çözünürlüğe (720p) al.",1); }
         const sure=await new Promise(res=>{ const v=document.createElement("video"); v.preload="metadata"; v.onloadedmetadata=()=>{ res(v.duration); URL.revokeObjectURL(v.src); }; v.onerror=()=>res(0); v.src=URL.createObjectURL(f); });
-        if(sure>61){ $("#p-foto").value=""; return bildir("Video en fazla 60 saniye olabilir.",1); }
+        if(sure>31){ $("#p-foto").value=""; return bildir("Video en fazla 30 saniye olabilir.",1); }
         secilenFoto=f; secilenVideo=true;
       } else { secilenFoto=await fotoHazirla(f); secilenVideo=false; }
       if(onizlemeUrl) URL.revokeObjectURL(onizlemeUrl); onizlemeUrl=URL.createObjectURL(secilenFoto);
@@ -509,7 +509,7 @@ async function profilSayfa(){
     $("#pr-kaydet").onclick=async e=>{ const b=e.currentTarget; b.disabled=true;
       try{
         const g={ad:$("#pr-ad").value.trim()||null,biyografi:$("#pr-bio").value.trim()||null};
-        if(yeniFoto){ const yol=ben.id+"/avatar-"+Date.now()+".jpg"; const u=await sb.storage.from("fotograflar").upload(yol,yeniFoto,{contentType:"image/jpeg"}); if(u.error) throw u.error; g.avatar_yol=yol; }
+        if(yeniFoto){ const yol=ben.id+"/avatar-"+Date.now()+".jpg"; const u=await sb.storage.from("fotograflar").upload(yol,yeniFoto,{contentType:"image/jpeg",cacheControl:"31536000"}); if(u.error) throw u.error; g.avatar_yol=yol; }
         if(kaldir) g.avatar_yol=null;
         const r=await sb.from("profiller").update(g).eq("id",ben.id).select("id"); if(r.error) throw r.error;
         if(("avatar_yol" in g)&&p.avatar_yol) await sb.storage.from("fotograflar").remove([p.avatar_yol]);
@@ -1039,7 +1039,7 @@ window.kiyiGirisAc=()=>{ baslat().then(()=>girisIste()); };
 window.tutusGonderiOlustur=async o=>{ await baslat(); if(!CANLI||!sb) return {hata:"Çevrim içi paylaşım kapalı."};
   if(!(ben&&benProfil)) return {giris:true};
   let yol=null;
-  if(o.blob){ yol=ben.id+"/"+Date.now()+".jpg"; const y=await sb.storage.from("fotograflar").upload(yol,o.blob,{contentType:o.blob.type||"image/jpeg"}); if(y.error) return {hata:y.error.message}; }
+  if(o.blob){ yol=ben.id+"/"+Date.now()+".jpg"; const y=await sb.storage.from("fotograflar").upload(yol,o.blob,{contentType:o.blob.type||"image/jpeg",cacheControl:"31536000"}); if(y.error) return {hata:y.error.message}; }
   const r=await sb.from("gonderiler").insert({kullanici_id:ben.id,metin:o.metin,tur:o.tur||null,foto_yol:yol,medya_tur:yol?"foto":null,enlem:o.enlem,boylam:o.boylam,gunluk:o.gunluk}).select("id").single();
   if(r.error){ if(yol) sb.storage.from("fotograflar").remove([yol]); return {hata:r.error.message}; }
   return {id:r.data.id,uid:ben.id}; };
