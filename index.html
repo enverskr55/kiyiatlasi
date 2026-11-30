@@ -893,6 +893,17 @@ html[data-tema=koyu] .dz-gec{background:#4a1c1c;color:#ffb3b3}
 .ay-bas{margin-bottom:4px}
 
 html[data-tema=koyu] button.ana,html[data-tema=koyu] .bilgi-sekme a.secili{background:var(--vurgu-koyu);border-color:var(--vurgu-koyu)}
+body.kart-acik #kur-serit.acik{transform:translate(-50%,160%)} /* alttan kart açıkken 'Ana ekrana ekle' şeridi kartı örtmesin */
+/* Yol tarifi */
+.yol-btn{margin-top:10px;width:100%;justify-content:center;background:var(--vurgu-acik)!important;border-color:transparent!important;color:#075866!important;font-weight:700;padding:10px 14px}
+.yol-btn .ik{width:18px;height:18px}
+html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
+.yol-bas{display:flex;align-items:center;gap:8px}.yol-bas b{font-size:17px}
+.yol-liste{display:grid;gap:8px;margin:12px 0}
+.yol-liste a,.yol-liste button{display:flex;align-items:center;gap:10px;padding:13px 14px;border:1px solid var(--cizgi);border-radius:12px;background:var(--kart);color:var(--metin)!important;text-decoration:none;font-weight:600;font-size:15px;width:100%;text-align:left}
+.yol-liste a .ik,.yol-liste button .ik{color:var(--vurgu);width:20px;height:20px}
+.yol-liste small{margin-left:auto;color:var(--metin3);font-weight:500;font-size:12px}
+.yol-liste a.son{border-color:var(--vurgu);box-shadow:0 0 0 1px var(--vurgu) inset}
 @media (prefers-reduced-motion:reduce){ .gorunum.gecis{animation:none} .alt-kart{transition:none} }
 </style>
 </head>
@@ -936,6 +947,7 @@ html[data-tema=koyu] button.ana,html[data-tema=koyu] .bilgi-sekme a.secili{backg
   <symbol id="i-kalp" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
   <symbol id="i-paylas" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></symbol>
   <symbol id="i-gonder" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7z"/><path d="M11 13l9-9"/></symbol>
+  <symbol id="i-yol" viewBox="0 0 24 24"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="M9.5 15v-2.5a2 2 0 0 1 2-2H15"/><path d="m13 8.5 2 2-2 2"/></symbol>
   <symbol id="i-bilgi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
 </svg>
 
@@ -1348,7 +1360,7 @@ html[data-tema=koyu] button.ana,html[data-tema=koyu] .bilgi-sekme a.secili{backg
 <script src="veri.js?v=2"></script>
 <script src="tr-veri.js?v=27"></script>
 <script src="turkiye.js?v=41"></script>
-<script src="ekler.js?v=1"></script>
+<script src="ekler.js?v=2"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2176,6 +2188,7 @@ function noktaPopup(n){
    +(!yasakAy&&Object.keys(takimSet).length?'<div class="bas">Önerilen takım</div>'+Object.keys(takimSet).map(x=>'<span class="cip yesil">'+TAKIMLAR[x].kisa+'</span>').join(""):"")
    +(n.tatli?"":'<div class="bas">Dalga aldığı rüzgârlar</div><span class="kucuk">'+(n.maruz.length?n.maruz.map(r=>RUZGARLAR[r].ad).join(", "):"—")+'</span>')
    +(n.dikkat?'<div class="uyari">'+ik("uyari")+' '+esc(n.dikkat)+'</div>':"")
+   +yolTarifiHtml(n.kGercek,n.ad)
    +nyYer("k:"+n.id,n.ad,IL_NO[n.il],n.kGercek)
    +'<div class="alt mono" style="margin-top:8px">'+n.kGercek[0].toFixed(4)+', '+n.kGercek[1].toFixed(4)+" · OSM verisiyle konumlandı"+'</div></div>';
 }
@@ -2545,6 +2558,7 @@ async function noktaAnaliz(p,ek){
     const bas=nk?(nk.ad||TR.NK_AD[nk.tip]):y.ad?y.ad:baslik+(ilAd?" · "+ilAd:"");
     let h='<div class="pp analiz"><h4>'+esc(bas)+'</h4><div class="alt mono">'+p[0].toFixed(4)+', '+p[1].toFixed(4)
       +(nk?' · '+TR.NK_AD[nk.tip]:'')+(y.tip==="deniz"&&y.bolge?' · '+TR.DENIZ_AD[y.bolge]:'')+((y.ad||nk)&&ilAd?' · '+esc(ilAd):'')+'</div>';
+    if(nk||tatliTip(y.tip)||(y.tip==="deniz"&&y.kiyiKm!=null&&y.kiyiKm<=0.6)) h+=yolTarifiHtml(nk?nk.k:p,bas);
     if(TR.yukleniyor(ilP)||bekle&&!TR.durum(ilP)) h+='<div class="alt"><span class="donen"></span> '+esc(y.il.ad)+' için ayrıntılı kıyı ve göl verisi yükleniyor…</div>';
     if(y.tip==="deniz"){
       const m=y.kiyiKm*1000;
@@ -3066,7 +3080,7 @@ function tutusKatmaniCiz(){
     L.marker(k.k,{zIndexOffset:500,icon:L.divIcon({className:"",html:'<div class="ben-pin'+(k.gid?' acik':'')+'">🐟</div>',iconSize:[30,30],iconAnchor:[15,15]})})
      .on("popupopen",ev=>{ const im=ev.popup.getElement().querySelector("[data-gfoto-pop]"); if(im) gFotoUrl(k.id).then(u=>{ if(u) im.src=u; else im.remove(); }); })
      .bindPopup('<div class="pp tg-pop"><div class="soluk kucuk">📓 Av günlüğüm</div>'+(k.foto?'<img class="tg-foto" data-gfoto-pop="1" alt="Tutuş fotoğrafı">':'')+'<h4>'+esc(t?t.ad:"Nokta")+' × '+esc(k.adet)+'</h4><div class="alt">'+esc(k.tarih)+' · '+esc(RUZGARLAR[k.ruzgar]?.ad||"")+(k.takim&&TAKIMLAR[k.takim]?' · '+TAKIMLAR[k.takim].kisa:'')+(k.su?' · su: '+esc(k.su):'')+'</div>'+(k.not?'<p>'+esc(k.not)+'</p>':'')
-       +'<div class="tg-eylem">'+(k.gid?'<span class="cip yesil">🌍 Herkese açık</span><button data-tg-gid="'+esc(k.gid)+'" data-tg-uid="'+esc(k.uid||"")+'">Gönderiyi aç</button>':'<span class="cip">🔒 Yalnız sen</span><button data-tg-yayinla="'+esc(k.id)+'">Herkese göster</button>')+'</div></div>').addTo(K.tutus.grup); });
+       +'<div class="tg-eylem">'+(k.gid?'<span class="cip yesil">🌍 Herkese açık</span><button data-tg-gid="'+esc(k.gid)+'" data-tg-uid="'+esc(k.uid||"")+'">Gönderiyi aç</button>':'<span class="cip">🔒 Yalnız sen</span><button data-tg-yayinla="'+esc(k.id)+'">Herkese göster</button>')+'</div>'+yolTarifiHtml(k.k,(t?t.ad:"Tutuş")+" noktam")+'</div>').addTo(K.tutus.grup); });
   tgCiz();
 }
 function merhabaYaz(){ const e=document.getElementById("g-merhaba"); if(e) e.textContent=window.kiyiKullaniciAdi?"Merhaba @"+window.kiyiKullaniciAdi+", rastgele!":"Merhaba balıkçı, rastgele!"; }
@@ -3135,7 +3149,8 @@ function tgPopup(g){ const d=g.gunluk||{}, t=turBul(d.tur), not=(g.metin||"").sp
     +'<div class="tg-bilgi">'+[d.takim&&TAKIMLAR[d.takim]?'🎣 '+TAKIMLAR[d.takim].ad:'',RUZGARLAR[d.ruzgar]?'💨 '+RUZGARLAR[d.ruzgar].ad.split(" (")[0]:'',d.su?'💧 '+({berrak:"Berrak su",bulanik:"Hafif bulanık",cok:"Çamurlu su"}[d.su]||d.su):''].filter(Boolean).map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>'
     +(not?'<p>'+esc(not)+'</p>':'')
     +'<div class="soluk kucuk">♥ '+(g.begeni_sayisi||0)+' · 💬 '+(g.yorum_sayisi||0)+(d.yaklasik?' · konum yaklaşık (~1 km)':'')+'</div>'
-    +'<div class="tg-eylem"><button class="ana" data-tg-gid="'+esc(g.id)+'" data-tg-uid="'+esc(g.kullanici_id)+'">Gönderiyi aç</button></div></div>'; }
+    +'<div class="tg-eylem"><button class="ana" data-tg-gid="'+esc(g.id)+'" data-tg-uid="'+esc(g.kullanici_id)+'">Gönderiyi aç</button></div>'
+    +yolTarifiHtml([g.enlem,g.boylam],"@"+(g.kullanici_adi||"")+" · "+(t?t.ad:"tutuş")+(d.yaklasik?" (yaklaşık konum)":""))+'</div>'; }
 document.addEventListener("click",e=>{
   const a=e.target.closest("[data-tg-gid]"); if(a){ e.preventDefault(); if(harita) harita.closePopup(); if(window.paylasimGonderiAc&&a.dataset.tgUid) window.paylasimGonderiAc(a.dataset.tgUid,a.dataset.tgGid); else location.hash="#paylasim"; return; }
   const y=e.target.closest("[data-tg-yayinla]"); if(y){ e.preventDefault(); if(harita) harita.closePopup(); tutusYayinla(y.dataset.tgYayinla,"tam"); }

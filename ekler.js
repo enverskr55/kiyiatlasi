@@ -42,7 +42,7 @@ function altKartKur(){
     if(!mobilMi()) return;
     const p=e.popup, c=p._contentNode; if(!c||!p._container) return;
     AK.popup=p; AK.govde.innerHTML=""; AK.govde.appendChild(c); p._container.style.display="none";
-    d.className="alt-kart "+(p.options.className||""); d.hidden=false; AK.govde.scrollTop=0;
+    d.className="alt-kart "+(p.options.className||""); d.hidden=false; AK.govde.scrollTop=0; document.body.classList.add("kart-acik");
     requestAnimationFrame(()=>d.classList.add("acik"));
     // dokunulan nokta kartın altında kalmasın
     setTimeout(()=>{ if(AK.popup!==p) return; const pt=harita.latLngToContainerPoint(p.getLatLng()), h=harita.getSize().y, kh=d.offsetHeight;
@@ -50,7 +50,7 @@ function altKartKur(){
   });
   harita.on("popupclose",e=>{
     if(AK.popup!==e.popup) return; AK.popup=null; d.classList.remove("acik","buyuk");
-    setTimeout(()=>{ if(!AK.popup){ d.hidden=true; AK.govde.innerHTML=""; } },220);
+    setTimeout(()=>{ if(!AK.popup){ d.hidden=true; AK.govde.innerHTML=""; document.body.classList.remove("kart-acik"); } },220);
   });
   window.addEventListener("hashchange",()=>{ if(AK.popup&&location.hash&&location.hash!=="#harita") harita.closePopup(); });
 }
@@ -386,3 +386,44 @@ function ayGrafik(ay){
     s+='<text x="'+(x+9)+'" y="'+(H-4)+'" text-anchor="middle"'+(i===bugunAy?' class="bu"':'')+'>'+AY_KISA[i].slice(0,1)+'</text>'; });
   return s+'</svg>';
 }
+
+/* ============ Yol tarifi: noktaya telefonun navigasyon uygulamasıyla git ============ */
+// Yalnız dış uygulamayı açan bağlantılar; harita karosu ya da ücretli API kullanılmaz.
+const YOL_ANAHTAR="kiyi_yol_uygulama";
+const yolIos=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const yolAndroid=()=>/Android/i.test(navigator.userAgent);
+function yolTarifiHtml(k,ad){
+  if(!k||k[0]==null||k[1]==null||isNaN(+k[0])||isNaN(+k[1])) return "";
+  return '<button type="button" class="yol-btn" data-yol="'+(+k[0]).toFixed(5)+','+(+k[1]).toFixed(5)+'" data-ad="'+esc(ad||"")+'">'+ik("yol")+'Yol tarifi</button>';
+}
+function yolBaglantilari(la,lo,ad){
+  const l=[
+    {id:"google",ad:"Google Haritalar",url:"https://www.google.com/maps/dir/?api=1&destination="+la+","+lo+"&travelmode=driving"},
+    {id:"yandex",ad:"Yandex Haritalar",url:"https://yandex.com.tr/harita/?rtext=~"+la+"%2C"+lo+"&rtt=auto"},
+    {id:"waze",ad:"Waze",url:"https://waze.com/ul?ll="+la+"%2C"+lo+"&navigate=yes"}];
+  if(yolIos()) l.splice(1,0,{id:"apple",ad:"Apple Haritalar",url:"https://maps.apple.com/?daddr="+la+","+lo+"&dirflg=d"});
+  if(yolAndroid()) l.push({id:"geo",ad:"Telefondaki başka uygulama",url:"geo:"+la+","+lo+"?q="+la+","+lo+"("+encodeURIComponent(ad||"Balık noktası")+")",ayni:true});
+  const son=depoOku(YOL_ANAHTAR,null), i=l.findIndex(x=>x.id===son);
+  if(i>0) l.unshift(l.splice(i,1)[0]);
+  return {l,son};
+}
+function yolSec(la,lo,ad){
+  const {l,son}=yolBaglantilari(la,lo,ad);
+  let m=document.getElementById("yol-modal"); if(m) m.remove();
+  m=document.createElement("div"); m.id="yol-modal"; m.className="modal-arka";
+  m.innerHTML='<div class="modal-kutu" role="dialog" aria-label="Yol tarifi"><div class="yol-bas">'+ik("yol")+'<b>Yol tarifi</b><button type="button" class="ny-kapat" aria-label="Kapat">✕</button></div>'
+    +'<p class="soluk kucuk" style="margin:6px 0 0">📍 '+esc(ad||"Seçilen nokta")+' · <span class="mono">'+la+', '+lo+'</span></p>'
+    +'<div class="yol-liste">'+l.map(x=>'<a href="'+esc(x.url)+'" data-uyg="'+x.id+'"'+(x.ayni?'':' target="_blank" rel="noopener"')+(x.id===son?' class="son"':'')+'>'+ik("yol")+esc(x.ad)+(x.id===son?'<small>son kullandığın</small>':'')+'</a>').join("")
+    +'<button type="button" data-kopya>'+ik("pin")+'Koordinatı kopyala<small>'+la+', '+lo+'</small></button></div>'
+    +'<p class="soluk kucuk" style="margin:0">Yol, araçla gidilebilen en yakın yere kadar çizilir; kıyıya son kısmı yürüyerek in. Liman sahalarına ve özel alanlara izinsiz girme.</p></div>';
+  document.body.appendChild(m);
+  const kapat=()=>m.remove();
+  m.addEventListener("click",e=>{
+    if(e.target===m||e.target.closest(".ny-kapat")) return kapat();
+    const a=e.target.closest("a[data-uyg]"); if(a){ depoYaz(YOL_ANAHTAR,a.dataset.uyg); setTimeout(kapat,300); return; }
+    if(e.target.closest("[data-kopya]")){ const t=la+", "+lo;
+      (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>tgUyari("Koordinat kopyalandı: "+t),()=>tgUyari(t)); kapat(); }
+  });
+}
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-yol]"); if(!b) return;
+  e.preventDefault(); const [la,lo]=b.dataset.yol.split(","); yolSec(la,lo,b.dataset.ad); });
