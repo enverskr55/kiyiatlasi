@@ -347,7 +347,7 @@ function denizdeyimDenetle(){
     tgUyari(m); try{ navigator.vibrate&&navigator.vibrate([300,120,300]); }catch(e){}
     if("Notification" in window&&Notification.permission==="granted"&&navigator.serviceWorker) navigator.serviceWorker.ready.then(r=>r.showNotification("Kıyı Atlası · Denizdeyim",{body:m,tag:"denizdeyim",icon:"icon-192.png",data:{url:"#ne-tutulur"}})).catch(()=>{});
   }
-  if(location.hash==="#ne-tutulur"&&document.getElementById("denizdeyim")&&!document.activeElement.closest?.("#denizdeyim")) bugunCiz();
+  if(location.hash==="#ne-tutulur"&&document.getElementById("denizdeyim")&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#denizdeyim"))) bugunCiz();
 }
 
 /* ============ Kurallar ============ */

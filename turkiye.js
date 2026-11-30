@@ -363,7 +363,7 @@ function katmanEkle(p,v){
   v.ak.forEach(a=>{ const can=a.tip==="canal"; a.c.forEach(c=>ekle(L.polyline(c,{renderer:rc(),color:can?"#93c5fd":"#38bdf8",weight:can?1.6:2,opacity:.9,dashArray:can?"5 3":null,interactive:false}),K.trSu.grup)); });
   if(v.kiyi.length&&K.kiyi) ilKiyisi(ILP[p],kiyiBirlestir(v.kiyi)).forEach(c=>kiyiKatman(c).forEach(x=>ekle(x,K.kiyi.grup)));
   v.nk.forEach(n=>{ const m=L.marker(n.k,{icon:noktaIkon(n.tip),bubblingMouseEvents:false,title:(n.ad||NK_AD[n.tip]||"")});
-    m.on("click",e=>{ L.DomEvent.stop(e); if(typeof haritaTik==="function") haritaTik(L.latLng(n.k[0],n.k[1]),{nokta:n}); }); NK_M.push({m,p,n,pr:(NK_ONCELIK[n.tip]??8)-(n.ad?.5:0)}); });
+    m.on("click",e=>{ L.DomEvent.stop(e); if(typeof haritaTik==="function") haritaTik(L.latLng(n.k[0],n.k[1]),{nokta:n}); }); NK_M.push({m,p,n,pr:(NK_ONCELIK[n.tip]!=null?NK_ONCELIK[n.tip]:8)-(n.ad?.5:0)}); });
   NK_M.sort((a,b)=>a.pr-b.pr); zoomUygula();
 }
 

@@ -19,6 +19,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kıyı Atlası">
 <script>(function(){try{var t=localStorage.getItem("kiyi_tema")||"sistem";var k=t==="koyu"||(t==="sistem"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.tema=k?"koyu":"acik";var y=localStorage.getItem("kiyi_yazi");if(y)document.documentElement.dataset.yazi=y;if(localStorage.getItem("kiyi_gece")==="1"){document.documentElement.dataset.gece="1";document.documentElement.dataset.tema="koyu";}}catch(e){}})();</script>
+<script>
+/* Güvenlik ağı (eski tarayıcılarda da çalışan ES5): uygulama başlayamazsa gri ekran yerine açıklama göster */
+window.addEventListener("load",function(){setTimeout(function(){if(window.__kiyiBasladi||document.getElementById("eski-tarayici"))return;
+var d=document.createElement("div");d.id="eski-tarayici";d.setAttribute("role","alert");
+d.style.cssText="position:fixed;inset:0;z-index:9999;background:#0a2236;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center";
+d.innerHTML='<div style="max-width:420px"><div style="font-size:40px">🎣</div><h2 style="margin:8px 0">Kıyı Atlası bu tarayıcıda açılamadı</h2><p>Telefonundaki tarayıcı çok eski olabilir ya da bağlantıyı WhatsApp, Instagram gibi bir uygulamanın içinden açmış olabilirsin.</p><p><b>Çözüm:</b> Chrome ya da Safari\'yi güncelle, bağlantıyı doğrudan Chrome/Safari\'de aç.</p><p style="margin-top:18px"><button onclick="location.reload()" style="font:inherit;font-weight:700;padding:10px 18px;border:0;border-radius:12px;background:#2cc5d8;color:#06202e">Yeniden dene</button> <button onclick="this.parentNode.parentNode.parentNode.remove()" style="font:inherit;padding:10px 18px;border:1px solid #6c8a9c;border-radius:12px;background:transparent;color:#fff">Kapat</button></p></div>';
+document.body.appendChild(d);},4000);});
+</script>
 <style>
 /* ===== Leaflet çekirdek CSS ===== */
 .leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile-container,.leaflet-pane>svg,.leaflet-pane>canvas,.leaflet-zoom-box,.leaflet-image-layer,.leaflet-layer{position:absolute;left:0;top:0}
@@ -1529,7 +1537,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
 <script src="veri.js?v=2"></script>
 <script src="tr-veri.js?v=27"></script>
 <script src="turkiye.js?v=41"></script>
-<script src="ekler.js?v=12"></script>
+<script src="ekler.js?v=13"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1915,7 +1923,7 @@ const WMO={0:"Açık",1:"Çoğunlukla açık",2:"Parçalı bulutlu",3:"Kapalı",
    ============================================================ */
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const bugunAy=new Date().getMonth();
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ik=(id,cls)=>'<svg class="ik '+(cls||"")+'"><use href="#i-'+id+'"/></svg>';
 const turBul=id=>TURLER.find(t=>t.id===id);
 const fmt=(v,d=0)=>v==null||isNaN(v)?"—":Number(v).toLocaleString("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -2340,7 +2348,7 @@ function noktalarCiz(){
       if(!n.maruz) n.maruz=maruzHesapla(k);
     } else if(!n.maruz) n.maruz=[];
     n.kGercek=k;
-    const renk=n.yasak?"#dc2626":n.tatli?HABITAT[n.tip[0]].renk:(HABITAT[n.tip[0]]?.renk||"#0a8294");
+    const renk=n.yasak?"#dc2626":n.tatli?HABITAT[n.tip[0]].renk:((HABITAT[n.tip[0]]||{}).renk||"#0a8294");
     const ikon=L.divIcon({className:"",html:'<div class="pin" style="background:'+renk+'"><svg viewBox="0 0 24 24"><use href="#i-'+(n.yasak?"uyari":"olta")+'"/></svg></div>',iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28]});
     kurKoy(n.tatli?K.tatliNokta.grup:K.noktalar.grup,L.marker(k,{icon:ikon,bubblingMouseEvents:false}).bindPopup(()=>noktaPopup(n),{maxWidth:320})
       .on("click",()=>havaNoktaSec({ad:n.ad,k:k,tatli:!!n.tatli})),IL_NO[n.il]);
@@ -2450,7 +2458,7 @@ function bolgeCiz(){
   ISTASYONLAR.forEach((st,i)=>{ let m=st.m[50];
     if(m==null){ let a=null,c=null; for(let k=i-1;k>=0&&k>i-6;k--) if(ISTASYONLAR[k].m[50]!=null){a=ISTASYONLAR[k].m[50];break;}
       for(let k=i+1;k<ISTASYONLAR.length&&k<i+6;k++) if(ISTASYONLAR[k].m[50]!=null){c=ISTASYONLAR[k].m[50];break;}
-      m=a!=null&&c!=null?(a+c)/2:(a??c??12000); }
+      m=a!=null&&c!=null?(a+c)/2:(a!=null?a:c!=null?c:12000); }
     sinir.push(istNokta(st,m)); });
   const yum=sinir.map((p,i)=>{ const a=sinir[Math.max(0,i-2)],b=sinir[Math.max(0,i-1)],c=sinir[Math.min(sinir.length-1,i+1)],d=sinir[Math.min(sinir.length-1,i+2)];
     return [(a[0]+b[0]+p[0]*2+c[0]+d[0])/6,(a[1]+b[1]+p[1]*2+c[1]+d[1])/6]; });
@@ -2606,7 +2614,7 @@ function segmentBul(ci){ if(ci==null) return null; const km=KIYI_KM[ci]; return 
 function istasyonBul(ci){ if(ci==null) return null; let en=null,ed=1e9; IZOBAT.forEach(s=>{const d=Math.abs(s[1]-ci); if(d<ed){ed=d;en=s;}}); return en; }
 function profilTahmin(ist,m){ // istasyon tablosundan m metredeki derinlik (negatif)
   if(!ist||!ist[4]) return null; const v=ist[4];
-  if(m<=PROF_M[0]) return v[0]; for(let i=1;i<PROF_M.length;i++) if(m<=PROF_M[i]){ const a=v[i-1],b=v[i]; if(a==null||b==null) return a??b; const t=(m-PROF_M[i-1])/(PROF_M[i]-PROF_M[i-1]); return a+(b-a)*t; }
+  if(m<=PROF_M[0]) return v[0]; for(let i=1;i<PROF_M.length;i++) if(m<=PROF_M[i]){ const a=v[i-1],b=v[i]; if(a==null||b==null) return a!=null?a:b; const t=(m-PROF_M[i-1])/(PROF_M[i]-PROF_M[i-1]); return a+(b-a)*t; }
   return v[v.length-1];
 }
 function derAralik(t){ // tür derinlik aralığı (m)
@@ -3260,7 +3268,7 @@ function tutusKatmaniCiz(){
   gunluk.forEach(k=>{ const t=turBul(k.tur);
     L.marker(k.k,{zIndexOffset:500,icon:L.divIcon({className:"",html:'<div class="ben-pin'+(k.gid?' acik':'')+'">🐟</div>',iconSize:[30,30],iconAnchor:[15,15]})})
      .on("popupopen",ev=>{ const im=ev.popup.getElement().querySelector("[data-gfoto-pop]"); if(im) gFotoUrl(k.id).then(u=>{ if(u) im.src=u; else im.remove(); }); })
-     .bindPopup('<div class="pp tg-pop"><div class="soluk kucuk">📓 Av günlüğüm</div>'+(k.foto?'<img class="tg-foto" data-gfoto-pop="1" alt="Tutuş fotoğrafı">':'')+'<h4>'+esc(t?t.ad:"Nokta")+' × '+esc(k.adet)+'</h4><div class="alt">'+esc(k.tarih)+' · '+esc(RUZGARLAR[k.ruzgar]?.ad||"")+(k.takim&&TAKIMLAR[k.takim]?' · '+TAKIMLAR[k.takim].kisa:'')+(k.su?' · su: '+esc(k.su):'')+'</div>'+(k.not?'<p>'+esc(k.not)+'</p>':'')
+     .bindPopup('<div class="pp tg-pop"><div class="soluk kucuk">📓 Av günlüğüm</div>'+(k.foto?'<img class="tg-foto" data-gfoto-pop="1" alt="Tutuş fotoğrafı">':'')+'<h4>'+esc(t?t.ad:"Nokta")+' × '+esc(k.adet)+'</h4><div class="alt">'+esc(k.tarih)+' · '+esc((RUZGARLAR[k.ruzgar]||{}).ad||"")+(k.takim&&TAKIMLAR[k.takim]?' · '+TAKIMLAR[k.takim].kisa:'')+(k.su?' · su: '+esc(k.su):'')+'</div>'+(k.not?'<p>'+esc(k.not)+'</p>':'')
        +'<div class="tg-eylem">'+(k.gid?'<span class="cip yesil">🌍 Herkese açık</span><button data-tg-gid="'+esc(k.gid)+'" data-tg-uid="'+esc(k.uid||"")+'">Gönderiyi aç</button>':'<span class="cip">🔒 Yalnız sen</span><button data-tg-yayinla="'+esc(k.id)+'">Herkese göster</button>')+'</div>'+yolTarifiHtml(k.k,(t?t.ad:"Tutuş")+" noktam")+'</div>').addTo(K.tutus.grup); });
   tgCiz();
 }
@@ -3271,13 +3279,13 @@ function gunlukCiz(){
   const say=(f)=>{const o={};gunluk.forEach(k=>o[k[f]]=(o[k[f]]||0)+(+k.adet||0));return Object.entries(o).sort((a,b)=>b[1]-a[1])[0];};
   const et=say("tur"), er=say("ruzgar"), etk=say("takim");
   $("#g-istat").innerHTML='<div class="kart"><b>'+n+'</b><span>kayıt</span></div><div class="kart"><b>'+top+'</b><span>toplam balık</span></div>'
-    +'<div class="kart"><b>'+(et?esc(turBul(et[0])?.ad||"—"):"—")+'</b><span>en çok tutulan</span></div>'
-    +'<div class="kart"><b>'+(er?esc((RUZGARLAR[er[0]]?.ad||"—").split(" (")[0]):"—")+'</b><span>en verimli rüzgâr</span></div>'
+    +'<div class="kart"><b>'+(et?esc((turBul(et[0])||{}).ad||"—"):"—")+'</b><span>en çok tutulan</span></div>'
+    +'<div class="kart"><b>'+(er?esc(((RUZGARLAR[er[0]]||{}).ad||"—").split(" (")[0]):"—")+'</b><span>en verimli rüzgâr</span></div>'
     +'<div class="kart"><b>'+(etk&&TAKIMLAR[etk[0]]?TAKIMLAR[etk[0]].kisa:"—")+'</b><span>en verimli takım</span></div>';
   if(typeof istatistikCiz==="function") istatistikCiz();
   if(!n){ $("#g-liste").innerHTML='<div class="bos">Henüz kayıt yok. Haritadaki “Tutuş” düğmesiyle ilk tutuşunu kaydet.</div>'; return; }
   $("#g-liste").innerHTML=gunluk.slice().sort((a,b)=>(b.tarih||"").localeCompare(a.tarih||"")).map(k=>{const t=turBul(k.tur);
-    return '<div class="kayit"><div>'+(k.foto?'<img class="g-kucuk" data-gfoto="'+k.id+'" alt="Tutuş fotoğrafı">':'')+'<div><b>'+esc(t?t.ad:"Nokta")+'</b> × '+esc(k.adet)+(k.boy?' · <b>'+esc(String(k.boy).replace(".",","))+' cm</b>':'')+(k.agirlik?' · '+esc(String(k.agirlik).replace(".",","))+' kg':'')+'<br><small>'+esc(k.tarih)+(k.saat?' '+esc(k.saat):'')+' · '+esc(RUZGARLAR[k.ruzgar]?.ad||"")+' · su: '+esc(k.su)+(k.takim&&TAKIMLAR[k.takim]?' · '+TAKIMLAR[k.takim].kisa:'')+'</small>'+(k.not?'<br><small>'+esc(k.not)+'</small>':'')+'</div></div><div class="kayit-eylem">'+(k.gid?'<button class="ana" data-tg-gid="'+esc(k.gid)+'" data-tg-uid="'+esc(k.uid||"")+'">🌍 Gönderiyi aç</button>':'<button class="ana" data-tg-yayinla="'+k.id+'">'+ik("gonder")+' Herkese göster</button>')+'<button data-git="'+k.id+'">Haritada</button><button data-kart="'+k.id+'">🖼 Kart</button><button data-sil="'+k.id+'">Sil</button></div></div>';}).join("");
+    return '<div class="kayit"><div>'+(k.foto?'<img class="g-kucuk" data-gfoto="'+k.id+'" alt="Tutuş fotoğrafı">':'')+'<div><b>'+esc(t?t.ad:"Nokta")+'</b> × '+esc(k.adet)+(k.boy?' · <b>'+esc(String(k.boy).replace(".",","))+' cm</b>':'')+(k.agirlik?' · '+esc(String(k.agirlik).replace(".",","))+' kg':'')+'<br><small>'+esc(k.tarih)+(k.saat?' '+esc(k.saat):'')+' · '+esc((RUZGARLAR[k.ruzgar]||{}).ad||"")+' · su: '+esc(k.su)+(k.takim&&TAKIMLAR[k.takim]?' · '+TAKIMLAR[k.takim].kisa:'')+'</small>'+(k.not?'<br><small>'+esc(k.not)+'</small>':'')+'</div></div><div class="kayit-eylem">'+(k.gid?'<button class="ana" data-tg-gid="'+esc(k.gid)+'" data-tg-uid="'+esc(k.uid||"")+'">🌍 Gönderiyi aç</button>':'<button class="ana" data-tg-yayinla="'+k.id+'">'+ik("gonder")+' Herkese göster</button>')+'<button data-git="'+k.id+'">Haritada</button><button data-kart="'+k.id+'">🖼 Kart</button><button data-sil="'+k.id+'">Sil</button></div></div>';}).join("");
   gFotoKucukler();
 }
 function gunlukKaydet(){ depoYaz(DEPO_G,gunluk); tutusKatmaniCiz(); gunlukCiz(); }
@@ -3404,7 +3412,7 @@ function basla(){
     const by=sayi($("#f-boy").value), ag=sayi($("#f-agirlik").value); if(by) k.boy=+by.toFixed(1); if(ag) k.agirlik=+ag.toFixed(2);
     if(k.tarih===yerelTarih()&&typeof havaAnlik==="function"){ const h=havaAnlik(secilenKonum); if(h) k.hava=h; }
     if(gSecFoto){ try{ await gFotoYaz(id,gSecFoto); k.foto=true; }catch(x){} }
-    const herkes=$("#f-herkes").checked&&!!window.kiyiKullaniciAdi, hassas=($("#f-hassas .secili")||{}).dataset?.v||"tam";
+    const herkes=$("#f-herkes").checked&&!!window.kiyiKullaniciAdi, hassas=(($("#f-hassas .secili")||{}).dataset||{}).v||"tam";
     gunluk.push(k); gunlukKaydet(); $("#modal-tutus").classList.remove("acik"); $("#f-not").value=""; gFotoTemizle();
     if(herkes) tutusYayinla(id,hassas); else if($("#f-herkes").checked) tgUyari("Tutuş bu cihaza kaydedildi. Herkese göstermek için giriş yap."); });
   $("#f-hassas").addEventListener("click",e=>{ const b=e.target.closest("[data-v]"); if(b) $$("#f-hassas button").forEach(x=>x.classList.toggle("secili",x===b)); });
@@ -3438,9 +3446,10 @@ function basla(){
   $("#mobil-hava").addEventListener("click",()=>havaPanelDegis());
   if(window.matchMedia("(max-width:860px)").matches) $("#hava-panel").classList.add("mobil-gizli");
   ekBasla(); goster(); uygulamaKur(); bostaHazirla();
+  window.__kiyiBasladi=1; // güvenlik ağı: başlangıç tamamlandı
 }
 basla();
 </script>
-<script src="paylasim.js?v=42"></script>
+<script src="paylasim.js?v=43"></script>
 </body>
 </html>

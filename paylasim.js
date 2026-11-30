@@ -5,7 +5,7 @@
 const AYAR=window.KIYI_AYAR||{};
 const CANLI=!!(AYAR.supabaseUrl&&AYAR.supabaseAnonKey);
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const avatarUrl=yol=>(yol&&sb)?sb.storage.from("fotograflar").getPublicUrl(yol).data.publicUrl:null;
 const avatarHtml=(ad,yol,cls)=>'<span class="avatar'+(cls?" "+cls:"")+'">'+(avatarUrl(yol)?'<img src="'+esc(avatarUrl(yol))+'" alt="" loading="lazy">':esc(((ad||"?")[0]||"?").toUpperCase()))+'</span>';
 const ik=(id)=>'<svg class="ik"><use href="#i-'+id+'"/></svg>';
@@ -438,7 +438,7 @@ async function akisTik(e){ {
 async function baslaDevam(){
   if(CANLI){
     try{
-      await scriptYukle("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js");
+      await scriptYukle("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.85.0/dist/umd/supabase.min.js");
       sb=window.supabase.createClient(AYAR.supabaseUrl,AYAR.supabaseAnonKey);
       const {data}=await sb.auth.getSession(); ben=data.session?data.session.user:null; await profilYukle();
       if(!(ben&&benProfil)){ let gec=false; try{ gec=sessionStorage.getItem("kiyi_giris_gec")==="1"; }catch(e){} if(!gec) girisAc(ben?null:"kayit"); }
@@ -852,7 +852,7 @@ async function profilPaylas(p){
 
 /* =================== AYARLAR =================== */
 function temaUygula(t){ try{ localStorage.setItem("kiyi_tema",t); }catch(e){} const k=t==="koyu"||(t==="sistem"&&matchMedia("(prefers-color-scheme: dark)").matches); document.documentElement.dataset.tema=k?"koyu":"acik"; }
-matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>{ let t="sistem"; try{ t=localStorage.getItem("kiyi_tema")||"sistem"; }catch(e){} if(t==="sistem") temaUygula("sistem"); });
+(matchMedia("(prefers-color-scheme: dark)").addEventListener||function(){}).call(matchMedia("(prefers-color-scheme: dark)"),"change",()=>{ let t="sistem"; try{ t=localStorage.getItem("kiyi_tema")||"sistem"; }catch(e){} if(t==="sistem") temaUygula("sistem"); });
 async function ayarlarSayfa(){
   await baslat(); const a=$("#ay-alan"); let tema="sistem"; try{ tema=localStorage.getItem("kiyi_tema")||"sistem"; }catch(e){}
   const seg=(ad,sec,ops)=>'<div class="seg3" data-seg="'+ad+'">'+ops.map(([v,y])=>'<button data-v="'+v+'" class="'+(sec===v?"secili":"")+'">'+y+'</button>').join("")+'</div>';
@@ -986,7 +986,7 @@ async function nyZiyaret(el){
   const bek=nyBilgi("📍 Konum doğrulanıyor…",'<p class="soluk kucuk">Yorum yapabilmek için bu noktanın 500 m yakınında olman gerekiyor. Konum izni isterse “İzin ver”e bas.</p>');
   const p=await new Promise(ok=>navigator.geolocation.getCurrentPosition(ok,er=>ok({hata:er}),{timeout:15000,maximumAge:30000,enableHighAccuracy:true}));
   bek.remove();
-  if(p.hata){ const d=nyBilgi("Konum alınamadı",'<p>'+(p.hata.code===1?"Konum izni verilmedi. Telefon ayarlarından bu uygulamaya (ya da tarayıcıya) konum izni ver.":"Konumun alınamadı. Açık alanda tekrar dene.")+'</p>',"Tekrar dene"); d.querySelector(".ny-tekrar").onclick=()=>{ d.remove(); el.querySelector("[data-ny-yaz]")?.click(); }; return false; }
+  if(p.hata){ const d=nyBilgi("Konum alınamadı",'<p>'+(p.hata.code===1?"Konum izni verilmedi. Telefon ayarlarından bu uygulamaya (ya da tarayıcıya) konum izni ver.":"Konumun alınamadı. Açık alanda tekrar dene.")+'</p>',"Tekrar dene"); d.querySelector(".ny-tekrar").onclick=()=>{ d.remove(); { const y=el.querySelector("[data-ny-yaz]"); if(y) y.click(); } }; return false; }
   const r=await sb.from("nokta_ziyaretler").insert({nokta:k,kullanici_id:ben.id,n_enlem:kk[0]||null,n_boylam:kk[1]||null,konum_enlem:p.coords.latitude,konum_boylam:p.coords.longitude,dogruluk:Math.round(p.coords.accuracy||9999)});
   if(!r.error) return true;
   const m=r.error.message||"", uz=/UZAK:(\d+)/.exec(m);
