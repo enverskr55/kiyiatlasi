@@ -477,7 +477,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-fav-git]"
 /* ============ Mesafe ölçme: haritada sırayla dokun, mesafe yazılır ============ */
 const OLCUM={aktif:false,noktalar:[],grup:null,panel:null};
 function olcumKur(){
-  if(!harita.getPane("olcum")){ const pn=harita.createPane("olcum"); pn.style.zIndex=640; pn.style.pointerEvents="none"; } // kara/deniz katmanlarının üstünde, işaretlerin altında
+  if(!harita.getPane("olcum")){ const pn=harita.createPane("olcum",harita._rotatePane||undefined); pn.style.zIndex=640; pn.style.pointerEvents="none"; } // kara/deniz katmanlarının üstünde, işaretlerin altında
   OLCUM.grup=L.layerGroup().addTo(harita);
   const D=L.Control.extend({options:{position:"bottomright"},onAdd(){ const d=L.DomUtil.create("div","leaflet-bar olcum-kontrol");
     d.innerHTML='<a href="#" role="button" title="Mesafe ölç" aria-label="Mesafe ölç">'+ik("cetvel")+'</a>'; L.DomEvent.disableClickPropagation(d);
