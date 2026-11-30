@@ -997,6 +997,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
           <p class="bolum-bas">Altlık</p>
           <div class="altlik-sec">
             <button data-altlik="uydu">Uydu</button>
+            <button data-altlik="hibrit">Hibrit</button>
             <button data-altlik="osm">Sokak</button>
             <button data-altlik="cizim">Çizim</button>
           </div>
@@ -1959,6 +1960,11 @@ function haritaKur(){
   // bir kenara bırakıldı: Esri'nin ücretsiz karoları ticari ve çevrimdışı kullanım için lisans ister. Ticarileşmeden önce değiştir.
   altliklar.uydu=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:18,maxZoom:18,
     attribution:'Uydu © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, Vantor, Earthstar Geographics ve GIS kullanıcı topluluğu'});
+  // Hibrit: aynı uydu görüntüsü + üstünde yer adları, yollar ve sınırlar (Esri başvuru katmanları)
+  pane("hibritEtiket",440,1);
+  altliklar.hibrit=L.layerGroup([altliklar.uydu,
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,pane:"hibritEtiket",opacity:.85}),
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,pane:"hibritEtiket",attribution:"Yer adları © Esri"})]);
   // Sokak: OpenFreeMap vektör haritası (OpenStreetMap verisi; ücretsiz, ticari kullanım serbest, anahtar yok).
   // MapLibre yalnızca Sokak ilk seçildiğinde indirilir; atıf aşağıda sabit (OpenFreeMap / OpenMapTiles / OpenStreetMap).
   altliklar.osm=L.layerGroup();
