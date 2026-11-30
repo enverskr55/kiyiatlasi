@@ -13,6 +13,7 @@ Kullanıcıyla Türkçe konuş.
 
 ## Yayınlama
 - index.html / sw.js içindeki ?v= numaralarını ve sw.js SURUM'u artır, commit, `git -c push.negotiate=true push -q`.
+- **Kullanıcı kalıcı onayı (30 Kasım 2026): "maine gönder ve bir daha sorma."** Her değişiklik test edilip commit'lendikten sonra sormadan `main`'e de gönder (GitHub Pages'te yayınlanır), sonra canlıda sw.js SURUM'unu kontrol et.
 - Supabase projesi: tqvbhzqevnvwtmeabbvk. service_role anahtarı asla istemciye konmaz.
 
 ## Harita kaynakları
