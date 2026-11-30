@@ -72,7 +72,7 @@
   --lacivert:#0a2236; --lacivert2:#103a55; --lacivert3:#185372;
   --vurgu:#0a8294; --vurgu-koyu:#086e7e; --vurgu-acik:#dcf3f6; --vurgu-parlak:#2cc5d8;
   --kum:#ffc04d; --mercan:#ff6b4a; --uyari:#c2410c;
-  --metin:#0e1f2c; --metin2:#475e6e; --metin3:#788c9a;
+  --metin:#0e1f2c; --metin2:#455b6b; --metin3:#5b6d7a;
   --zemin:#eef3f7; --kart:#ffffff; --cizgi:#dbe5ec; --cizgi2:#e8eff4;
   --ust:linear-gradient(115deg,#0a2236 0%,#0d3a57 58%,#0b5a6e 100%);
   --golge:0 1px 2px rgba(10,34,54,.05),0 6px 18px rgba(10,34,54,.07);
@@ -203,21 +203,21 @@ html[data-tema=koyu] .g-merhaba{color:#67e3f0}
 .tur-liste .tl{display:flex;align-items:center;gap:6px;margin:3px 0;flex-wrap:wrap}
 .izo-etiket{font-weight:700;font-size:11px;padding:2px 6px}
 .bolge-kutu{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:800;display:flex;gap:6px}
-.bolge-kutu button{border:none;cursor:pointer;font:600 12px/1 system-ui,sans-serif;padding:7px 11px;border-radius:999px;background:rgba(10,28,42,.86);color:#e6f1f5;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap}
+.bolge-kutu button{border:none;cursor:pointer;font:600 12px/1 system-ui,sans-serif;padding:7px 11px;border-radius:999px;background:rgba(10,28,42,.92);color:#f1f7fa;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap}
 .bolge-kutu button small{font-weight:500;opacity:.7;margin-left:4px}
 .bolge-kutu button.secili{background:#0a8294;color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 2px 8px rgba(0,0,0,.3)}
 .bolge-kutu button{transition:transform .12s,background-color .15s,filter .15s}
 .bolge-kutu button:active{transform:scale(.92);filter:brightness(1.35)}
 .bolge-kutu button[aria-expanded="true"]{background:#0b6f80;color:#fff}
 #mobil-katman:active,#mobil-konum:active{transform:scale(.96);filter:brightness(1.1)}
-.bolge-kutu .ok{margin-left:5px;font-size:10px;opacity:.8}
+.bolge-kutu .ok{margin-left:5px;font-size:10px;opacity:.95}
 .bk-der{position:relative}
 .bolge-kutu button[data-der][data-mod="acik"]{background:#2470c9}
 .der-menu{position:absolute;top:calc(100% + 6px);left:0;min-width:190px;background:var(--kart);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column}
 .der-menu[hidden]{display:none}
 .bolge-kutu .der-menu button{background:var(--kart);color:var(--metin);border-radius:0;box-shadow:none;padding:11px 14px;text-align:left;font-size:13px;display:flex;justify-content:space-between;gap:10px}
 .bolge-kutu .der-menu button+button{border-top:1px solid var(--cizgi)}
-.bolge-kutu .der-menu button small{color:#6b7f8b;opacity:1}
+.bolge-kutu .der-menu button small{color:var(--metin3);opacity:1}
 .bolge-kutu .der-menu button.secili{background:var(--vurgu-acik);color:#075866}
 .bolge-kutu button[data-hava].secili{background:#2470c9}
 .bolge-kutu button.nabiz{animation:nabiz 1.2s ease-out 2}
@@ -380,7 +380,7 @@ html[data-tema=koyu] .ny-yer{background:#14532d;color:#bbf7d0}
 .p-gonderi .p-bas{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 12px;background:var(--kart);color:var(--metin);border-radius:var(--r) var(--r) 0 0;position:relative;z-index:2}
 .p-gonderi .p-bas .p-kisi{color:var(--metin);background:none;border:none;display:flex;align-items:center;gap:8px;min-width:0}
 .p-gonderi .p-bas .p-kisi b{color:var(--metin);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.p-gonderi .p-bas .soluk{margin-left:auto;color:#6b7f8b;white-space:nowrap}
+.p-gonderi .p-bas .soluk{margin-left:auto;color:var(--metin3);white-space:nowrap}
 .p-gonderi .p-bas .p-menu{color:var(--metin);flex:none}
 .p-gonderi .p-bas .p-menu svg{fill:currentColor;display:block}
 .p-kisi{border:none;background:none;padding:0;gap:8px;font-size:14px}
@@ -470,7 +470,7 @@ button.baglanti{border:none;background:none;padding:0;color:var(--vurgu-koyu);te
 .tur-kart h4{margin:0;font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .latin{font-style:italic;color:var(--metin3);font-size:12px}
 .aylar{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:12px 0 4px}
-.aylar div{font-size:9.5px;text-align:center;padding:5px 0;border-radius:5px;background:var(--cizgi2);color:#9aabb4;font-weight:600}
+.aylar div{font-size:9.5px;text-align:center;padding:5px 0;border-radius:5px;background:var(--cizgi2);color:var(--metin3);font-weight:600}
 .aylar div.a1{background:#c8edf2;color:#075866}
 .aylar div.a2{background:var(--vurgu);color:#fff}
 .aylar div.bu{box-shadow:inset 0 0 0 2px var(--mercan)}
@@ -499,7 +499,7 @@ table.matris th,table.matris td{padding:8px 10px;border-bottom:1px solid var(--c
 table.matris th{background:var(--zemin);font-weight:600;color:var(--metin2);font-size:11.5px;position:sticky;top:0}
 table.matris td:first-child,table.matris th:first-child{text-align:left;position:sticky;left:0;background:var(--kart);font-weight:600}
 table.matris th:first-child{background:var(--zemin)}
-.m2{color:var(--vurgu);font-weight:700}.m1{color:#9fb6c0}
+.m2{color:var(--vurgu);font-weight:700}.m1{color:var(--metin3)}
 
 /* Rüzgâr */
 .ruzgar-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
@@ -650,7 +650,7 @@ div.tarif-gorsel,div.tur-gorsel{display:flex;align-items:center;justify-content:
 /* Av günlüğü yer seçimi: katmanlar ve işaretler dokunuşu haritaya geçirsin */
 .secim-aktif .leaflet-interactive,.secim-aktif .leaflet-marker-icon{pointer-events:none!important}
 /* ===== Koyu tema ===== */
-html[data-tema=koyu]{--metin:#e3edf3;--metin2:#a3b8c6;--metin3:#7890a0;--zemin:#07121b;--kart:#0f1e2a;--cizgi:#1f3446;--cizgi2:#152737;--vurgu-acik:#0c3540;--vurgu:#16a3b8;--vurgu-koyu:#0f8a9d;--golge:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);color-scheme:dark}
+html[data-tema=koyu]{--metin:#e3edf3;--metin2:#b0c3cf;--metin3:#93a9b7;--zemin:#07121b;--kart:#0f1e2a;--cizgi:#1f3446;--cizgi2:#152737;--vurgu-acik:#0c3540;--vurgu:#16a3b8;--vurgu-koyu:#0f8a9d;--golge:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);color-scheme:dark}
 html[data-tema=koyu] input,html[data-tema=koyu] textarea,html[data-tema=koyu] select{background:#0f1d28;color:var(--metin);border-color:var(--cizgi)}
 html[data-tema=koyu] button:not(.ana):not(.ust-ikon){background-color:var(--kart);color:var(--metin);border-color:var(--cizgi)}
 html[data-tema=koyu] .leaflet-popup-content-wrapper,html[data-tema=koyu] .leaflet-popup-tip{background:var(--kart);color:var(--metin)}
@@ -808,16 +808,16 @@ body.ara-modu{overflow:hidden}
 .bugun-ust p{margin:0;font-size:13px;max-width:640px}
 .bugun-izgara{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px;margin-bottom:10px}
 @media (max-width:860px){ .bugun-izgara{grid-template-columns:1fr} }
-.skor-kart{background:linear-gradient(150deg,#0a2236 0%,#0b4f63 68%,#0a8294 100%);color:#e6f3f7;border:none}
-.skor-kart>small{color:#9fd0de;font-weight:600;font-size:12px}
+.skor-kart{background:linear-gradient(150deg,#0a2236 0%,#0b4658 60%,#0b5f6e 100%);color:#e6f3f7;border:none}
+.skor-kart>small{color:#d9eef4;font-weight:600;font-size:12px}
 .skor{display:flex;align-items:baseline;gap:6px;margin-top:4px}
 .skor b{font-size:56px;line-height:1;font-weight:700;letter-spacing:-2px;color:#fff}
-.skor span{font-size:18px;color:#9fd0de}
+.skor span{font-size:18px;color:#d9eef4}
 .skor-ad{font-size:18px;font-weight:700;margin-top:2px;color:#fff}
 .skor-nokta{display:flex;gap:6px;margin:10px 0 8px}
 .skor-nokta i{width:26px;height:6px;border-radius:3px;background:rgba(255,255,255,.22)}
 .skor-nokta i.dolu{background:#2cc5d8}
-.skor-kart .neden li{color:#d5e9ef}
+.skor-kart .neden li{color:#eef8fb}
 .skor-kart .neden .ik{color:#2cc5d8}
 .skor-kart.tehlikeli{background:linear-gradient(150deg,#3b1212,#7a1d14)}
 .skor-kart.tehlikeli .skor-nokta i.dolu{background:#ff8a6b}
@@ -855,6 +855,23 @@ html[data-tema=koyu] .tablo-ac summary{color:#7fdbe8}
 .ga-izgara i{font-style:normal;font-size:12px;color:var(--metin2)}
 .bugun-yok{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 
+/* Bugün: tür seçimi ve 7 günlük plan */
+.bugun-dugme{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bugun-dugme select{width:auto;max-width:100%;font-weight:600}
+.hafta-kart{grid-column:1/-1}
+.hafta-satir{display:grid;grid-template-columns:78px auto 1fr;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--cizgi2)}
+.hafta-satir:first-of-type{border-top:none}
+.hafta-satir.bugun .hs-gun{color:var(--vurgu-koyu)}
+html[data-tema=koyu] .hafta-satir.bugun .hs-gun{color:#7fdbe8}
+.hs-gun{font-size:14px}
+.hs-nokta{display:flex;gap:3px}.hs-nokta i{width:12px;height:12px;border-radius:50%;background:var(--cizgi);display:block}
+.hs-nokta i.dolu{background:var(--vurgu)}
+html[data-tema=koyu] .hs-nokta i.dolu{background:#2cc5d8}
+.hs-bilgi{font-size:13.5px;line-height:1.35;min-width:0}.hs-bilgi small{display:block;color:var(--metin2);font-size:12px}
+.hs-uyari{color:#b42318;font-weight:700}
+html[data-tema=koyu] .hs-uyari{color:#ff9b8a}
+.hs-gun{white-space:nowrap}
+@media (max-width:480px){ .hafta-satir{grid-template-columns:1fr auto;row-gap:4px} .hs-bilgi{grid-column:1/-1} }
 /* Denizdeyim */
 .dz-kart{margin-top:14px;border-left:4px solid var(--vurgu)}
 .dz-bas{display:flex;gap:10px;align-items:center;margin-bottom:10px}
@@ -889,7 +906,11 @@ html[data-tema=koyu] .dz-gec{background:#4a1c1c;color:#ffb3b3}
 .g-analiz .ga-izgara{margin-bottom:14px}
 .ay-bas{margin-bottom:4px}
 
-html[data-tema=koyu] button.ana,html[data-tema=koyu] .bilgi-sekme a.secili{background:var(--vurgu-koyu);border-color:var(--vurgu-koyu)}
+html[data-tema=koyu] button.ana,html[data-tema=koyu] .bilgi-sekme a.secili{background:#0b7385;border-color:#0b7385}
+html[data-tema=koyu] .aylar div.a2{background:#0b7385}
+html[data-tema=koyu] .rozet,html[data-tema=koyu] .tarif-ic details summary,html[data-tema=koyu] .tur-tarif,html[data-tema=koyu] .ny-tumu,html[data-tema=koyu] button.baglanti{color:#7fdbe8}
+html[data-tema=koyu] .leaflet-bottom.leaflet-left .leaflet-control-attribution{background:rgba(15,30,42,.85)!important;color:#b0c3cf}
+.leaflet-control-scale-line{color:#22343f}
 body.kart-acik #kur-serit.acik{transform:translate(-50%,160%)} /* alttan kart açıkken 'Ana ekrana ekle' şeridi kartı örtmesin */
 /* Altlık seçimi: seçili olan her temada beyaz, diğerleri şeffaf */
 .altlik-sec button,html[data-tema=koyu] .altlik-sec button:not(.secili){background:transparent!important;border-color:transparent!important;color:var(--metin2)!important}
@@ -904,9 +925,9 @@ body.kart-acik #kur-serit.acik{transform:translate(-50%,160%)} /* alttan kart a�
   .leaflet-bottom.leaflet-left .leaflet-control-attribution{font-size:8px;border-radius:0;width:100%}
 }
 /* Av skoru açıklaması */
-.skor-acikla{margin:4px 0 0;font-size:12.5px;line-height:1.45;color:#cfe6ee}
-.skor-hesap{margin-top:8px;font-size:12.5px;color:#d5e9ef}
-.skor-hesap summary{cursor:pointer;color:#9fe3ee;font-weight:600}
+.skor-acikla{margin:4px 0 0;font-size:12.5px;line-height:1.45;color:#e6f4f8}
+.skor-hesap{margin-top:8px;font-size:12.5px;color:#eef8fb}
+.skor-hesap summary{cursor:pointer;color:#b8f0f7;font-weight:600}
 .skor-hesap ul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 /* Yol tarifi */
 .yol-btn{margin-top:10px;width:100%;justify-content:center;background:var(--vurgu-acik)!important;border-color:transparent!important;color:#075866!important;font-weight:700;padding:10px 14px}
@@ -1375,7 +1396,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
 <script src="veri.js?v=2"></script>
 <script src="tr-veri.js?v=27"></script>
 <script src="turkiye.js?v=41"></script>
-<script src="ekler.js?v=3"></script>
+<script src="ekler.js?v=4"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2685,11 +2706,11 @@ async function havaGetir(){
   $("#hava-icerik").innerHTML='<div class="yukleniyor">Veriler yükleniyor…</div>';
   const fUrl="https://api.open-meteo.com/v1/forecast?latitude="+la+"&longitude="+lo
     +"&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m"
-    +"&hourly=pressure_msl,wind_speed_10m,wind_gusts_10m,precipitation,precipitation_probability&daily=sunrise,sunset&past_hours=6&forecast_hours=24&timezone=Europe%2FIstanbul&wind_speed_unit=kmh";
+    +"&hourly=pressure_msl,wind_speed_10m,wind_gusts_10m,precipitation,precipitation_probability&daily=sunrise,sunset&past_hours=6&forecast_hours=168&timezone=Europe%2FIstanbul&wind_speed_unit=kmh";
   const kn=KIYI.length?kiyiNormal([la,lo]):null, icSu=havaYer.deniz?false:(!kn||kn.d>5||!!havaYer.tatli);
   const denizNokta=km=>{ const q=havaYer.deniz&&kn&&kn.d>1.5?(km>2?denizNoktasi([la,lo],kn.d+3):[la,lo]):denizNoktasi([la,lo],km); return [q[0].toFixed(4),q[1].toFixed(4)]; };
   const mUrl=([a,b])=>"https://marine-api.open-meteo.com/v1/marine?latitude="+a+"&longitude="+b
-    +"&current=wave_height,wave_direction,wave_period,sea_surface_temperature&hourly=wave_height&forecast_hours=24&timezone=Europe%2FIstanbul";
+    +"&current=wave_height,wave_direction,wave_period,sea_surface_temperature&hourly=wave_height&forecast_hours=168&timezone=Europe%2FIstanbul";
   try{
     const ctl=new AbortController(); const zt=setTimeout(()=>ctl.abort(),9000);
     const [f,m0]=await Promise.all([
@@ -2746,7 +2767,7 @@ function havaCiz(){
     +'<div class="hv">'+ik("damla")+'<div><small>Nem / yağış</small><b>%'+fmt(c.relative_humidity_2m)+'</b><i>'+fmt(c.precipitation,1)+' mm</i></div></div>'
     +'<div class="hv">'+ik("ay")+'<div><small>Ay evresi</small><b>'+ay.ad.split(" (")[0]+'</b><i>%'+ay.yuzde+' aydınlık</i></div></div>'
     +'<div class="hv">'+ik("gunes")+'<div><small>Gün doğumu</small><b>'+gd+'</b><i>batımı '+gb+'</i></div></div>'
-    +'<div class="hv">'+ik("dalga")+'<div><small>24 sa dalga</small>'+(m&&m.hourly?sparkSvg(m.hourly.wave_height,"#0a8294"):'<i>—</i>')+'</div></div>'
+    +'<div class="hv">'+ik("dalga")+'<div><small>24 sa dalga</small>'+(m&&m.hourly?sparkSvg(m.hourly.wave_height.slice(0,24),"#0a8294"):'<i>—</i>')+'</div></div>'
     +'</div>'
     +(y.length?'<div class="hava-yorum">'+y.map(([i,t])=>'<div>'+ik(i)+'<span>'+t+'</span></div>').join("")+'</div>':"")
     +'<div class="hava-alt"><div class="kaynak">Kaynak: Open-Meteo (ECMWF, DWD, GFS) ve Open-Meteo Marine.<br>Resmî uyarılar için MGM’yi takip et.</div><button class="ana" id="hava-nt" style="font-size:12px;padding:7px 10px;white-space:nowrap">Ne tutulur?</button></div>';

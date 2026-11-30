@@ -163,52 +163,83 @@ function aySaatleri(bas,bit,la,lo){
 
 /* ============ Av skoru: saat saat 1–5 ============ */
 const SKOR_AD=["","Zayıf","Vasat","Orta","İyi","Çok iyi"];
-function saatlikSkor(){
+const BUGUN_TUR_ANAHTAR="kiyi_bugun_tur";
+const bugunTur=()=>{ const id=depoOku(BUGUN_TUR_ANAHTAR,""); return id?turBul(id):null; };
+// Saat saat skor: varsayılan 24 saat; 7 günlük plan için gunSay=7. tur verilirse o türün mevsimi, saat ve dalga tercihi eklenir.
+function saatlikSkor(tur,gunSay){
   if(!sonHava||!sonHava.f||!sonHava.f.hourly) return null;
+  gunSay=gunSay||1;
   const f=sonHava.f, h=f.hourly, m=sonHava.m&&sonHava.m.hourly, [la,lo]=sonHava.yer.k, icSu=!!sonHava.icSu;
   const simdi=f.current.time.slice(0,13)+":00", i0=Math.max(0,h.time.indexOf(simdi));
   const gun={}; (f.daily&&f.daily.time||[]).forEach((g,i)=>gun[g]={dog:new Date(f.daily.sunrise[i]).getTime(),bat:new Date(f.daily.sunset[i]).getTime()});
-  const bas=new Date(h.time[i0]).getTime(), bit=bas+24*36e5, olay=aySaatleri(bas-2*36e5,bit+2*36e5,la,lo);
-  const evre=ayEvresi(Date.now()), evreBonus=/Yeni ay|Dolunay/.test(evre.ad)?.25:0;
+  const son=Math.min(h.time.length,i0+24*gunSay);
+  const bas=new Date(h.time[i0]).getTime(), bit=new Date(h.time[son-1]).getTime()+36e5, olay=aySaatleri(bas-2*36e5,bit+2*36e5,la,lo);
+  const evre=ayEvresi(Date.now());
   const dalgaAl=ts=>{ if(!m||!m.time) return null; const j=m.time.indexOf(ts); return j>=0?m.wave_height[j]:null; };
   const l=[];
-  for(let i=i0;i<Math.min(h.time.length,i0+24);i++){
-    const ts=h.time[i], t=new Date(ts).getTime(), g=gun[ts.slice(0,10)];
+  for(let i=i0;i<son;i++){
+    const ts=h.time[i], t=new Date(ts).getTime(), g=gun[ts.slice(0,10)], ay=new Date(t).getMonth();
     const w=h.wind_speed_10m[i], gu=h.wind_gusts_10m?h.wind_gusts_10m[i]:null, pr=h.precipitation?h.precipitation[i]:0;
     const dp=(h.pressure_msl[i]!=null&&h.pressure_msl[i-3]!=null)?h.pressure_msl[i]-h.pressure_msl[i-3]:null, dl=icSu?null:dalgaAl(ts);
-    let s=2; const n=[]; let tehlike=null; // sakin, sıradan bir saat ≈ 3 (Orta); şafak/akşam ve ay saatleri yükseltir
-    if(g){ const yakin=Math.min(Math.abs(t+18e5-g.dog),Math.abs(t+18e5-g.bat));
-      if(yakin<=90*6e4){ s+=1; n.push([1,t+18e5<g.dog+90*6e4&&Math.abs(t+18e5-g.dog)<=90*6e4?"Şafak saatleri":"Gün batımı saatleri"]); }
-      else if(t>g.dog&&t<g.bat&&new Date(t).getHours()>=11&&new Date(t).getHours()<=15){ s-=.25; n.push([-1,"Öğle saatleri, balık derinde"]); } }
+    let s=2; const n=[]; let tehlike=null, dilim="gece"; // sakin, sıradan bir saat ≈ 3 (Orta)
+    if(g){ const o=t+18e5, sd=Math.abs(o-g.dog), sb=Math.abs(o-g.bat);
+      if(Math.min(sd,sb)<=90*6e4){ s+=1; dilim=sd<=sb?"safak":"aksam"; n.push([1,dilim==="safak"?"Şafak saatleri":"Gün batımı saatleri"]); }
+      else if(o>g.dog&&o<g.bat){ dilim="gunduz"; const sa=new Date(t).getHours(); if(sa>=11&&sa<=15){ s-=.25; n.push([-1,"Öğle saatleri, balık derinde"]); } } }
     if(w!=null){ if(w<20){ s+=.5; n.push([1,"Rüzgâr hafif ("+Math.round(w)+" km/sa)"]); } else if(w>=40){ s-=2; n.push([-1,"Rüzgâr çok sert ("+Math.round(w)+" km/sa)"]); } else if(w>=30){ s-=1; n.push([-1,"Rüzgâr sert ("+Math.round(w)+" km/sa)"]); } }
     if(gu!=null&&gu>=50){ s-=1.5; tehlike="Sert hamle "+Math.round(gu)+" km/sa"; }
     if(dl!=null){ if(dl>=1.5){ s-=1.5; tehlike=tehlike||"Dalga "+fmt(dl,1)+" m"; } else if(dl>=1){ s-=.5; n.push([-1,"Dalga yüksekçe ("+fmt(dl,1)+" m)"]); } else if(dl>=.3){ s+=.5; n.push([1,"Hafif dalga, su hareketli ("+fmt(dl,1)+" m)"]); } }
     if(dp!=null){ if(dp<=-1){ s+=.5; n.push([1,"Basınç düşüyor: cephe öncesi hareket"]); } else if(dp>=1.5){ s+=.25; n.push([1,"Basınç yükseliyor: deniz yatışıyor"]); } }
     if(pr>=2){ s-=.5; n.push([-1,"Kuvvetli yağış"]); }
-    const buyuk=olay.some(o=>(o.tip==="tepe"||o.tip==="dip")&&Math.abs(o.t-(t+18e5))<=60*6e4), kucuk=olay.some(o=>(o.tip==="dogus"||o.tip==="batis")&&Math.abs(o.t-(t+18e5))<=30*6e4);
+    const o2=t+18e5, buyuk=olay.some(o=>(o.tip==="tepe"||o.tip==="dip")&&Math.abs(o.t-o2)<=60*6e4), kucuk=olay.some(o=>(o.tip==="dogus"||o.tip==="batis")&&Math.abs(o.t-o2)<=30*6e4);
     if(buyuk){ s+=.75; n.push([1,"Ayın güçlü saati (solunar)"]); } else if(kucuk){ s+=.4; n.push([1,"Ayın ikincil saati (solunar)"]); }
-    s+=evreBonus; s=Math.max(1,Math.min(5,s)); if(tehlike) s=Math.min(s,1.5);
-    l.push({ts,t,saat:ts.slice(11,16),s:Math.round(s*2)/2,n,tehlike,w,gu,dl});
+    if(/Yeni ay|Dolunay/.test(ayEvresi(t).ad)) s+=.25;
+    let sinir=5;
+    if(tur){ // türe özel: mevsim, uygun su, saat ve dalga tercihi
+      const ms=tur.a[ay];
+      if(!ms){ sinir=1.5; n.push([-1,tur.ad+": mevsimi değil"]); } else if(ms===2){ s+=.5; n.push([1,tur.ad+": tam mevsimi"]); } else s-=.25;
+      if(!!tur.tatli!==icSu){ sinir=Math.min(sinir,1.5); n.push([-1,tur.tatli?"Bu tür tatlı su türü, nokta deniz":"Bu tür deniz türü, nokta iç su"]); }
+      const ts2=(tur.saat||{})[dilim]; if(ts2!=null){ s+=(ts2-1)*.5; if(ts2===2) n.push([1,tur.ad+" bu saatleri sever"]); if(ts2===0) n.push([-1,tur.ad+" bu saatlerde az yem alır"]); }
+      if(dl!=null&&tur.dalga){ const dv=tur.dalga[dl<.4?"sakin":dl<1.2?"orta":"dalgali"]||0; s+=dv*.3; if(dv>=2) n.push([1,"Deniz durumu "+tur.ad+" için ideal"]); if(dv<0) n.push([-1,"Deniz durumu "+tur.ad+" için dezavantaj"]); }
+    }
+    s=Math.max(1,Math.min(sinir,5,s)); if(tehlike) s=Math.min(s,1.5);
+    l.push({ts,t,saat:ts.slice(11,16),gun:ts.slice(0,10),s:Math.round(s*2)/2,n,tehlike,w,gu,dl});
   }
-  return {l,olay,evre,gun,icSu};
+  return {l:l.slice(0,24),hepsi:l,olay,evre,gun,icSu,tur};
 }
 function enIyiPencere(l){ let en=null; for(let i=0;i+1<l.length;i++){ if(l[i].tehlike||l[i+1].tehlike) continue; const o=(l[i].s+l[i+1].s)/2; if(!en||o>en.o) en={i,o}; } return en; }
+const GUN_KISA=["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
+// 7 günlük plan: her gün için gündüz ve alacakaranlık saatlerinden en iyi iki saatlik pencere
+function haftaKart(sk){
+  const gunler={}; sk.hepsi.forEach(x=>{ (gunler[x.gun]=gunler[x.gun]||[]).push(x); });
+  const bugun=sk.hepsi[0].gun, satirlar=Object.entries(gunler).slice(0,7).map(([g,l])=>{
+    const en=enIyiPencere(l), d=new Date(g+"T12:00"), ad=g===bugun?"Bugün":GUN_KISA[d.getDay()]+" "+d.getDate()+" "+AY_KISA[d.getMonth()];
+    const tehlikeli=l.filter(x=>x.tehlike).length, puan=en?Math.round(en.o):1, wMax=Math.max(...l.map(x=>x.w||0)), dMax=Math.max(...l.map(x=>x.dl||0));
+    return '<div class="hafta-satir'+(g===bugun?" bugun":"")+'"><b class="hs-gun">'+ad+'</b>'
+      +'<span class="hs-nokta" aria-label="skor '+puan+' / 5">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=puan?"dolu":"")+'"></i>').join("")+'</span>'
+      +'<span class="hs-bilgi">'+(en?'<b>'+l[en.i].saat+'–'+(l[en.i+2]?l[en.i+2].saat:ikiHane((+l[en.i].saat.slice(0,2)+2)%24)+":00")+'</b> · '+SKOR_AD[puan]:'<b>Güvenli saat yok</b>')
+      +'<small>Rüzgâr en çok '+Math.round(wMax)+' km/sa'+(sk.icSu?'':' · dalga en çok '+fmt(dMax,1)+' m')+(tehlikeli?' · <span class="hs-uyari">⚠ '+tehlikeli+' saat tehlikeli</span>':'')+'</small></span></div>';
+  }).join("");
+  return '<div class="kart hafta-kart"><div class="saat-bas"><small>7 günlük plan · her günün en iyi iki saati</small></div>'+satirlar
+    +'<p class="soluk kucuk" style="margin:8px 0 0">İleriki günlerin tahmini daha belirsizdir; çıkmadan önce yeniden bak.</p></div>';
+}
 
 // Bugün kartındaki bir hata hava paneline ya da Ne tutulur'a sıçramasın
 function bugunCiz(){ try{ bugunCizIc(); }catch(e){ console.error("Bugün kartı",e); const k=document.getElementById("bugun-alan"); if(k) k.innerHTML='<div class="kart bugun-yok">Bugün kartı gösterilemedi. Sayfayı yenile.</div>'; } }
 function bugunCizIc(){
   const kok=document.getElementById("bugun-alan"); if(!kok) return;
-  const yer=sonHava?sonHava.yer:havaYer, sk=saatlikSkor();
+  const yer=sonHava?sonHava.yer:havaYer, tur=bugunTur(), sk=saatlikSkor(tur,7);
   let h='<div class="bugun-ust"><div><h2>Bugün</h2><p class="soluk">📍 <b>'+esc(yer.ad)+'</b> · haritada başka bir yere dokununca bu kart o noktaya göre güncellenir.</p></div>'
-    +'<button type="button" id="bugun-konum">'+ik("hedef")+'Konumumu kullan</button></div>';
+    +'<div class="bugun-dugme"><select id="bugun-tur" aria-label="Skoru hangi balık için hesaplayayım?"><option value="">Tüm balıklar (genel skor)</option>'
+    +TURLER.filter(t=>!t.zehir).slice().sort((a,b)=>a.ad.localeCompare(b.ad,"tr")).map(t=>'<option value="'+t.id+'"'+(tur&&tur.id===t.id?' selected':'')+'>'+esc(t.ad)+(t.tatli?' (tatlı su)':'')+'</option>').join("")+'</select>'
+    +'<button type="button" id="bugun-konum">'+ik("hedef")+'Konumumu kullan</button></div></div>';
   if(!sk||!sk.l.length){
     h+='<div class="kart bugun-yok">'+(navigator.onLine?'Hava verisi yükleniyor ya da alınamadı.':'İnternet yok; av skoru için canlı hava verisi gerekir.')+' <button type="button" id="bugun-yenile">'+ik("yenile")+'Yenile</button></div>';
   } else {
     const su=sk.l[0], en=enIyiPencere(sk.l), puan=Math.round(su.s);
     const nedenler=su.n.slice().sort((a,b)=>b[0]-a[0]).slice(0,4);
     h+='<div class="bugun-izgara">'
-      +'<div class="kart skor-kart'+(su.tehlike?" tehlikeli":"")+'"><small>Şu an av skoru</small><div class="skor"><b>'+fmt(su.s,su.s%1?1:0)+'</b><span>/ 5</span></div>'
-      +'<div class="skor-ad">'+SKOR_AD[puan]+'</div><p class="skor-acikla">Bu noktada şu an balık tutmak için hava ve deniz ne kadar uygun: 1 kötü, 3 orta, 5 çok iyi.</p><div class="skor-nokta" aria-hidden="true">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=puan?"dolu":"")+'"></i>').join("")+'</div>'
+      +'<div class="kart skor-kart'+(su.tehlike?" tehlikeli":"")+'"><small>'+(tur?'Şu an '+esc(tur.ad)+' skoru':'Şu an av skoru')+'</small><div class="skor"><b>'+fmt(su.s,su.s%1?1:0)+'</b><span>/ 5</span></div>'
+      +'<div class="skor-ad">'+SKOR_AD[puan]+'</div><p class="skor-acikla">Bu noktada şu an '+(tur?esc(tur.ad)+' tutmak':'balık tutmak')+' için koşullar ne kadar uygun: 1 kötü, 3 orta, 5 çok iyi.</p><div class="skor-nokta" aria-hidden="true">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=puan?"dolu":"")+'"></i>').join("")+'</div>'
       +(su.tehlike?'<div class="tehlike-not">'+ik("uyari")+' <b>Güvenli değil:</b> '+esc(su.tehlike)+'. Mendirek, kayalık ve tekneden uzak dur.</div>':'')
       +'<ul class="neden">'+nedenler.map(([y,t])=>'<li>'+ik(y>0?"tamam":"uyari")+esc(t)+'</li>').join("")+'</ul>'
       +'<details class="skor-hesap"><summary>Nasıl hesaplanır?</summary><p style="margin:6px 0 0">Her saat 2 puanla başlar, koşullara göre artar ya da azalır (en az 1, en çok 5):</p><ul>'
@@ -218,18 +249,20 @@ function bugunCizIc(){
       +'<li>Basınç düşüyor (cephe öncesi): <b>+0,5</b> · hızla yükseliyor: <b>+0,25</b></li>'
       +'<li>Ayın güçlü saati: <b>+0,75</b> · ikincil saati: <b>+0,4</b> · yeni ay ya da dolunay: <b>+0,25</b></li>'
       +'<li>Kuvvetli yağış: <b>−0,5</b></li>'
+      +'<li>Tür seçiliyse: tam mevsimi <b>+0,5</b>, mevsimi değilse ya da su uygun değilse skor en fazla 1,5; türün sevdiği saatler ve deniz durumu <b>±0,5</b></li>'
       +'<li>Dalga 1,5 m ya da hamle 50 km/sa üstü: skor en fazla 1,5 ve kırmızı uyarı</li></ul></details></div>'
       +'<div class="kart saat-kart"><div class="saat-bas"><small>Önümüzdeki 24 saat · her sütun bir saatin skoru</small>'+(en?'<b>En iyi: '+sk.l[en.i].saat+'–'+(sk.l[en.i+2]?sk.l[en.i+2].saat:ikiHane((+sk.l[en.i].saat.slice(0,2)+2)%24)+":00")+'</b>':'<b>Güvenli pencere yok</b>')+'</div>'
       +skorGrafik(sk.l,en)+'<div class="saat-oku" id="saat-oku">Bir saate dokun: o saatin skoru ve nedeni burada görünür.</div>'
       +'<details class="tablo-ac"><summary>Saat saat tablo</summary><table class="tablo"><tr><th>Saat</th><th>Skor</th><th>Rüzgâr</th><th>Dalga</th></tr>'
       +sk.l.map(x=>'<tr><td>'+x.saat+'</td><td>'+fmt(x.s,x.s%1?1:0)+(x.tehlike?' ⚠':'')+'</td><td>'+(x.w!=null?Math.round(x.w)+' km/sa':'—')+'</td><td>'+(x.dl!=null?fmt(x.dl,1)+' m':'—')+'</td></tr>').join("")+'</table></details></div>'
-      +gunesAyKart(sk)
+      +gunesAyKart(sk)+haftaKart(sk)
       +'</div>'
       +'<p class="soluk kucuk">Skor bir öneridir: ışık, rüzgâr, dalga, basınç eğilimi ve ayın konumundan hesaplanır. Ayın “güçlü saatleri” balıkçılar arasında yaygın solunar takvimine dayanır, bilimsel kesinliği yoktur. Resmî uyarılar için MGM’yi takip et.</p>';
   }
   h+=denizdeyimHtml();
   kok.innerHTML=h;
   const kb=document.getElementById("bugun-konum"); if(kb) kb.onclick=bugunKonum;
+  const ts=document.getElementById("bugun-tur"); if(ts) ts.onchange=()=>{ depoYaz(BUGUN_TUR_ANAHTAR,ts.value); bugunCiz(); };
   const yb=document.getElementById("bugun-yenile"); if(yb) yb.onclick=()=>havaGetir();
   const g=kok.querySelector(".skor-grafik"); if(g&&sk) g.addEventListener("click",e=>{ const r=e.target.closest("[data-i]"); if(!r) return; saatOku(sk.l[+r.dataset.i]);
     g.querySelectorAll(".sec").forEach(x=>x.classList.remove("sec")); const b=g.querySelector('path.cubuk[data-i="'+r.dataset.i+'"]'); if(b) b.classList.add("sec"); });
