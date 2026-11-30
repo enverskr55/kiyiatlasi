@@ -22,6 +22,17 @@ Kullanıcıyla Türkçe konuş.
 - Sokak: OpenFreeMap `liberty` stili, MapLibre GL 4.7.1 + maplibre-gl-leaflet 0.1.4 ile; yalnızca Sokak seçilince yüklenir. Sokak'ta döndürme kapalı.
 - Google uydu karoları kullanılmaz: ticari olsun olmasın Google'ın kuralları doğrudan karo çekmeyi yasaklar.
 
+## Devam eden iş (30 Kasım 2026 başladı) — oturum kapanırsa buradan devam et
+Kullanıcı: "hepsiyle yap; yazı ve arka plan renkleri iyi ayarlansın, görünme problemi olmasın."
+Her grup bitince: test (telefon öykünmesi, açık+koyu tema, kontrast denetimi), kılavuz, commit, main'e yayın. İşaretle [x].
+- [ ] A. Bugün: 7 günlük plan · türe göre skor
+- [ ] B. Harita: favori noktalar · mesafe ölçme · konumda yön oku · rüzgâr okları
+- [ ] C. Av günlüğü: boy/ağırlık + kişisel rekorlar · rozetler · paylaşılabilir tutuş kartı · takvim · fotoğraftan tarih/saat
+- [ ] D. Bilgi: düğüm rehberi · takım çantam
+- [ ] E. Ayarlar: yazı boyutu · gece (kırmızı) modu
+- [ ] F. Topluluk: haftanın tutuşu ve il sıralaması · ortak av planı (Supabase tablosu)
+- [ ] G. Tüm ekranlarda kontrast denetimi (açık/koyu), son test, kılavuz
+
 ## Açık işler (30 Kasım 2026, v58)
 - Uydu Esri (v58): ticarileşmeden önce Esri lisansı ya da ücretsiz kaynağa dönüş (bkz. Harita kaynakları).
 - İl il çevrimdışı harita indirme: kendi barındırılan Protomaps PMTiles (il başına dosya) planlandı, yapılmadı.
