@@ -701,3 +701,22 @@ function cantaCiz(){
 document.addEventListener("change",e=>{ const cb=e.target.closest("[data-canta]"); if(!cb) return;
   const c=new Set(depoOku(CANTA_ANAHTAR,[])); cb.checked?c.add(cb.dataset.canta):c.delete(cb.dataset.canta); depoYaz(CANTA_ANAHTAR,[...c]);
   cb.closest(".canta-oge").classList.toggle("secili",cb.checked); try{ neTutulur(); }catch(x){} });
+
+/* ============ Görünüm ayarları: yazı boyutu ve gece modu ============ */
+function gorunumAyarCiz(){
+  const kok=document.getElementById("ay-gorunum"); if(!kok) return;
+  const y=document.documentElement.dataset.yazi||"1", gece=document.documentElement.dataset.gece==="1";
+  kok.innerHTML='<div class="ay-grup ay-gorunum"><h3>Görünüm</h3>'
+    +'<div class="ay-satir"><span>Yazı boyutu<small>Harita dışındaki sayfalar, kartlar ve pencereler büyür.</small></span><div class="seg3" role="group" aria-label="Yazı boyutu">'
+      +[["1","Normal"],["2","Büyük"],["3","Çok büyük"]].map(([v,a])=>'<button type="button" data-yazi="'+v+'" class="'+(y===v?"secili":"")+'" aria-pressed="'+(y===v)+'">'+a+'</button>').join("")+'</div></div>'
+    +'<div class="ay-satir"><span>🌙 Gece modu<small>Ekranı koyu kırmızı tonlara çevirir; gece avında gözünü almaz, karanlığa alışmış gözünü bozmaz.</small></span><label class="anahtar"><input type="checkbox" id="ay-gece"'+(gece?" checked":"")+'><i></i></label></div></div>';
+  kok.querySelectorAll("[data-yazi]").forEach(b=>b.onclick=()=>{ const v=b.dataset.yazi; if(v==="1") delete document.documentElement.dataset.yazi; else document.documentElement.dataset.yazi=v;
+    try{ v==="1"?localStorage.removeItem("kiyi_yazi"):localStorage.setItem("kiyi_yazi",v); }catch(e){} gorunumAyarCiz(); });
+  document.getElementById("ay-gece").onchange=e=>gecemodu(e.target.checked);
+}
+function gecemodu(ac){
+  const h=document.documentElement;
+  if(ac){ h.dataset.temaOnce=h.dataset.tema||"acik"; h.dataset.gece="1"; h.dataset.tema="koyu"; }
+  else { delete h.dataset.gece; let t="sistem"; try{ t=localStorage.getItem("kiyi_tema")||"sistem"; }catch(e){} h.dataset.tema=(t==="koyu"||(t==="sistem"&&matchMedia("(prefers-color-scheme: dark)").matches))?"koyu":"acik"; }
+  try{ ac?localStorage.setItem("kiyi_gece","1"):localStorage.removeItem("kiyi_gece"); }catch(e){}
+}

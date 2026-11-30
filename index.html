@@ -18,7 +18,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kıyı Atlası">
-<script>(function(){try{var t=localStorage.getItem("kiyi_tema")||"sistem";var k=t==="koyu"||(t==="sistem"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.tema=k?"koyu":"acik";}catch(e){}})();</script>
+<script>(function(){try{var t=localStorage.getItem("kiyi_tema")||"sistem";var k=t==="koyu"||(t==="sistem"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.tema=k?"koyu":"acik";var y=localStorage.getItem("kiyi_yazi");if(y)document.documentElement.dataset.yazi=y;if(localStorage.getItem("kiyi_gece")==="1"){document.documentElement.dataset.gece="1";document.documentElement.dataset.tema="koyu";}}catch(e){}})();</script>
 <style>
 /* ===== Leaflet çekirdek CSS ===== */
 .leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile-container,.leaflet-pane>svg,.leaflet-pane>canvas,.leaflet-zoom-box,.leaflet-image-layer,.leaflet-layer{position:absolute;left:0;top:0}
@@ -929,6 +929,17 @@ body.kart-acik #kur-serit.acik{transform:translate(-50%,160%)} /* alttan kart a�
 .skor-hesap{margin-top:8px;font-size:12.5px;color:#eef8fb}
 .skor-hesap summary{cursor:pointer;color:#b8f0f7;font-weight:600}
 .skor-hesap ul{margin:6px 0 0;padding-left:18px;line-height:1.55}
+/* Yazı boyutu: harita dışındaki sayfalar, kartlar ve pencereler büyür */
+html[data-yazi="2"] .gorunum:not(#gorunum-harita)>*,html[data-yazi="2"] .ak-govde,html[data-yazi="2"] .panel-govde,html[data-yazi="2"] .modal-kutu,html[data-yazi="2"] .modal,html[data-yazi="2"] .ara-sonuc,html[data-yazi="2"] .leaflet-popup-content{zoom:1.12}
+html[data-yazi="3"] .gorunum:not(#gorunum-harita)>*,html[data-yazi="3"] .ak-govde,html[data-yazi="3"] .panel-govde,html[data-yazi="3"] .modal-kutu,html[data-yazi="3"] .modal,html[data-yazi="3"] .ara-sonuc,html[data-yazi="3"] .leaflet-popup-content{zoom:1.25}
+html[data-yazi="2"] nav a,html[data-yazi="3"] nav a{font-size:11.5px}
+/* Gece modu: gözü almayan kırmızı tonlar (koyu tema + kırmızı filtre) */
+html[data-gece="1"]{filter:grayscale(1) sepia(1) saturate(3.2) hue-rotate(-38deg) brightness(.72);background:#000}
+.ay-gorunum{margin-bottom:14px}
+.ay-gorunum .seg3{display:flex;gap:3px;background:var(--cizgi2);padding:3px;border-radius:10px}
+.ay-gorunum .seg3 button{border:none!important;background:transparent!important;padding:7px 11px;border-radius:8px;font-size:13px;color:var(--metin2)!important}
+.ay-gorunum .seg3 button.secili{background:#fff!important;color:#0e1f2c!important;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.yazi-ornek{font-size:14px;color:var(--metin2);margin:2px 0 0}
 /* Düğümler ve takım çantası */
 .dugum-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-bottom:14px;align-items:start}
 .dugum summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}
@@ -1332,6 +1343,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
   <section class="gorunum" id="gorunum-ayarlar">
     <div class="icerik p-icerik">
       <div class="sayfa-bas" style="display:flex;align-items:center;gap:10px"><a href="#profil" class="baglanti" aria-label="Profile dön" style="font-size:20px;text-decoration:none">←</a><h2 style="margin:0">Ayarlar</h2></div>
+      <div id="ay-gorunum"></div>
       <div id="ay-alan"></div>
     </div>
     <details class="rehber-kutu ayar-rehber" id="rehber-ac"><summary><svg class="ik"><use href="#i-kitap"/></svg> Rehber ve veri kaynakları</summary>
@@ -1487,7 +1499,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
 <script src="veri.js?v=2"></script>
 <script src="tr-veri.js?v=27"></script>
 <script src="turkiye.js?v=41"></script>
-<script src="ekler.js?v=7"></script>
+<script src="ekler.js?v=8"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1943,7 +1955,7 @@ function enYakin(pts,p){let bi=0,bd=1e9;for(let i=0;i<pts.length;i++){const d=me
 const GORUNUMLER=["harita","ne-tutulur","takimlar","turler","tarifler","ruzgar","dugumler","kurallar","gunluk","paylasim","profil","bildirimler","mesajlar","ayarlar"];
 const NAV_GRUP={takimlar:"ne-tutulur",turler:"ne-tutulur",tarifler:"ne-tutulur",ruzgar:"ne-tutulur",dugumler:"ne-tutulur",kurallar:"ne-tutulur",bildirimler:"profil",mesajlar:"profil",ayarlar:"profil"};
 // Ekranlar ilk açıldıklarında çizilir; kalanlar telefon boştayken sırayla hazırlanır (açılış hızlanır).
-const CIZIM={"ne-tutulur":()=>{ntIlDoldur();neTutulur();bugunCiz();},takimlar:()=>{takimlarCiz();matrisCiz();cantaCiz();},dugumler:()=>dugumlerCiz(),turler:()=>turlerCiz(),ruzgar:()=>ruzgarCiz(),kurallar:()=>kurallarCiz(),gunluk:()=>gunlukCiz()};
+const CIZIM={"ne-tutulur":()=>{ntIlDoldur();neTutulur();bugunCiz();},takimlar:()=>{takimlarCiz();matrisCiz();cantaCiz();},dugumler:()=>dugumlerCiz(),ayarlar:()=>gorunumAyarCiz(),turler:()=>turlerCiz(),ruzgar:()=>ruzgarCiz(),kurallar:()=>kurallarCiz(),gunluk:()=>gunlukCiz()};
 const BILGI_SEKME=[["ne-tutulur","Bugün"],["takimlar","Takımlar"],["turler","Türler"],["tarifler","Tarifler"],["ruzgar","Rüzgâr"],["dugumler","Düğümler"],["kurallar","Kurallar"]];
 const KAYDIRMA={};
 const cizildi=new Set();
