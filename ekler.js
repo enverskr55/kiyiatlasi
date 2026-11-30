@@ -15,7 +15,9 @@ const sadeYazi=s=>String(s||"").toLocaleLowerCase("tr").replace(/[çğıöşüâ
 function ekBasla(){
   if(window.L&&harita){
     if(mobilMi()) L.Popup.prototype.options.autoPan=false; // kart alttan açılır; harita kendiliğinden kaymasın
-    altKartKur(); isiKur();
+    altKartKur(); isiKur(); favKur(); olcumKur(); ruzgarOkKur(); katmanListesi();
+    ["mobil-konum","konum-btn"].forEach(id=>{ const e=document.getElementById(id); if(e) e.addEventListener("click",pusulaBaslat); });
+    setInterval(()=>{ if(PUSULA.acik) pusulaCiz(); },1000);
   }
   const b=document.getElementById("hizli-tutus"); if(b) b.addEventListener("click",hizliTutus);
   const y=document.getElementById("f-yer-degis"); if(y) y.addEventListener("click",()=>{ document.getElementById("modal-tutus").classList.remove("acik"); secimModuAc(); });
@@ -96,7 +98,9 @@ function araKapat(){ const p=document.getElementById("ara-panel"); if(p) p.hidde
 let ARA=[];
 function araSonuc(q){
   const s=sadeYazi(q.trim()), kutu=document.getElementById("ara-sonuc");
-  if(s.length<2){ kutu.innerHTML='<p class="ara-ipucu">En az iki harf yaz. Örnek: <b>Sinop</b>, <b>Kurupelit</b>, <b>Altınkaya</b>, <b>levrek</b>.</p>'; ARA=[]; return; }
+  if(s.length<2){ const fl=favoriler(); ARA=fl.map(f=>({tip:"fav",ad:f.ad,alt:"★ Favori nokta",o:f}));
+    kutu.innerHTML=(fl.length?'<p class="ara-bas">★ Favori noktalarım</p>'+ARA.map((r,i)=>'<button type="button" class="ara-oge" data-tip="fav" data-i="'+i+'"><b>'+esc(r.ad)+'</b><small>'+r.alt+'</small></button>').join(""):'')
+      +'<p class="ara-ipucu">En az iki harf yaz. Örnek: <b>Sinop</b>, <b>Kurupelit</b>, <b>Altınkaya</b>, <b>levrek</b>.</p>'; return; }
   const eslesir=a=>sadeYazi(a).includes(s), once=(a)=>sadeYazi(a).startsWith(s)?0:1;
   const iller=TR.IL.filter(i=>eslesir(i.ad)).sort((a,b)=>once(a.ad)-once(b.ad)).slice(0,5).map(i=>({tip:"il",ad:i.ad,alt:"İl · haritada göster ve seç",o:i}));
   const nk=NOKTALAR.filter(n=>eslesir(n.ad)).slice(0,6).map(n=>({tip:"nokta",ad:n.ad,alt:n.il+" · "+(n.tatli?"tatlı su noktası":"av noktası"),o:n}));
@@ -119,6 +123,7 @@ function araSec(tip,i){
     if(tip==="su"){ const b=L.latLngBounds([].concat(...r.o.halkalar)); harita.fitBounds(b,{padding:[30,30],maxZoom:14}); return; }
     if(tip==="nokta"&&!TR.gorunur(IL_NO[r.o.il])){ TR.secimAyarla(TR.secim.concat([IL_NO[r.o.il]])); TR_UI.etiket(); TR_UI.yukleSirayla(TR.secim); kurGorunurluk(); cizildi.delete("turler"); cizildi.delete("ne-tutulur"); }
     const k=tip==="nokta"?(r.o.kGercek||r.o.k):r.o.k;
+    if(tip==="fav"){ harita.setView(k,16); return; }
     harita.setView(k,15);
     if(tip==="trnokta") setTimeout(()=>haritaTik(L.latLng(k[0],k[1]),{nokta:r.o}),350);
     else setTimeout(()=>{ const m=isaretBul(k); if(m) m.openPopup(); else haritaNotu(r.o.ad); },350);
@@ -379,6 +384,7 @@ function kuralTur(id){
 
 /* ============ Av günlüğü istatistikleri ============ */
 function istatistikCiz(){
+  favListeCiz();
   const kok=document.getElementById("g-analiz"); if(!kok) return; isiCiz();
   if(gunluk.length<2){ kok.innerHTML=gunluk.length?'<p class="soluk kucuk">Bir tutuş daha kaydedince en verimli ayların ve koşulların burada görünür.</p>':''; return; }
   const ay=Array(12).fill(0); gunluk.forEach(k=>{ const a=+String(k.tarih||"").slice(5,7)-1; if(a>=0&&a<12) ay[a]+=(+k.adet||1); });
@@ -412,7 +418,8 @@ const yolIos=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platfo
 const yolAndroid=()=>/Android/i.test(navigator.userAgent);
 function yolTarifiHtml(k,ad){
   if(!k||k[0]==null||k[1]==null||isNaN(+k[0])||isNaN(+k[1])) return "";
-  return '<button type="button" class="yol-btn" data-yol="'+(+k[0]).toFixed(5)+','+(+k[1]).toFixed(5)+'" data-ad="'+esc(ad||"")+'">'+ik("yol")+'Yol tarifi</button>';
+  const la=(+k[0]).toFixed(5), lo=(+k[1]).toFixed(5);
+  return '<div class="nokta-eylem"><button type="button" class="yol-btn" data-yol="'+la+','+lo+'" data-ad="'+esc(ad||"")+'">'+ik("yol")+'Yol tarifi</button>'+favDugme(la,lo,ad)+'</div>';
 }
 function yolBaglantilari(la,lo,ad){
   const l=[
@@ -445,3 +452,92 @@ function yolSec(la,lo,ad){
 }
 document.addEventListener("click",e=>{ const b=e.target.closest("[data-yol]"); if(!b) return;
   e.preventDefault(); const [la,lo]=b.dataset.yol.split(","); yolSec(la,lo,b.dataset.ad); });
+
+/* ============ Favori noktalar (yalnız bu cihazda) ============ */
+const FAV_ANAHTAR="kiyi_favoriler";
+const favoriler=()=>depoOku(FAV_ANAHTAR,[]);
+const favBul=(la,lo)=>favoriler().findIndex(f=>Math.abs(f.k[0]-la)<2e-4&&Math.abs(f.k[1]-lo)<2e-4);
+function favDugme(la,lo,ad){ const var_=favBul(+la,+lo)>=0;
+  return '<button type="button" class="fav-btn'+(var_?' secili':'')+'" data-fav="'+la+','+lo+'" data-ad="'+esc(ad||"")+'" aria-pressed="'+var_+'">'+(var_?'★ Favoride':'☆ Favori')+'</button>'; }
+function favDegis(la,lo,ad){
+  const l=favoriler(), i=favBul(la,lo);
+  if(i>=0){ l.splice(i,1); tgUyari("Favorilerden çıkarıldı."); }
+  else { l.unshift({k:[+la,+lo],ad:ad||"Favori nokta",t:Date.now()}); tgUyari("★ Favorilere eklendi. Av günlüğünde ve aramada bulursun."); }
+  depoYaz(FAV_ANAHTAR,l.slice(0,200)); favCiz(); favListeCiz();
+  document.querySelectorAll('[data-fav="'+la+','+lo+'"]').forEach(b=>{ const v=i<0; b.classList.toggle("secili",v); b.setAttribute("aria-pressed",v); b.textContent=v?"★ Favoride":"☆ Favori"; });
+}
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-fav]"); if(!b) return; e.preventDefault(); const [la,lo]=b.dataset.fav.split(","); favDegis(la,lo,b.dataset.ad); });
+function favKur(){ K.favori={ad:"Favori noktalarım",alt:"★ ile kaydettiğin yerler",renk:"#f5b301",acik:true,grup:L.layerGroup()}; favCiz(); }
+function favCiz(){ if(!K.favori) return; K.favori.grup.clearLayers();
+  favoriler().forEach(f=>L.marker(f.k,{zIndexOffset:400,title:f.ad,icon:L.divIcon({className:"",html:'<div class="fav-pin">★</div>',iconSize:[28,28],iconAnchor:[14,14]})})
+    .bindPopup(()=>'<div class="pp"><div class="soluk kucuk">★ Favori noktam</div><h4>'+esc(f.ad)+'</h4><div class="alt mono">'+f.k[0].toFixed(4)+', '+f.k[1].toFixed(4)+'</div>'+yolTarifiHtml(f.k,f.ad)+'</div>',{maxWidth:280}).addTo(K.favori.grup)); }
+function favListeCiz(){ const k=document.getElementById("fav-liste"); if(!k) return; const l=favoriler();
+  k.innerHTML=l.length?'<div class="kart fav-kart"><h3 style="margin-top:0">★ Favori noktalarım</h3>'+l.map(f=>'<div class="fav-satir"><button type="button" class="baglanti fav-git" data-fav-git="'+f.k.join(",")+'">'+esc(f.ad)+'</button>'+yolTarifiHtml(f.k,f.ad).replace('class="yol-btn"','class="yol-btn kucuk-yol"')+'</div>').join("")+'</div>':''; }
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-fav-git]"); if(!b) return; const k=b.dataset.favGit.split(",").map(Number); location.hash="#harita"; setTimeout(()=>{ harita.setView(k,15); },150); });
+
+/* ============ Mesafe ölçme: haritada sırayla dokun, mesafe yazılır ============ */
+const OLCUM={aktif:false,noktalar:[],grup:null,panel:null};
+function olcumKur(){
+  OLCUM.grup=L.layerGroup().addTo(harita);
+  const D=L.Control.extend({options:{position:"bottomright"},onAdd(){ const d=L.DomUtil.create("div","leaflet-bar olcum-kontrol");
+    d.innerHTML='<a href="#" role="button" title="Mesafe ölç" aria-label="Mesafe ölç">'+ik("cetvel")+'</a>'; L.DomEvent.disableClickPropagation(d);
+    d.querySelector("a").addEventListener("click",ev=>{ ev.preventDefault(); OLCUM.aktif?olcumBitir():olcumBasla(); }); return d; }});
+  new D().addTo(harita);
+}
+function olcumBasla(){ harita.closePopup(); OLCUM.aktif=true; OLCUM.noktalar=[]; OLCUM.grup.clearLayers(); harita.getContainer().classList.add("olcum-modu");
+  document.querySelector(".olcum-kontrol").classList.add("acik");
+  let p=document.getElementById("olcum-panel"); if(!p){ p=document.createElement("div"); p.id="olcum-panel"; p.className="olcum-panel"; document.getElementById("gorunum-harita").appendChild(p); L.DomEvent.disableClickPropagation(p); }
+  p.hidden=false; olcumYaz(); }
+function olcumBitir(){ OLCUM.aktif=false; OLCUM.noktalar=[]; OLCUM.grup.clearLayers(); harita.getContainer().classList.remove("olcum-modu");
+  const k=document.querySelector(".olcum-kontrol"); if(k) k.classList.remove("acik"); const p=document.getElementById("olcum-panel"); if(p) p.hidden=true; }
+const mesafeYaz=m=>m<1000?Math.round(m)+" m":fmt(m/1000,m<10000?2:1)+" km";
+function olcumYaz(){
+  const p=document.getElementById("olcum-panel"), n=OLCUM.noktalar; let top=0; for(let i=1;i<n.length;i++) top+=harita.distance(n[i-1],n[i]);
+  p.innerHTML='<div class="op-bilgi">'+ik("cetvel")+'<span>'+(n.length<2?'<b>Mesafe ölç:</b> haritada '+(n.length?'ikinci':'ilk')+' noktaya dokun':'<b>'+mesafeYaz(top)+'</b>'+(n.length>2?' · '+(n.length-1)+' parça':'')+(top>=1852?' · '+fmt(top/1852,1)+' deniz mili':''))+'</span></div>'
+    +'<div class="op-dugme">'+(n.length?'<button type="button" data-op="geri">Geri al</button>':'')+'<button type="button" class="ana" data-op="bitir">Bitir</button></div>';
+  p.querySelector('[data-op=bitir]').onclick=olcumBitir; const g=p.querySelector('[data-op=geri]'); if(g) g.onclick=()=>{ OLCUM.noktalar.pop(); olcumCiz(); };
+}
+function olcumCiz(){ OLCUM.grup.clearLayers(); const n=OLCUM.noktalar;
+  if(n.length>1){ L.polyline(n,{color:"#0a2236",weight:6,opacity:.55,interactive:false}).addTo(OLCUM.grup); L.polyline(n,{color:"#fff",weight:3,dashArray:"8 6",interactive:false}).addTo(OLCUM.grup); }
+  let top=0; n.forEach((k,i)=>{ if(i) top+=harita.distance(n[i-1],k);
+    L.marker(k,{interactive:false,icon:L.divIcon({className:"",html:'<div class="olcum-nokta"></div>'+(i?'<div class="olcum-etiket">'+mesafeYaz(top)+'</div>':''),iconSize:[14,14],iconAnchor:[7,7]})}).addTo(OLCUM.grup); });
+  olcumYaz(); }
+function olcumTik(ll){ if(!OLCUM.aktif) return false; OLCUM.noktalar.push(L.latLng(ll.lat,ll.lng)); olcumCiz(); return true; }
+
+/* ============ Konumumda yön oku (pusula) ============ */
+const PUSULA={acik:false,yon:null};
+function pusulaBaslat(){
+  if(PUSULA.acik||!("DeviceOrientationEvent" in window)) return;
+  const dinle=()=>{ PUSULA.acik=true;
+    const al=e=>{ let y=null; if(e.webkitCompassHeading!=null) y=e.webkitCompassHeading; else if(e.absolute&&e.alpha!=null) y=360-e.alpha; if(y==null) return; PUSULA.yon=y; pusulaCiz(); };
+    if("ondeviceorientationabsolute" in window) window.addEventListener("deviceorientationabsolute",al); else window.addEventListener("deviceorientation",al); };
+  // iPhone izin ister; izin sorulabilen her tarayıcıda sor, ama dinlemeyi her durumda başlat (izin yoksa olay gelmez, zarar da yok)
+  if(typeof DeviceOrientationEvent.requestPermission==="function") DeviceOrientationEvent.requestPermission().catch(()=>{});
+  dinle();
+}
+let pusulaZ=0;
+function pusulaCiz(){ if(!konumIsaret||PUSULA.yon==null) return; const now=performance.now(); if(now-pusulaZ<80) return; pusulaZ=now;
+  const el=konumIsaret.getElement(); if(!el) return; let ok=el.querySelector(".yon-ok"); if(!ok){ ok=document.createElement("i"); ok.className="yon-ok"; el.appendChild(ok); }
+  const b=harita.getBearing?harita.getBearing():0; ok.style.transform="rotate("+((PUSULA.yon-b+360)%360)+"deg)"; }
+
+/* ============ Rüzgâr okları: görünen bölgede 5×5 noktada anlık rüzgâr (Open-Meteo) ============ */
+const ROK={zt:null,son:null,istek:0};
+function ruzgarOkKur(){
+  K.ruzgarOk={ad:"Rüzgâr okları",alt:"Görünen bölgede anlık rüzgâr yönü ve hızı",renk:"#2470c9",acik:false,cevrimici:true,grup:L.layerGroup()};
+  K.ruzgarOk.grup.on("add",ruzgarOkGetir);
+  harita.on("moveend",()=>{ if(!harita.hasLayer(K.ruzgarOk.grup)) return; clearTimeout(ROK.zt); ROK.zt=setTimeout(ruzgarOkGetir,500); });
+}
+async function ruzgarOkGetir(){
+  const b=harita.getBounds(), z=harita.getZoom(), anahtar=b.toBBoxString()+z;
+  if(ROK.son&&ROK.son.anahtar===anahtar) return;
+  const la=[], lo=[]; for(let i=0;i<5;i++) for(let j=0;j<5;j++){ la.push((b.getSouth()+(i+.5)*(b.getNorth()-b.getSouth())/5).toFixed(3)); lo.push((b.getWest()+(j+.5)*(b.getEast()-b.getWest())/5).toFixed(3)); }
+  const no=++ROK.istek;
+  try{
+    const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude="+la.join(",")+"&longitude="+lo.join(",")+"&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kmh&timezone=Europe%2FIstanbul");
+    if(!r.ok) throw 0; let j=await r.json(); if(!Array.isArray(j)) j=[j]; if(no!==ROK.istek) return;
+    ROK.son={anahtar}; K.ruzgarOk.grup.clearLayers();
+    j.forEach((x,i)=>{ const c=x.current||{}; if(c.wind_speed_10m==null) return; const h=c.wind_speed_10m, renk=h<12?"#2e9e5b":h<25?"#2470c9":h<40?"#d97706":"#c62828";
+      L.marker([+la[i],+lo[i]],{interactive:false,icon:L.divIcon({className:"",iconSize:[46,46],iconAnchor:[23,23],
+        html:'<div class="rok" style="--renk:'+renk+'"><svg viewBox="0 0 24 24" style="transform:rotate('+((c.wind_direction_10m+180)%360)+'deg)"><path d="M12 3v15M6 12l6 7 6-7"/></svg><b>'+Math.round(h)+'</b></div>'})}).addTo(K.ruzgarOk.grup); });
+  }catch(e){ if(no===ROK.istek) haritaNotu("Rüzgâr verisi alınamadı."); }
+}

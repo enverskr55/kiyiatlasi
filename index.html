@@ -929,6 +929,32 @@ body.kart-acik #kur-serit.acik{transform:translate(-50%,160%)} /* alttan kart a�
 .skor-hesap{margin-top:8px;font-size:12.5px;color:#eef8fb}
 .skor-hesap summary{cursor:pointer;color:#b8f0f7;font-weight:600}
 .skor-hesap ul{margin:6px 0 0;padding-left:18px;line-height:1.55}
+/* Nokta eylemleri: yol tarifi + favori */
+.nokta-eylem{display:flex;gap:8px;margin-top:10px}
+.nokta-eylem .yol-btn{margin-top:0;flex:1}
+.fav-btn{flex:none;padding:10px 12px;font-weight:700;border-color:var(--cizgi);background:var(--kart);color:var(--metin)}
+.fav-btn.secili{background:#fff4cc!important;border-color:#e0a800!important;color:#6b4e00!important}
+html[data-tema=koyu] .fav-btn.secili{background:#3a2f05!important;border-color:#b98a00!important;color:#ffd75e!important}
+.fav-pin{width:28px;height:28px;border-radius:50%;background:#f5b301;color:#3a2a00;border:2.5px solid #fff;display:grid;place-items:center;font-size:16px;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.fav-kart{margin-bottom:14px}.fav-satir{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--cizgi2)}
+.fav-satir:first-of-type{border-top:none}.fav-git{flex:1;text-align:left;font-size:14.5px;font-weight:600}
+.fav-satir .nokta-eylem{margin:0}.kucuk-yol{padding:7px 10px!important;font-size:12.5px}
+/* Mesafe ölçme */
+.olcum-kontrol a{display:grid!important;place-items:center}.olcum-kontrol .ik{width:18px;height:18px}
+.olcum-kontrol.acik a{background:var(--vurgu)!important;color:#fff!important}
+.olcum-modu{cursor:crosshair}
+.olcum-panel{position:absolute;top:62px;left:50%;transform:translateX(-50%);z-index:1200;width:min(380px,calc(100% - 16px));background:var(--kart);color:var(--metin);border:1px solid var(--cizgi);border-radius:14px;box-shadow:var(--golge2);padding:10px 12px;display:flex;align-items:center;gap:10px}
+.op-bilgi{flex:1;display:flex;gap:8px;align-items:center;font-size:14px;min-width:0}.op-bilgi .ik{color:var(--vurgu);width:20px;height:20px}
+.op-bilgi b{font-size:16px}.op-dugme{display:flex;gap:6px}.op-dugme button{padding:7px 10px;font-size:13px}
+.olcum-nokta{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #0a2236}
+.olcum-etiket{position:absolute;left:16px;top:-6px;white-space:nowrap;background:#0a2236;color:#fff;font:700 12px/1 var(--yazi);padding:4px 7px;border-radius:8px}
+/* Yön oku */
+.konum-nokta{position:relative}
+.yon-ok{position:absolute;left:50%;top:50%;width:0;height:0;margin:-34px 0 0 -9px;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:22px solid rgba(37,99,235,.55);transform-origin:9px 34px;pointer-events:none}
+/* Rüzgâr okları */
+.rok{width:46px;height:46px;display:grid;place-items:center;position:relative}
+.rok svg{width:30px;height:30px;stroke:var(--renk);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #fff)}
+.rok b{position:absolute;bottom:-2px;right:-4px;background:var(--renk);color:#fff;font:700 11px/1 var(--yazi);padding:2px 4px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 /* Yol tarifi */
 .yol-btn{margin-top:10px;width:100%;justify-content:center;background:var(--vurgu-acik)!important;border-color:transparent!important;color:#075866!important;font-weight:700;padding:10px 14px}
 .yol-btn .ik{width:18px;height:18px}
@@ -983,6 +1009,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
   <symbol id="i-paylas" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></symbol>
   <symbol id="i-gonder" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7z"/><path d="M11 13l9-9"/></symbol>
   <symbol id="i-yol" viewBox="0 0 24 24"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="M9.5 15v-2.5a2 2 0 0 1 2-2H15"/><path d="m13 8.5 2 2-2 2"/></symbol>
+  <symbol id="i-cetvel" viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></symbol>
   <symbol id="i-bilgi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
 </svg>
 
@@ -1232,6 +1259,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
         <button id="g-sil">Tümünü sil</button>
       </div>
       <div class="istat" id="g-istat"></div>
+      <div id="fav-liste"></div>
       <div id="g-analiz"></div>
       <div class="kart" id="g-liste"></div>
     </div>
@@ -1396,7 +1424,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
 <script src="veri.js?v=2"></script>
 <script src="tr-veri.js?v=27"></script>
 <script src="turkiye.js?v=41"></script>
-<script src="ekler.js?v=4"></script>
+<script src="ekler.js?v=5"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2108,7 +2136,7 @@ function altlikSec(ad){
 function katmanListesi(){
   kurGorunurluk();
   const kl=$("#katman-listesi"); kl.innerHTML="";
-  ["trIl","emodnet","bolge","konturlar","bantlar","karagolge","kiyi","habitat","tatli","trSu","bulanik","noktalar","tatliNokta","trNokta","tutuslar","tutus","isi"].forEach(k=>{
+  ["trIl","emodnet","bolge","konturlar","bantlar","karagolge","kiyi","habitat","tatli","trSu","bulanik","noktalar","tatliNokta","trNokta","tutuslar","tutus","isi","favori","ruzgarOk"].forEach(k=>{
     const o=K[k]; if(!o) return; const pasif=(o.cevrimici&&cevrimdisi)||(o.cevrimdisi&&!cevrimdisi&&karoYuklendi)
       ||(["habitat","tatli","noktalar","tatliNokta","bulanik","derinSayi","bantlar","izobat","bolge","karagolge"].includes(k)&&TR.kurGizli());
     const lab=document.createElement("label"); lab.className="katman"+(pasif?" pasif":"");
@@ -2671,6 +2699,7 @@ function aktifTurlerCiz(){
 }
 function haritaTik(ll,ek){
   const p=[+ll.lat.toFixed(5),+ll.lng.toFixed(5)];
+  if(typeof olcumTik==="function"&&olcumTik(ll)) return; // mesafe ölçerken dokunuş ölçüme gider
   if(secimModu){ harita.closePopup(); secimModuKapat(); secilenKonum=p; tutusModalAc(); return; }
   // Yalnız seçili ilin içinde (ya da kıyısındaki denizde) dokununca bilgi verilir
   if(!(ek&&ek.nokta)){ const s=TR.secim;

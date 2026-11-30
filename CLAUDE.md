@@ -26,7 +26,7 @@ Kullanıcıyla Türkçe konuş.
 Kullanıcı: "hepsiyle yap; yazı ve arka plan renkleri iyi ayarlansın, görünme problemi olmasın."
 Her grup bitince: test (telefon öykünmesi, açık+koyu tema, kontrast denetimi), kılavuz, commit, main'e yayın. İşaretle [x].
 - [x] A. Bugün: 7 günlük plan · türe göre skor
-- [ ] B. Harita: favori noktalar · mesafe ölçme · konumda yön oku · rüzgâr okları
+- [x] B. Harita: favori noktalar · mesafe ölçme · konumda yön oku · rüzgâr okları
 - [ ] C. Av günlüğü: boy/ağırlık + kişisel rekorlar · rozetler · paylaşılabilir tutuş kartı · takvim · fotoğraftan tarih/saat
 - [ ] D. Bilgi: düğüm rehberi · takım çantam
 - [ ] E. Ayarlar: yazı boyutu · gece (kırmızı) modu
