@@ -218,6 +218,7 @@ function ilYukle(p,zorla){
       if(v&&(v.s!==SURUM||(navigator.onLine&&Date.now()-v.t>120*864e5))) { if(navigator.onLine) v=null; }
       if(!v){ if(!navigator.onLine) throw new Error("Çevrimdışı"); v=await indir(ILP[p]); dbYaz(p,v); }
       if(zorla) veriSil(p);
+      if(!secim.includes(p)){ if(YUK[p]===kayit) delete YUK[p]; olay(); return; }
       kayit.durum="hazir"; kayit.veri=v; veriEkle(p,v);
     }catch(e){ kayit.durum="hata"; kayit.hata=(e&&e.name==="AbortError")?"Zaman aşımı":String(e&&e.message||e); }
     olay();
@@ -326,10 +327,10 @@ function ilSinirCiz(){
   if(!K||!K.trIl) return; const g=K.trIl.grup; g.clearLayers();
   secim.forEach(p=>{ const i=ILP[p]; L.polygon(i.halka,{renderer:rc(),color:"#2dd4bf",weight:1.4,opacity:.75,dashArray:"6 5",fill:false,interactive:false}).addTo(g); });
 }
-// Yalnızca seçili illerin verisi görünür; seçim yoksa (Tüm Türkiye) genel görünüm
-const gorunur=p=>!secim.length||secim.includes(+p);
+// Yalnızca seçili illerin verisi görünür; seçim yoksa hiçbir ilin verisi görünmez (yalnız genel su katmanı)
+const gorunur=p=>secim.includes(+p);
 const TUM_ZOOM=9; // Tüm Türkiye seçiliyken illerin ayrıntılı verisi bu yakınlıktan itibaren, yalnız ekrandaki iller için indirilir
-const kurGizli=()=>secim.length>0&&!secim.some(p=>KURATOR.includes(p));
+const kurGizli=()=>!secim.some(p=>KURATOR.includes(p));
 function gorunurlukGuncelle(){
   if(!K||!K.trSu) return;
   Object.keys(K_ILK).forEach(p=>{ const v=gorunur(p); K_ILK[p].forEach(([l,g])=>{ if(v) g.addLayer(l); else g.removeLayer(l); }); });
@@ -437,7 +438,7 @@ function gorunenYukle(){
 }
 async function yukleSirayla(l,ekran){
   if(!ekran&&TR.tumSecili()){ if(!tumDinle&&typeof harita!=="undefined"&&harita){ tumDinle=true; harita.on("moveend",gorunenYukle); } return gorunenYukle(); }
-  for(const p of l){ if(!TR.yuklu(p)) await TR.ilYukle(p); } }
+  for(const p of l){ if(TR.secim.includes(p)&&!TR.yuklu(p)) await TR.ilYukle(p); } }
 function etiket(){
   const e=document.getElementById("il-etiket"); const sc=TR.secim;
   const yuk=sc.some(p=>TR.yukleniyor(p)), hata=sc.some(p=>{ const d=TR.durum(p); return d&&d.durum==="hata"; });

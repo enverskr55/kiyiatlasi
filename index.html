@@ -1536,7 +1536,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
 <script src="ayar.js?v=11"></script>
 <script src="veri.js?v=2"></script>
 <script src="tr-veri.js?v=27"></script>
-<script src="turkiye.js?v=42"></script>
+<script src="turkiye.js?v=43"></script>
 <script src="ekler.js?v=13"></script>
 <script>
 "use strict";
@@ -2277,7 +2277,7 @@ function cevrimiciBasla(){
 const KUR_GR=new Set(), IL_NO={Sinop:57,Samsun:55,Ordu:52};
 function kurKoy(gr,lay,p){ if(p==null) return; p=+p; KUR_GR.add(gr); gr._il=gr._il||{}; const s=gr._il[p]||(gr._il[p]=L.layerGroup()); s.addLayer(lay); if(TR.gorunur(p)) gr.addLayer(s); }
 function kurTemizle(gr){ gr.clearLayers(); if(gr._il) Object.values(gr._il).forEach(s=>s.clearLayers()); }
-function kurGorunurluk(){ KUR_GR.forEach(gr=>Object.entries(gr._il||{}).forEach(([p,s])=>{ if(TR.gorunur(p)) gr.addLayer(s); else gr.removeLayer(s); })); }
+function kurGorunurluk(){ if(typeof tgGorunurluk==="function") tgGorunurluk(); KUR_GR.forEach(gr=>Object.entries(gr._il||{}).forEach(([p,s])=>{ if(TR.gorunur(p)) gr.addLayer(s); else gr.removeLayer(s); })); }
 // --- Kıyı çizgisi (gömülü OSM verisi): koyu hale + beyaz çizgi ---
 function kiyiCizgisiCiz(){
   if(!K.kiyi.kur) K.kiyi.kur=L.layerGroup().addTo(K.kiyi.grup);
@@ -3326,9 +3326,12 @@ function tgCiz(){
   const benim=new Set(gunluk.map(k=>String(k.gid||"")).filter(Boolean));
   TG.liste.forEach(g=>{ if(benim.has(String(g.id))) return;
     const ic=(g.fotoUrl&&g.medya_tur!=="video")?'<img src="'+esc(g.fotoUrl)+'" alt="">':'<span>🎣</span>';
-    TG.isaret[g.id]=L.marker([g.enlem,g.boylam],{icon:L.divIcon({className:"",html:'<div class="tg-pin">'+ic+'</div>',iconSize:[34,34],iconAnchor:[17,17]})})
-      .bindPopup(()=>tgPopup(g),{maxWidth:270,minWidth:220,className:"pay-popup"}).addTo(K.tutuslar.grup); });
+    const il=TR.ilYakin([g.enlem,g.boylam],60), m=L.marker([g.enlem,g.boylam],{icon:L.divIcon({className:"",html:'<div class="tg-pin">'+ic+'</div>',iconSize:[34,34],iconAnchor:[17,17]})})
+      .bindPopup(()=>tgPopup(g),{maxWidth:270,minWidth:220,className:"pay-popup"});
+    m._il=il?il.p:null; TG.isaret[g.id]=m; if(m._il!=null&&TR.gorunur(m._il)) m.addTo(K.tutuslar.grup); });
 }
+// Tutuşlar da yalnız seçili illerde görünür (seçim değişince yeniden çizmeden ekle/çıkar; açık balon kapanmaz)
+function tgGorunurluk(){ if(!K.tutuslar) return; Object.values(TG.isaret).forEach(m=>{ const v=m._il!=null&&TR.gorunur(m._il); if(v) K.tutuslar.grup.addLayer(m); else K.tutuslar.grup.removeLayer(m); }); }
 function tgPopup(g){ const d=g.gunluk||{}, t=turBul(d.tur), not=(g.metin||"").split("\n").slice(1).join(" ");
   const tarih=d.tarih?new Date(d.tarih+"T12:00").toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"}):"";
   const av=g.avatarUrl?'<img src="'+esc(g.avatarUrl)+'" alt="">':esc((g.kullanici_adi||"?")[0].toUpperCase());
