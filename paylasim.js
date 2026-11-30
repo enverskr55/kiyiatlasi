@@ -771,14 +771,15 @@ function ckDurdur(sil){
   if(sil&&ben&&sb) sb.from("canli_konumlar").delete().eq("kullanici_id",ben.id).then(ckHaber);
 }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") ckBaslat(); else if(ckIzle!=null){ navigator.geolocation.clearWatch(ckIzle); ckIzle=null; } });
-// Hayalet avcı: açıkken konum gizli (silinir), kapalıyken konum kişi kapatana kadar paylaşılır
+// Hayalet avcı: açıkken konum gizli (silinir). Kapalıyken konum paylaşılır; 2 saat güncellenmeyen konum
+// (telefonda konum kapandı, uygulama kapandı) sunucuda gizlenir ve silinir (kurulum.sql: canli_konum_eskileri_sil).
 window.canliKontrol={
   durum:()=>({giris:!!(CANLI&&ben&&benProfil),hayalet:!ckAyar.acik,gor:ckAyar.gor,not:ckAyar.not||""}),
   giris:()=>girisIste(),
   hayalet(ac){ return new Promise(res=>{
     if(ac){ ckAyar.acik=false; ckKaydet(); ckDurdur(true); bildir("Hayalet avcı açık: konumun gizlendi."); return res(true); }
     if(!navigator.geolocation){ bildir("Bu cihaz konum desteklemiyor.",1); return res(false); }
-    navigator.geolocation.getCurrentPosition(async p=>{ ckAyar.acik=true; ckKaydet(); ckBaslat(); await ckGonder(p,true); bildir("Konumun paylaşılıyor. Hayalet avcıyı açana kadar açık kalır."); res(true); },
+    navigator.geolocation.getCurrentPosition(async p=>{ ckAyar.acik=true; ckKaydet(); ckBaslat(); await ckGonder(p,true); bildir("Konumun paylaşılıyor. Uygulama açıkken güncellenir; 2 saat güncellenmezse kendiliğinden gizlenir."); res(true); },
       er=>{ bildir(er.code===1?"Konum izni verilmedi. Telefon ayarlarından bu siteye konum izni ver.":"Konum alınamadı. GPS'i aç.",1); res(false); },{enableHighAccuracy:true,timeout:15000}); }); },
   gor(v){ ckAyar.gor=v; ckKaydet(); if(ckAyar.acik&&ben) sb.from("canli_konumlar").update({gorunurluk:v}).eq("kullanici_id",ben.id).then(ckHaber); },
   not(t){ ckAyar.not=(t||"").trim().slice(0,80); ckKaydet(); if(ckAyar.acik&&ben) sb.from("canli_konumlar").update({not_metin:ckAyar.not||null}).eq("kullanici_id",ben.id).then(ckHaber); }
@@ -786,7 +787,7 @@ window.canliKontrol={
 window.canliKonumVeri=async()=>{
   await baslat(); if(!CANLI||!ben) return {giris:true};
   const {data,error}=await sb.from("canli_konumlar").select("*").limit(300); if(error) throw error;
-  const taze=data||[];
+  const sinir=Date.now()-2*36e5, taze=(data||[]).filter(k=>new Date(k.guncelleme).getTime()>sinir); // 2 saatten eski konum gösterilmez
   const ids=taze.map(k=>k.kullanici_id); const pr=ids.length?Object.fromEntries(((await sb.from("profiller").select("id,kullanici_adi,avatar_yol").in("id",ids)).data||[]).map(x=>[x.id,x])):{};
   return {liste:taze.filter(k=>pr[k.kullanici_id]).map(k=>Object.assign({},k,{kullanici_adi:pr[k.kullanici_id].kullanici_adi,avatar:avatarUrl(pr[k.kullanici_id].avatar_yol),ben:k.kullanici_id===ben.id,zaman:once(k.guncelleme)}))};
 };

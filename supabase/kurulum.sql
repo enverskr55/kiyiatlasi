@@ -372,10 +372,33 @@ alter table public.canli_konumlar enable row level security;
 revoke all on public.canli_konumlar from anon;
 grant select, insert, update, delete on public.canli_konumlar to authenticated;
 drop policy if exists "canlı konum görünür" on public.canli_konumlar;
+-- Başkaları yalnız son 2 saatte güncellenmiş konumu görür (kendi kaydın her zaman görünür)
 create policy "canlı konum görünür" on public.canli_konumlar for select to authenticated using (
   kullanici_id = (select auth.uid())
-  or (not ozel.engel_var(kullanici_id, (select auth.uid()))
+  or (guncelleme > now() - interval '2 hours'
+      and not ozel.engel_var(kullanici_id, (select auth.uid()))
       and (gorunurluk = 'herkes' or exists (select 1 from public.takipler t where t.takip_eden = (select auth.uid()) and t.takip_edilen = kullanici_id))));
+-- Güncelleme zamanını sunucu belirler (istemci ileri tarih yazıp konumunu sonsuza dek açık tutamasın)
+create or replace function ozel.canli_konum_zaman()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.guncelleme := now();
+  return new;
+end $$;
+drop trigger if exists canli_konum_zaman on public.canli_konumlar;
+create trigger canli_konum_zaman before insert or update on public.canli_konumlar
+  for each row execute function ozel.canli_konum_zaman();
+-- Biri konum gönderdikçe 2 saatten eski kayıtlar silinir (zamanlayıcı gerekmez)
+create or replace function ozel.canli_konum_eskileri_sil()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.canli_konumlar where guncelleme < now() - interval '2 hours';
+  return null;
+end $$;
+revoke all on function ozel.canli_konum_eskileri_sil() from public, anon, authenticated;
+drop trigger if exists canli_konum_eskileri_sil on public.canli_konumlar;
+create trigger canli_konum_eskileri_sil after insert or update on public.canli_konumlar
+  for each statement execute function ozel.canli_konum_eskileri_sil();
 drop policy if exists "canlı konum kendin ekle" on public.canli_konumlar;
 create policy "canlı konum kendin ekle" on public.canli_konumlar for insert to authenticated with check (kullanici_id = (select auth.uid()));
 drop policy if exists "canlı konum kendin güncelle" on public.canli_konumlar;

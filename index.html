@@ -2357,7 +2357,7 @@ function canliPanel(ac){
   if(!st.giris){ d.innerHTML='<div class="cp-bas"><b>Canlı balıkçılar</b><button class="cp-kapat" aria-label="Kapat">✕</button></div><p class="kucuk" style="margin:4px 0 8px">Konumunu paylaşan balıkçıları görmek ve kendi konumunu paylaşmak için giriş yap.</p><button class="ana" id="cp-giris" style="width:100%;justify-content:center">Giriş yap</button>';
     $("#cp-giris").onclick=()=>ck&&ck.giris(); }
   else d.innerHTML='<div class="cp-bas"><b>Canlı balıkçılar</b><button class="cp-kapat" aria-label="Kapat">✕</button></div>'
-    +'<label class="cp-satir"><span><b>👻 Hayalet avcı</b><small>'+(st.hayalet?'Açık: konumun kimseye görünmüyor.':'Kapalı: konumun paylaşılıyor (~100 m). Sen açana kadar açık kalır.')+'</small></span><span class="anahtar"><input type="checkbox" id="cp-hayalet"'+(st.hayalet?" checked":"")+'><i></i></span></label>'
+    +'<label class="cp-satir"><span><b>👻 Hayalet avcı</b><small>'+(st.hayalet?'Açık: konumun kimseye görünmüyor.':'Kapalı: konumun paylaşılıyor (~100 m). Uygulama kapanır ya da konumun kapanırsa 2 saat sonra kendiliğinden gizlenir.')+'</small></span><span class="anahtar"><input type="checkbox" id="cp-hayalet"'+(st.hayalet?" checked":"")+'><i></i></span></label>'
     +'<div class="cp-satir"><span>Kimler görsün?</span><div class="seg3" id="cp-gor"><button data-v="takipci" class="'+(st.gor==="takipci"?"secili":"")+'">Takipçilerim</button><button data-v="herkes" class="'+(st.gor==="herkes"?"secili":"")+'">Herkes</button></div></div>'
     +'<input id="cp-not" maxlength="80" placeholder="Kısa not: Ör. mendirek ucu, levrek bakıyorum" value="'+esc(st.not)+'">'
     +'<p class="soluk kucuk" style="margin:6px 0 0">Uygulama kapalıyken son konumun görünmeye devam eder; uygulamayı açınca güncellenir.</p><div id="cp-liste"></div>';
@@ -3272,6 +3272,6 @@ function basla(){
 }
 basla();
 </script>
-<script src="paylasim.js?v=38"></script>
+<script src="paylasim.js?v=39"></script>
 </body>
 </html>
