@@ -15,14 +15,14 @@ Kullanıcıyla Türkçe konuş.
 - index.html / sw.js içindeki ?v= numaralarını ve sw.js SURUM'u artır, commit, `git -c push.negotiate=true push -q`.
 - Supabase projesi: tqvbhzqevnvwtmeabbvk. service_role anahtarı asla istemciye konmaz.
 
-## Harita kaynakları (ticari kullanımda ücretsiz olmalı)
-Kural: lisans ücreti ya da ceza riski olan hiçbir kaynak kullanılmaz.
-- Uydu: EOX `s2cloudless_3857` (Sentinel-2 cloudless 2016, CC BY 4.0). 2018+ yıllar ticari değil, kullanma. Atıf haritada zorunlu.
+## Harita kaynakları
+**30 Kasım 2026 kullanıcı kararı:** "Ticari kuralları bir kenara bırak, en güncel ve en iyi görüntüyü kullan." Bu yüzden uydu yeniden Esri.
+- Uydu: Esri World Imagery (server.arcgisonline.com, Türkiye'de ~0,3–0,5 m). Esri'nin ücretsiz karoları ticari ve çevrimdışı (önbellek) kullanım için lisans ister: uygulama para kazanmaya başlamadan önce Esri lisansı al ya da ücretsiz bir kaynağa dön (EOX s2cloudless 2016, CC BY 4.0, 10 m). Atıf haritada zorunlu.
 - Sokak: OpenFreeMap `liberty` stili, MapLibre GL 4.7.1 + maplibre-gl-leaflet 0.1.4 ile; yalnızca Sokak seçilince yüklenir. Sokak'ta döndürme kapalı.
-- Kullanılmaz: Esri (ticari ücretli, çevrimdışı yasak), tile.openstreetmap.org (ticari ve toplu indirme yasak), Protomaps API, EOX 2018+.
+- Google uydu karoları kullanılmaz: ticari olsun olmasın Google'ın kuralları doğrudan karo çekmeyi yasaklar.
 
-## Açık işler (30 Kasım 2026, v54)
-- EOX'un ücretsiz karo sunucusunun ticari kullanımı net değil: ücretli sürümden önce cloudless@eox.at'e yazılı sor ya da 2016 karolarını kendi sunucuna taşı.
+## Açık işler (30 Kasım 2026, v58)
+- Uydu Esri (v58): ticarileşmeden önce Esri lisansı ya da ücretsiz kaynağa dönüş (bkz. Harita kaynakları).
 - İl il çevrimdışı harita indirme: kendi barındırılan Protomaps PMTiles (il başına dosya) planlandı, yapılmadı.
 - v51–v54 canlıda gerçek telefonda henüz test edilmedi (yalnız Playwright telefon öykünmesiyle).
 - Open-Meteo'nun ücretsiz sürümü bildiğimiz kadarıyla yalnız ticari olmayan kullanım için: hava paneli ve Bugün av skoru buna dayanıyor. Ticarileşmeden önce lisansı netleştir ya da başka kaynak bul. Test makinesi 429 alıyor; testlerde sahte hava verisi kullan.

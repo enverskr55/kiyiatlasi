@@ -1239,7 +1239,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
           <h3 id="r-veri">Haritadaki veriler nereden geliyor?</h3>
           <table class="tablo">
             <tr><th>Katman</th><th>Kaynak</th><th>Doğruluk</th></tr>
-            <tr><td>Uydu görüntüsü</td><td>Sentinel-2 cloudless 2016 (EOX, Copernicus Sentinel verisi, CC BY 4.0)</td><td>10 m çözünürlük; kıyı ve su rengi görünür, mendirek gibi küçük yapılar seçilmez</td></tr>
+            <tr><td>Uydu görüntüsü</td><td>Esri World Imagery (Esri, Vantor, Earthstar Geographics)</td><td>Yüksek çözünürlük (Türkiye'de ~0,3–0,5 m); mendirek, iskele ve kayalar seçilir</td></tr>
             <tr><td>Kıyı çizgisi</td><td>OpenStreetMap (natural=coastline), uygulamaya gömülü</td><td>Gerçek, ~35 m sadeleştirme</td></tr>
             <tr><td>Derinlik</td><td>EMODnet Bathymetry (Avrupa Komisyonu) DTM, WMS servisi</td><td>Ölçüm tabanlı, yaklaşık 115 m grid</td></tr>
             <tr><td>Hava, rüzgâr, basınç</td><td>Open-Meteo (ECMWF, DWD ICON, GFS gibi ulusal modellerin birleşimi)</td><td>Tahmin modeli, saatlik</td></tr>
@@ -1955,9 +1955,10 @@ function haritaKur(){
   const pane=(ad,z,gecirgen)=>{ const p=harita.createPane(ad,harita._rotatePane||undefined); p.style.zIndex=z; if(gecirgen) p.style.pointerEvents="none"; return p; };
   pane("derinlik",350); pane("karagolge",410,1); pane("kara",420); pane("tatli",425); pane("habitat",430); pane("izobat",360); pane("kiyicizgi",435,1);
 
-  // Uydu: Sentinel-2 cloudless 2016 (EOX, CC BY 4.0 — ticari kullanım serbest, atıf zorunlu). 10 m çözünürlük; 14'ten sonra büyütülür.
-  altliklar.uydu=L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",{maxNativeZoom:14,maxZoom:18,
-    attribution:'<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless https://cloudless.eox.at</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>'});
+  // Uydu: Esri World Imagery (Türkiye'de ~0,3–0,5 m çözünürlük, güncel). Kullanıcı kararıyla (30 Kasım 2026) ticari kural
+  // bir kenara bırakıldı: Esri'nin ücretsiz karoları ticari ve çevrimdışı kullanım için lisans ister. Ticarileşmeden önce değiştir.
+  altliklar.uydu=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:18,maxZoom:18,
+    attribution:'Uydu © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, Vantor, Earthstar Geographics ve GIS kullanıcı topluluğu'});
   // Sokak: OpenFreeMap vektör haritası (OpenStreetMap verisi; ücretsiz, ticari kullanım serbest, anahtar yok).
   // MapLibre yalnızca Sokak ilk seçildiğinde indirilir; atıf aşağıda sabit (OpenFreeMap / OpenMapTiles / OpenStreetMap).
   altliklar.osm=L.layerGroup();
