@@ -891,6 +891,9 @@ html[data-tema=koyu] .dz-gec{background:#4a1c1c;color:#ffb3b3}
 
 html[data-tema=koyu] button.ana,html[data-tema=koyu] .bilgi-sekme a.secili{background:var(--vurgu-koyu);border-color:var(--vurgu-koyu)}
 body.kart-acik #kur-serit.acik{transform:translate(-50%,160%)} /* alttan kart açıkken 'Ana ekrana ekle' şeridi kartı örtmesin */
+/* Altlık seçimi: seçili olan her temada beyaz, diğerleri şeffaf */
+.altlik-sec button,html[data-tema=koyu] .altlik-sec button:not(.secili){background:transparent!important;border-color:transparent!important;color:var(--metin2)!important}
+.altlik-sec button.secili,html[data-tema=koyu] .altlik-sec button.secili{background:#fff!important;color:#0e1f2c!important;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 /* Harita atfı: en altta, küçük */
 .leaflet-bottom.leaflet-left{bottom:0;left:0;right:0}
 .leaflet-bottom.leaflet-left .leaflet-control-attribution{margin:0!important;float:left;max-width:100%;font-size:8.5px;line-height:1.3;padding:1px 6px 2px;border-radius:0 6px 0 0;background:rgba(255,255,255,.72);color:#3b4a55}
