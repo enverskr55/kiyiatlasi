@@ -15,7 +15,7 @@ const sadeYazi=s=>String(s||"").toLocaleLowerCase("tr").replace(/[çğıöşüâ
 function ekBasla(){
   if(window.L&&harita){
     if(mobilMi()) L.Popup.prototype.options.autoPan=false; // kart alttan açılır; harita kendiliğinden kaymasın
-    altKartKur(); kumeKur(); isiKur();
+    altKartKur(); isiKur();
   }
   const b=document.getElementById("hizli-tutus"); if(b) b.addEventListener("click",hizliTutus);
   const y=document.getElementById("f-yer-degis"); if(y) y.addEventListener("click",()=>{ document.getElementById("modal-tutus").classList.remove("acik"); secimModuAc(); });
@@ -127,29 +127,6 @@ function araSec(tip,i){
 function isaretBul(k){ let bul=null; const gez=g=>g.eachLayer(l=>{ if(bul) return; if(l.getLatLng){ const p=l.getLatLng(); if(Math.abs(p.lat-k[0])<1e-6&&Math.abs(p.lng-k[1])<1e-6) bul=l; } else if(l.eachLayer) gez(l); });
   [K.noktalar,K.tatliNokta].forEach(o=>{ if(o&&harita.hasLayer(o.grup)) gez(o.grup); }); return bul; }
 
-/* ============ Av noktası kümeleri: uzaktayken üst üste binen iğneler yerine sayılı balon ============ */
-const KUME={grup:null,z:11,zt:null};
-function kumeKur(){
-  KUME.grup=L.layerGroup().addTo(harita);
-  const sonra=()=>{ clearTimeout(KUME.zt); KUME.zt=setTimeout(kumeGuncelle,80); };
-  harita.on("zoomend moveend",sonra);
-  harita.on("layeradd layerremove",e=>{ if(e.layer===K.noktalar.grup||e.layer===K.tatliNokta.grup) sonra(); });
-  window.addEventListener("tr-veri",sonra); sonra();
-}
-function kumeGuncelle(){
-  if(!harita||!KUME.grup) return;
-  const z=harita.getZoom(), uzak=z<KUME.z;
-  harita.getContainer().classList.toggle("kume-uzak",uzak); KUME.grup.clearLayers(); if(!uzak) return;
-  const acik=o=>o&&harita.hasLayer(o.grup), b=harita.getBounds().pad(.2), hucre=56, g=new Map();
-  NOKTALAR.forEach(n=>{ if(!(n.tatli?acik(K.tatliNokta):acik(K.noktalar))||!TR.gorunur(IL_NO[n.il])) return;
-    const k=n.kGercek||n.k; if(!b.contains(k)) return;
-    const pt=harita.project(k,z), a=Math.floor(pt.x/hucre)+":"+Math.floor(pt.y/hucre), c=g.get(a)||{n:0,la:0,lo:0};
-    c.n++; c.la+=k[0]; c.lo+=k[1]; g.set(a,c); });
-  g.forEach(c=>{ const k=[c.la/c.n,c.lo/c.n];
-    L.marker(k,{icon:L.divIcon({className:"",html:'<div class="kume'+(c.n>9?" cok":"")+'">'+c.n+'</div>',iconSize:[40,40],iconAnchor:[20,20]}),
-      bubblingMouseEvents:false,title:c.n+" av noktası · yakınlaştırmak için dokun"}).on("click",()=>harita.flyTo(k,Math.max(KUME.z,z+3),{duration:.6})).addTo(KUME.grup); });
-}
-
 /* ============ Sıcak noktalarım: av günlüğündeki tutuşların yoğunluğu (yalnız bu cihazda) ============ */
 function isiKur(){
   K.isi={ad:"Sıcak noktalarım",alt:"Av günlüğündeki tutuşlarının yoğunluğu (yalnız sende)",renk:"#ff6b4a",acik:false,grup:L.layerGroup()};
@@ -231,10 +208,18 @@ function bugunCizIc(){
     const nedenler=su.n.slice().sort((a,b)=>b[0]-a[0]).slice(0,4);
     h+='<div class="bugun-izgara">'
       +'<div class="kart skor-kart'+(su.tehlike?" tehlikeli":"")+'"><small>Şu an av skoru</small><div class="skor"><b>'+fmt(su.s,su.s%1?1:0)+'</b><span>/ 5</span></div>'
-      +'<div class="skor-ad">'+SKOR_AD[puan]+'</div><div class="skor-nokta" aria-hidden="true">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=puan?"dolu":"")+'"></i>').join("")+'</div>'
+      +'<div class="skor-ad">'+SKOR_AD[puan]+'</div><p class="skor-acikla">Bu noktada şu an balık tutmak için hava ve deniz ne kadar uygun: 1 kötü, 3 orta, 5 çok iyi.</p><div class="skor-nokta" aria-hidden="true">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=puan?"dolu":"")+'"></i>').join("")+'</div>'
       +(su.tehlike?'<div class="tehlike-not">'+ik("uyari")+' <b>Güvenli değil:</b> '+esc(su.tehlike)+'. Mendirek, kayalık ve tekneden uzak dur.</div>':'')
-      +'<ul class="neden">'+nedenler.map(([y,t])=>'<li>'+ik(y>0?"tamam":"uyari")+esc(t)+'</li>').join("")+'</ul></div>'
-      +'<div class="kart saat-kart"><div class="saat-bas"><small>Önümüzdeki 24 saat</small>'+(en?'<b>En iyi: '+sk.l[en.i].saat+'–'+(sk.l[en.i+2]?sk.l[en.i+2].saat:ikiHane((+sk.l[en.i].saat.slice(0,2)+2)%24)+":00")+'</b>':'<b>Güvenli pencere yok</b>')+'</div>'
+      +'<ul class="neden">'+nedenler.map(([y,t])=>'<li>'+ik(y>0?"tamam":"uyari")+esc(t)+'</li>').join("")+'</ul>'
+      +'<details class="skor-hesap"><summary>Nasıl hesaplanır?</summary><p style="margin:6px 0 0">Her saat 2 puanla başlar, koşullara göre artar ya da azalır (en az 1, en çok 5):</p><ul>'
+      +'<li>Şafak ya da gün batımına 1,5 saatten yakın: <b>+1</b> · öğle saatleri: <b>−0,25</b></li>'
+      +'<li>Rüzgâr 20 km/sa altı: <b>+0,5</b> · 30–40: <b>−1</b> · 40 üstü: <b>−2</b></li>'
+      +'<li>Dalga 0,3–1 m (su hareketli): <b>+0,5</b> · 1–1,5 m: <b>−0,5</b></li>'
+      +'<li>Basınç düşüyor (cephe öncesi): <b>+0,5</b> · hızla yükseliyor: <b>+0,25</b></li>'
+      +'<li>Ayın güçlü saati: <b>+0,75</b> · ikincil saati: <b>+0,4</b> · yeni ay ya da dolunay: <b>+0,25</b></li>'
+      +'<li>Kuvvetli yağış: <b>−0,5</b></li>'
+      +'<li>Dalga 1,5 m ya da hamle 50 km/sa üstü: skor en fazla 1,5 ve kırmızı uyarı</li></ul></details></div>'
+      +'<div class="kart saat-kart"><div class="saat-bas"><small>Önümüzdeki 24 saat · her sütun bir saatin skoru</small>'+(en?'<b>En iyi: '+sk.l[en.i].saat+'–'+(sk.l[en.i+2]?sk.l[en.i+2].saat:ikiHane((+sk.l[en.i].saat.slice(0,2)+2)%24)+":00")+'</b>':'<b>Güvenli pencere yok</b>')+'</div>'
       +skorGrafik(sk.l,en)+'<div class="saat-oku" id="saat-oku">Bir saate dokun: o saatin skoru ve nedeni burada görünür.</div>'
       +'<details class="tablo-ac"><summary>Saat saat tablo</summary><table class="tablo"><tr><th>Saat</th><th>Skor</th><th>Rüzgâr</th><th>Dalga</th></tr>'
       +sk.l.map(x=>'<tr><td>'+x.saat+'</td><td>'+fmt(x.s,x.s%1?1:0)+(x.tehlike?' ⚠':'')+'</td><td>'+(x.w!=null?Math.round(x.w)+' km/sa':'—')+'</td><td>'+(x.dl!=null?fmt(x.dl,1)+' m':'—')+'</td></tr>').join("")+'</table></details></div>'

@@ -800,10 +800,7 @@ html[data-tema=koyu] .ak-tutamak i{background:#35506a}
 body.ara-modu{overflow:hidden}
 .tur-kart.vurgula{box-shadow:0 0 0 3px var(--vurgu-parlak),var(--golge2);transition:box-shadow .3s}
 
-/* Av noktası kümeleri */
-.kume-uzak .kume-uye{display:none}
-.kume{width:40px;height:40px;border-radius:50%;background:var(--vurgu);color:#fff;font:700 14px/34px var(--yazi);text-align:center;border:3px solid #fff;box-shadow:0 0 0 5px rgba(10,130,148,.28),0 3px 10px rgba(0,0,0,.35)}
-.kume.cok{background:#0b5a6e}
+/* Av noktası kümeleri kaldırıldı (v56): iğneler her zoomda olta şeklinde */
 
 /* Bugün */
 .bugun-ust{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
@@ -827,7 +824,7 @@ body.ara-modu{overflow:hidden}
 .tehlike-not{background:rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px;line-height:1.45}
 .saat-bas{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
 .saat-bas small,.ay-bas small{color:var(--metin3);font-weight:600;font-size:12px}
-.saat-bas b{font-size:15px}
+.saat-bas b{font-size:15px;white-space:nowrap}
 .skor-grafik,.ay-grafik{width:100%;height:auto;display:block;overflow:visible}
 .skor-grafik{max-width:540px}.ay-grafik{max-width:460px}
 .dz-aktif .ik,.dz-gec .ik{flex:none;margin-top:2px}
@@ -894,6 +891,20 @@ html[data-tema=koyu] .dz-gec{background:#4a1c1c;color:#ffb3b3}
 
 html[data-tema=koyu] button.ana,html[data-tema=koyu] .bilgi-sekme a.secili{background:var(--vurgu-koyu);border-color:var(--vurgu-koyu)}
 body.kart-acik #kur-serit.acik{transform:translate(-50%,160%)} /* alttan kart açıkken 'Ana ekrana ekle' şeridi kartı örtmesin */
+/* Harita atfı: en altta, küçük */
+.leaflet-bottom.leaflet-left{bottom:0;left:0;right:0}
+.leaflet-bottom.leaflet-left .leaflet-control-attribution{margin:0!important;float:left;max-width:100%;font-size:8.5px;line-height:1.3;padding:1px 6px 2px;border-radius:0 6px 0 0;background:rgba(255,255,255,.72);color:#3b4a55}
+.leaflet-control-attribution a{color:inherit;text-decoration:underline}
+@media (max-width:860px){
+  .mobil-btn{bottom:30px}
+  .leaflet-bottom.leaflet-right{bottom:80px}
+  .leaflet-bottom.leaflet-left .leaflet-control-attribution{font-size:8px;border-radius:0;width:100%}
+}
+/* Av skoru açıklaması */
+.skor-acikla{margin:4px 0 0;font-size:12.5px;line-height:1.45;color:#cfe6ee}
+.skor-hesap{margin-top:8px;font-size:12.5px;color:#d5e9ef}
+.skor-hesap summary{cursor:pointer;color:#9fe3ee;font-weight:600}
+.skor-hesap ul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 /* Yol tarifi */
 .yol-btn{margin-top:10px;width:100%;justify-content:center;background:var(--vurgu-acik)!important;border-color:transparent!important;color:#075866!important;font-weight:700;padding:10px 14px}
 .yol-btn .ik{width:18px;height:18px}
@@ -1360,7 +1371,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
 <script src="veri.js?v=2"></script>
 <script src="tr-veri.js?v=27"></script>
 <script src="turkiye.js?v=41"></script>
-<script src="ekler.js?v=2"></script>
+<script src="ekler.js?v=3"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1938,6 +1949,9 @@ function haritaKur(){
   harita.setView([39.0,35.2],6); setTimeout(()=>TR_UI.git(),150);
   L.control.zoom({position:"bottomright"}).addTo(harita);
   L.control.scale({imperial:false,position:"bottomright"}).addTo(harita);
+  // Atıf en altta, küçük yazıyla (yasal metin aynen kalır, yalnız yeri ve boyu değişti)
+  harita.attributionControl.setPosition("bottomleft");
+  harita.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
   const pane=(ad,z,gecirgen)=>{ const p=harita.createPane(ad,harita._rotatePane||undefined); p.style.zIndex=z; if(gecirgen) p.style.pointerEvents="none"; return p; };
   pane("derinlik",350); pane("karagolge",410,1); pane("kara",420); pane("tatli",425); pane("habitat",430); pane("izobat",360); pane("kiyicizgi",435,1);
 
@@ -2163,7 +2177,7 @@ function noktalarCiz(){
     } else if(!n.maruz) n.maruz=[];
     n.kGercek=k;
     const renk=n.yasak?"#dc2626":n.tatli?HABITAT[n.tip[0]].renk:(HABITAT[n.tip[0]]?.renk||"#0a8294");
-    const ikon=L.divIcon({className:"kume-uye",html:'<div class="pin" style="background:'+renk+'"><svg viewBox="0 0 24 24"><use href="#i-'+(n.yasak?"uyari":"olta")+'"/></svg></div>',iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28]});
+    const ikon=L.divIcon({className:"",html:'<div class="pin" style="background:'+renk+'"><svg viewBox="0 0 24 24"><use href="#i-'+(n.yasak?"uyari":"olta")+'"/></svg></div>',iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28]});
     kurKoy(n.tatli?K.tatliNokta.grup:K.noktalar.grup,L.marker(k,{icon:ikon,bubblingMouseEvents:false}).bindPopup(()=>noktaPopup(n),{maxWidth:320})
       .on("click",()=>havaNoktaSec({ad:n.ad,k:k,tatli:!!n.tatli})),IL_NO[n.il]);
   });
