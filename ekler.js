@@ -386,14 +386,15 @@ function kuralTur(id){
 function istatistikCiz(){
   favListeCiz();
   const kok=document.getElementById("g-analiz"); if(!kok) return; isiCiz();
-  if(gunluk.length<2){ kok.innerHTML=gunluk.length?'<p class="soluk kucuk">Bir tutuş daha kaydedince en verimli ayların ve koşulların burada görünür.</p>':''; return; }
+  const ust=gunluk.length?'<div class="g-ikili">'+rekorHtml()+'<div id="g-takvim">'+takvimHtml()+'</div></div>'+rozetHtml():'';
+  if(gunluk.length<2){ kok.innerHTML=ust+(gunluk.length?'<p class="soluk kucuk">Bir tutuş daha kaydedince en verimli ayların ve koşulların burada görünür.</p>':''); return; }
   const ay=Array(12).fill(0); gunluk.forEach(k=>{ const a=+String(k.tarih||"").slice(5,7)-1; if(a>=0&&a<12) ay[a]+=(+k.adet||1); });
   const say=f=>{ const o={}; gunluk.forEach(k=>{ const v=f(k); if(v) o[v]=(o[v]||0)+(+k.adet||1); }); return Object.entries(o).sort((a,b)=>b[1]-a[1]); };
   const dilim=k=>{ if(!k.saat) return null; const s=+k.saat.slice(0,2); return s<5?"Gece":s<9?"Sabah erken":s<17?"Gündüz":s<21?"Akşam":"Gece"; };
   const suAd={berrak:"Berrak su",bulanik:"Hafif bulanık su",cok:"Çamurlu su"};
   const satir=(baslik,l,ad)=>l.length?'<div><small>'+baslik+'</small><b>'+esc(ad(l[0][0]))+'</b><i>'+l[0][1]+' balık</i></div>':"";
   const sDilim=say(dilim), sSu=say(k=>k.su), sAy=say(k=>k.hava&&k.hava.ay), sTakim=say(k=>k.takim);
-  kok.innerHTML='<div class="kart g-analiz"><h3 style="margin-top:0">Senin verimli koşulların</h3><div class="ga-izgara">'
+  kok.innerHTML=ust+'<div class="kart g-analiz"><h3 style="margin-top:0">Senin verimli koşulların</h3><div class="ga-izgara">'
     +satir("En iyi saat dilimi",sDilim,x=>x)+satir("En iyi su",sSu,x=>suAd[x]||x)+satir("En iyi ay evresi",sAy,x=>x)+satir("En iyi takım",sTakim,x=>TAKIMLAR[x]?TAKIMLAR[x].kisa:x)
     +'</div>'+(!sDilim.length?'<p class="soluk kucuk">Yeni kayıtlarda saat ve hava özeti de saklanır; saat dilimi ve ay evresi istatistiği onlardan çıkar.</p>':'')
     +'<div class="ay-bas"><small>Aylara göre tutulan balık</small></div>'+ayGrafik(ay)
@@ -541,3 +542,121 @@ async function ruzgarOkGetir(){
         html:'<div class="rok" style="--renk:'+renk+'"><svg viewBox="0 0 24 24" style="transform:rotate('+((c.wind_direction_10m+180)%360)+'deg)"><path d="M12 3v15M6 12l6 7 6-7"/></svg><b>'+Math.round(h)+'</b></div>'})}).addTo(K.ruzgarOk.grup); });
   }catch(e){ if(no===ROK.istek) haritaNotu("Rüzgâr verisi alınamadı."); }
 }
+
+/* ============ Av günlüğü: rozetler, kişisel rekorlar, takvim ============ */
+const ROZETLER=[
+  ["ilk","İlk tutuş","🎣",s=>s.kayit>=1,"İlk tutuşunu kaydet"],
+  ["on","10 balık","🐟",s=>s.balik>=10,"Toplam 10 balık tut"],
+  ["elli","50 balık","🏅",s=>s.balik>=50,"Toplam 50 balık tut"],
+  ["tur5","5 tür","🧭",s=>s.tur>=5,"5 farklı tür tut"],
+  ["tur10","10 tür","🌊",s=>s.tur>=10,"10 farklı tür tut"],
+  ["safak","Şafak avcısı","🌅",s=>s.safak>=5,"Sabah 08:00'den önce 5 tutuş"],
+  ["gece","Gece avcısı","🌙",s=>s.gece>=3,"Akşam 20:00'den sonra 3 tutuş"],
+  ["buyuk","Büyük av","📏",s=>s.enBoy>=60,"60 cm ya da daha büyük bir balık"],
+  ["mevsim","Dört mevsim","🍂",s=>s.mevsim>=4,"Dört mevsimin her birinde tutuş"],
+  ["gezgin","Gezgin","🗺️",s=>s.il>=3,"3 farklı ilde tutuş"],
+  ["palamut","Palamut zamanı","🐠",s=>s.turler.has("palamut"),"Bir palamut tut"],
+  ["levrek","Levrek ustası","👑",s=>(s.turSay.levrek||0)>=10,"10 levrek tut"],
+  ["paylas","Paylaşımcı","🌍",s=>s.acik>=1,"Bir tutuşunu herkese göster"]];
+function gunlukOzet(){
+  const s={kayit:gunluk.length,balik:0,turler:new Set(),turSay:{},safak:0,gece:0,enBoy:0,mevsimler:new Set(),iller:new Set(),acik:0};
+  gunluk.forEach(k=>{ const a=+k.adet||1; s.balik+=a; if(k.tur&&k.tur!=="diger"){ s.turler.add(k.tur); s.turSay[k.tur]=(s.turSay[k.tur]||0)+a; }
+    if(k.saat){ const h=+k.saat.slice(0,2); if(h<8&&h>=4) s.safak++; if(h>=20||h<4) s.gece++; }
+    if(k.boy) s.enBoy=Math.max(s.enBoy,+k.boy); const m=+String(k.tarih||"").slice(5,7); if(m) s.mevsimler.add(Math.floor((m%12)/3));
+    try{ const il=k.k&&TR.ilYakin(k.k,25); if(il) s.iller.add(il.p); }catch(e){} if(k.gid) s.acik++; });
+  s.tur=s.turler.size; s.mevsim=s.mevsimler.size; s.il=s.iller.size; return s;
+}
+function rozetHtml(){
+  const s=gunlukOzet(), kaz=ROZETLER.filter(r=>r[3](s)).length;
+  return '<div class="kart rozet-kart"><h3 style="margin-top:0">Rozetler <span class="cip yesil">'+kaz+' / '+ROZETLER.length+'</span></h3><div class="rozet-izgara">'
+    +ROZETLER.map(([id,ad,em,f,ip])=>{ const v=f(s); return '<div class="rz'+(v?' kazanildi':'')+'" title="'+esc(ip)+'"><span class="rz-em" aria-hidden="true">'+em+'</span><b>'+esc(ad)+'</b><small>'+(v?'Kazanıldı':esc(ip))+'</small></div>'; }).join("")+'</div></div>';
+}
+function rekorHtml(){
+  const r={}; gunluk.forEach(k=>{ if(!k.tur||k.tur==="diger") return; const o=r[k.tur]=r[k.tur]||{};
+    if(k.boy&&(!o.boy||+k.boy>+o.boy.boy)) o.boy=k; if(k.agirlik&&(!o.ag||+k.agirlik>+o.ag.agirlik)) o.ag=k; });
+  const l=Object.entries(r).filter(([,o])=>o.boy||o.ag).sort((a,b)=>((b[1].boy||{}).boy||0)-((a[1].boy||{}).boy||0));
+  if(!l.length) return '<div class="kart"><h3 style="margin-top:0">Kişisel rekorlar</h3><p class="soluk kucuk" style="margin:0">Tutuş kaydederken boy ya da ağırlık yazarsan her tür için en büyüğün burada görünür.</p></div>';
+  const tf=t=>{ const d=new Date(t+"T12:00"); return isNaN(d)?"":d.getDate()+" "+AY_KISA[d.getMonth()]+" "+d.getFullYear(); };
+  return '<div class="kart"><h3 style="margin-top:0">🏆 Kişisel rekorlar</h3>'+l.map(([id,o])=>{ const t=turBul(id);
+    return '<div class="rekor-satir"><b>'+esc(t?t.ad:id)+'</b><span>'+(o.boy?'<b>'+String(o.boy.boy).replace(".",",")+' cm</b> <small>'+tf(o.boy.tarih)+'</small>':'')+(o.ag?(o.boy?' · ':'')+'<b>'+String(o.ag.agirlik).replace(".",",")+' kg</b> <small>'+tf(o.ag.tarih)+'</small>':'')+'</span></div>'; }).join("")+'</div>';
+}
+const TAKVIM={ay:null,gun:null};
+function takvimHtml(){
+  const b=TAKVIM.ay||new Date(), y=b.getFullYear(), a=b.getMonth(), ilk=new Date(y,a,1), gunSay=new Date(y,a+1,0).getDate(), bos=(ilk.getDay()+6)%7;
+  const say={}; gunluk.forEach(k=>{ if(String(k.tarih||"").slice(0,7)===y+"-"+ikiHane(a+1)){ const g=+k.tarih.slice(8,10); say[g]=(say[g]||0)+(+k.adet||1); } });
+  const bugun=new Date(); let h='<div class="kart takvim-kart"><div class="tk-bas"><button type="button" class="ikon-btn" data-tk="-1" aria-label="Önceki ay">‹</button><b>'+AYLAR[a]+' '+y+'</b><button type="button" class="ikon-btn" data-tk="1" aria-label="Sonraki ay">›</button></div>'
+    +'<div class="tk-izgara">'+["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"].map(g=>'<span class="tk-gad">'+g+'</span>').join("")+'<span></span>'.repeat(bos);
+  for(let g=1;g<=gunSay;g++){ const n=say[g]||0, bu=bugun.getFullYear()===y&&bugun.getMonth()===a&&bugun.getDate()===g, sec=TAKVIM.gun===g;
+    h+='<button type="button" class="tk-gun'+(n?' dolu':'')+(bu?' bugun':'')+(sec?' sec':'')+'" data-tk-gun="'+g+'"'+(n?' aria-label="'+g+' '+AYLAR[a]+': '+n+' balık"':'')+'>'+g+(n?'<i>'+n+'</i>':'')+'</button>'; }
+  h+='</div>';
+  if(TAKVIM.gun){ const t=y+"-"+ikiHane(a+1)+"-"+ikiHane(TAKVIM.gun), l=gunluk.filter(k=>k.tarih===t);
+    h+='<div class="tk-liste">'+(l.length?l.map(k=>{ const tr=turBul(k.tur); return '<div>'+esc(tr?tr.ad:"Nokta")+' × '+esc(k.adet)+(k.boy?' · '+String(k.boy).replace(".",",")+' cm':'')+(k.saat?' · '+esc(k.saat):'')+'</div>'; }).join(""):'<span class="soluk kucuk">Bu gün kayıt yok.</span>')+'</div>'; }
+  return h+'</div>';
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-tk]"); if(b){ const d=TAKVIM.ay||new Date(); TAKVIM.ay=new Date(d.getFullYear(),d.getMonth()+(+b.dataset.tk),1); TAKVIM.gun=null; const k=document.getElementById("g-takvim"); if(k) k.innerHTML=takvimHtml(); return; }
+  const g=e.target.closest("[data-tk-gun]"); if(g){ TAKVIM.gun=TAKVIM.gun===+g.dataset.tkGun?null:+g.dataset.tkGun; const k=document.getElementById("g-takvim"); if(k) k.innerHTML=takvimHtml(); } });
+
+/* ============ Paylaşılabilir tutuş kartı (1080×1350 görsel) ============ */
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-kart]"); if(b) tutusKartiAc(b.dataset.kart); });
+async function tutusKartiAc(id){
+  const k=gunluk.find(x=>x.id===id); if(!k) return; const t=turBul(k.tur);
+  const W=1080,H=1350,c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d");
+  const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,"#0a2236"); g.addColorStop(.6,"#0b4658"); g.addColorStop(1,"#0b5f6e"); x.fillStyle=g; x.fillRect(0,0,W,H);
+  const fotoY=860; let foto=null;
+  if(k.foto){ try{ const u=await gFotoUrl(k.id); if(u) foto=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=u; }); }catch(e){} }
+  if(foto){ const o=Math.max(W/foto.width,fotoY/foto.height), w=foto.width*o, h=foto.height*o; x.save(); x.beginPath(); x.rect(0,0,W,fotoY); x.clip(); x.drawImage(foto,(W-w)/2,(fotoY-h)/2,w,h); x.restore();
+    const s=x.createLinearGradient(0,fotoY-260,0,fotoY); s.addColorStop(0,"rgba(10,34,54,0)"); s.addColorStop(1,"rgba(10,34,54,.95)"); x.fillStyle=s; x.fillRect(0,fotoY-260,W,260); }
+  else { x.fillStyle="rgba(255,255,255,.08)"; x.beginPath(); x.arc(W/2,400,230,0,Math.PI*2); x.fill(); x.font="260px system-ui,sans-serif"; x.textAlign="center"; x.textBaseline="middle"; x.fillText("🐟",W/2,410); }
+  x.textAlign="left"; x.textBaseline="alphabetic"; x.fillStyle="#fff"; const yaz=(m,boy,kal,y,renk)=>{ x.font=(kal?"700 ":"500 ")+boy+"px system-ui,-apple-system,Segoe UI,Roboto,sans-serif"; x.fillStyle=renk||"#fff"; x.fillText(m,72,y); };
+  let il=""; try{ const i=k.k&&TR.ilYakin(k.k,25); if(i) il=i.ad; }catch(e){}
+  const d=new Date((k.tarih||"")+"T12:00"), tarih=isNaN(d)?"":d.getDate()+" "+AYLAR[d.getMonth()]+" "+d.getFullYear();
+  yaz((t?t.ad:"Tutuşum")+(+k.adet>1?" × "+k.adet:""),88,1,fotoY+120);
+  const olcu=[k.boy?String(k.boy).replace(".",",")+" cm":"",k.agirlik?String(k.agirlik).replace(".",",")+" kg":""].filter(Boolean).join(" · ");
+  if(olcu) yaz(olcu,60,1,fotoY+200,"#8be9f4");
+  yaz([il?"📍 "+il:"",tarih,k.saat||""].filter(Boolean).join("  ·  "),40,0,fotoY+(olcu?270:210),"#e6f4f8");
+  const tk=[k.takim&&TAKIMLAR[k.takim]?TAKIMLAR[k.takim].ad:"",RUZGARLAR[k.ruzgar]?RUZGARLAR[k.ruzgar].ad.split(" (")[0]+" rüzgârı":""].filter(Boolean).join("  ·  ");
+  if(tk) yaz(tk,34,0,fotoY+(olcu?325:265),"#cfe6ee");
+  x.fillStyle="rgba(255,255,255,.14)"; x.fillRect(72,H-120,W-144,2);
+  yaz("Kıyı Atlası",40,1,H-60,"#fff"); x.textAlign="right"; x.font="500 30px system-ui,sans-serif"; x.fillStyle="#cfe6ee"; x.fillText("enverskr55.github.io/kiyiatlasi",W-72,H-62);
+  const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.9)); const url=URL.createObjectURL(blob), ad="kiyi-atlasi-"+(t?t.id:"tutus")+"-"+(k.tarih||"")+".jpg";
+  let m=document.getElementById("kart-modal"); if(m) m.remove();
+  m=document.createElement("div"); m.id="kart-modal"; m.className="modal-arka";
+  m.innerHTML='<div class="modal-kutu" role="dialog" aria-label="Tutuş kartı"><div class="yol-bas"><b>Tutuş kartın</b><button type="button" class="ny-kapat" aria-label="Kapat">✕</button></div>'
+    +'<img src="'+url+'" alt="Tutuş kartı önizlemesi" class="kart-onizleme"><p class="soluk kucuk" style="margin:6px 0 10px">Kartta tam konum yok, yalnızca il adı yazar.</p>'
+    +'<div class="dz-dugme"><button type="button" class="ana" data-kpay>'+ik("paylas")+'Paylaş</button><a class="dugme-a" href="'+url+'" download="'+ad+'">İndir</a></div></div>';
+  document.body.appendChild(m);
+  m.addEventListener("click",async e=>{ if(e.target===m||e.target.closest(".ny-kapat")){ m.remove(); URL.revokeObjectURL(url); return; }
+    if(e.target.closest("[data-kpay]")){ const f=new File([blob],ad,{type:"image/jpeg"});
+      if(navigator.canShare&&navigator.canShare({files:[f]})) navigator.share({files:[f],text:(t?t.ad:"Tutuşum")+" · Kıyı Atlası"}).catch(()=>{});
+      else { const a=m.querySelector("a[download]"); a.click(); tgUyari("Paylaşma desteklenmiyor; kart indirildi."); } } });
+}
+
+/* ============ Fotoğraftan tarih, saat ve (varsa) konum ============ */
+async function exifOku(dosya){
+  try{ const b=new DataView(await dosya.slice(0,262144).arrayBuffer()); if(b.getUint16(0)!==0xFFD8) return null; let o=2;
+    while(o<b.byteLength-4){ const m=b.getUint16(o), u=b.getUint16(o+2); if(m===0xFFE1&&b.getUint32(o+4)===0x45786966){ return exifTiff(b,o+10); } if((m&0xFF00)!==0xFF00) break; o+=2+u; } }catch(e){}
+  return null;
+}
+function exifTiff(b,t){
+  const le=b.getUint16(t)===0x4949, u16=o=>b.getUint16(o,le), u32=o=>b.getUint32(o,le);
+  const ifd=o=>{ const n=u16(o), r={}; for(let i=0;i<n;i++){ const e=o+2+i*12; r[u16(e)]={tip:u16(e+2),say:u32(e+4),deger:e+8}; } return r; };
+  const asc=g=>{ const o=g.say>4?t+u32(g.deger):g.deger; let s=""; for(let i=0;i<g.say-1;i++) s+=String.fromCharCode(b.getUint8(o+i)); return s; };
+  const rasyonel=g=>{ const o=t+u32(g.deger), l=[]; for(let i=0;i<g.say;i++) l.push(u32(o+i*8)/(u32(o+i*8+4)||1)); return l; };
+  const s0=ifd(t+u32(t+4)), sonuc={};
+  const ex=s0[0x8769]&&ifd(t+u32(s0[0x8769].deger)), dt=(ex&&(ex[0x9003]||ex[0x9004]))||s0[0x0132];
+  if(dt){ const m=asc(dt).match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2})/); if(m){ sonuc.tarih=m[1]+"-"+m[2]+"-"+m[3]; sonuc.saat=m[4]+":"+m[5]; } }
+  if(s0[0x8825]){ const g=ifd(t+u32(s0[0x8825].deger)); if(g[2]&&g[4]){ const d=x=>x[0]+x[1]/60+x[2]/3600; let la=d(rasyonel(g[2])), lo=d(rasyonel(g[4]));
+    if(g[1]&&asc(g[1])==="S") la=-la; if(g[3]&&asc(g[3])==="W") lo=-lo; if(la&&lo) sonuc.gps=[+la.toFixed(5),+lo.toFixed(5)]; } }
+  return sonuc;
+}
+document.addEventListener("change",async e=>{
+  if(e.target.id!=="f-foto"||!e.target.files||!e.target.files[0]) return;
+  const x=await exifOku(e.target.files[0]), not=document.getElementById("f-exif"); if(!not) return;
+  if(!x||(!x.tarih&&!x.gps)){ not.hidden=true; return; }
+  let h=""; if(x.tarih){ document.getElementById("f-tarih").value=x.tarih; if(x.saat) document.getElementById("f-saat").value=x.saat; const d=new Date(x.tarih+"T12:00");
+    h='📷 Tarih ve saat fotoğraftan alındı: <b>'+d.getDate()+' '+AYLAR[d.getMonth()]+(x.saat?' '+x.saat:'')+'</b>.'; }
+  if(x.gps&&secilenKonum&&kmArasi(x.gps,secilenKonum)>0.15) h+=' <button type="button" class="baglanti" id="f-exif-yer">Fotoğrafın çekildiği yeri kullan</button>';
+  not.innerHTML=h; not.hidden=!h;
+  const yb=document.getElementById("f-exif-yer"); if(yb) yb.onclick=()=>{ secilenKonum=x.gps; document.getElementById("tutus-konum").textContent=x.gps[0]+", "+x.gps[1]+" · fotoğrafın çekildiği yer"; yb.remove(); };
+});

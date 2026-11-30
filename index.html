@@ -929,6 +929,36 @@ body.kart-acik #kur-serit.acik{transform:translate(-50%,160%)} /* alttan kart a�
 .skor-hesap{margin-top:8px;font-size:12.5px;color:#eef8fb}
 .skor-hesap summary{cursor:pointer;color:#b8f0f7;font-weight:600}
 .skor-hesap ul{margin:6px 0 0;padding-left:18px;line-height:1.55}
+/* Av günlüğü: rekor, takvim, rozet, kart */
+.g-ikili{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.g-ikili>.kart,.g-ikili>div>.kart{margin:0;height:100%}
+@media (max-width:700px){ .g-ikili{grid-template-columns:1fr} }
+.rekor-satir{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--cizgi2);font-size:14px;flex-wrap:wrap}
+.rekor-satir:first-of-type{border-top:none}.rekor-satir small{color:var(--metin2)}
+.tk-bas{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.tk-bas b{font-size:15px}
+.tk-bas .ikon-btn{width:34px;height:34px;justify-content:center;font-size:18px;padding:0}
+.tk-izgara{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.tk-gad{font-size:11px;font-weight:700;color:var(--metin2);text-align:center;padding:2px 0}
+.tk-gun{position:relative;aspect-ratio:1;border:1px solid transparent!important;background:var(--zemin)!important;color:var(--metin)!important;border-radius:9px;padding:0!important;justify-content:center;font-size:13px;font-weight:600}
+.tk-gun.dolu{background:var(--vurgu-acik)!important;color:#075866!important;border-color:#9edbe5!important}
+html[data-tema=koyu] .tk-gun.dolu{color:#bff3fa!important;border-color:#1b5866!important}
+.tk-gun.bugun{box-shadow:inset 0 0 0 2px var(--mercan)}
+.tk-gun.sec{background:var(--vurgu)!important;color:#fff!important}
+.tk-gun i{position:absolute;right:2px;top:1px;font-style:normal;font-size:9.5px;font-weight:800;color:inherit}
+.tk-liste{margin-top:10px;font-size:13.5px;display:grid;gap:4px}
+.rozet-kart{margin-bottom:12px}
+.rozet-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.rz{border:1px solid var(--cizgi);border-radius:12px;padding:10px;text-align:center;background:var(--zemin);display:grid;gap:2px}
+.rz .rz-em{font-size:28px;filter:grayscale(1);opacity:.45}
+.rz b{font-size:13px;color:var(--metin2)}.rz small{font-size:11px;color:var(--metin2);line-height:1.3}
+.rz.kazanildi{background:linear-gradient(160deg,#fff7d6,#ffe9a8);border-color:#e5b93a}
+.rz.kazanildi .rz-em{filter:none;opacity:1}.rz.kazanildi b{color:#4a3500}.rz.kazanildi small{color:#6b4e00;font-weight:700}
+html[data-tema=koyu] .rz.kazanildi{background:linear-gradient(160deg,#3a2f05,#4d3c06);border-color:#b98a00}
+html[data-tema=koyu] .rz.kazanildi b{color:#ffe08a}html[data-tema=koyu] .rz.kazanildi small{color:#ffd75e}
+.kart-onizleme{width:100%;border-radius:12px;display:block;margin-top:10px;background:#0a2236}
+.dugme-a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid var(--cizgi);border-radius:12px;background:var(--kart);color:var(--metin)!important;text-decoration:none;font-weight:600}
+#f-exif{background:var(--vurgu-acik);color:#075866;border-radius:10px;padding:8px 10px;margin:0 0 10px}
+html[data-tema=koyu] #f-exif{color:#bff3fa}
 /* Nokta eylemleri: yol tarifi + favori */
 .nokta-eylem{display:flex;gap:8px;margin-top:10px}
 .nokta-eylem .yol-btn{margin-top:0;flex:1}
@@ -1386,12 +1416,16 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
     <div class="izgara2">
       <div class="alan"><label class="lbl">Tür</label><select id="f-tur"></select></div>
       <div class="alan"><label class="lbl">Tarih</label><input type="date" id="f-tarih"></div>
+      <div class="alan"><label class="lbl">Saat</label><input type="time" id="f-saat"></div>
       <div class="alan"><label class="lbl">Adet</label><input type="number" id="f-adet" min="0" value="1"></div>
+      <div class="alan"><label class="lbl">Boy (cm)</label><input type="text" id="f-boy" inputmode="decimal" autocomplete="off" placeholder="ör. 42,5"></div>
+      <div class="alan"><label class="lbl">Ağırlık (kg)</label><input type="text" id="f-agirlik" inputmode="decimal" autocomplete="off" placeholder="ör. 1,2"></div>
       <div class="alan"><label class="lbl">Takım</label><select id="f-takim"></select></div>
       <div class="alan"><label class="lbl">Rüzgâr</label><select id="f-ruzgar"></select></div>
       <div class="alan"><label class="lbl">Su</label><select id="f-su"><option value="berrak">Berrak</option><option value="bulanik">Hafif bulanık</option><option value="cok">Çamurlu</option></select></div>
     </div>
     <div class="alan"><label class="lbl">Yem / not</label><textarea id="f-not" rows="2" placeholder="Yem, saat, derinlik, gözlem…"></textarea></div>
+    <p class="soluk kucuk" id="f-exif" hidden></p>
     <div class="alan"><label class="lbl">Fotoğraf</label><div class="g-foto-sec"><span id="f-foto-on"></span><button type="button" id="f-foto-btn"><svg class="ik"><use href="#i-kamera"/></svg> Fotoğraf ekle</button><button type="button" class="baglanti kucuk" id="f-foto-kaldir" hidden>Kaldır</button><input type="file" id="f-foto" accept="image/*" hidden></div></div>
     <div class="f-herkes-kutu">
       <label class="kucuk" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f-herkes" checked> <span><b>Haritada herkese göster</b><br><small class="soluk">Nokta tüm balıkçılara açılır; dokunan tutuş bilgine ve gönderine ulaşır.</small></span></label>
@@ -1424,7 +1458,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
 <script src="veri.js?v=2"></script>
 <script src="tr-veri.js?v=27"></script>
 <script src="turkiye.js?v=41"></script>
-<script src="ekler.js?v=5"></script>
+<script src="ekler.js?v=6"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -3146,7 +3180,9 @@ function ruzgarCiz(){
 /* ============================================================
    9. GÜNLÜK
    ============================================================ */
-function tutusModalAc(){ $("#tutus-konum").textContent=secilenKonum[0]+", "+secilenKonum[1]; $("#f-tarih").value=new Date().toISOString().slice(0,10);
+const yerelTarih=d=>{ d=d||new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+function tutusModalAc(){ $("#tutus-konum").textContent=secilenKonum[0]+", "+secilenKonum[1]; $("#f-tarih").value=yerelTarih(); $("#f-saat").value=new Date().toTimeString().slice(0,5);
+  $("#f-boy").value=""; $("#f-agirlik").value=""; $("#f-exif").hidden=true;
   if(sonHava) $("#f-ruzgar").value=yonAdi(sonHava.f.current.wind_direction_10m); $("#modal-tutus").classList.add("acik"); }
 function tutusKatmaniCiz(){
   if(!K.tutus) return; K.tutus.grup.clearLayers();
@@ -3170,7 +3206,7 @@ function gunlukCiz(){
   if(typeof istatistikCiz==="function") istatistikCiz();
   if(!n){ $("#g-liste").innerHTML='<div class="bos">Henüz kayıt yok. Haritadaki “Tutuş” düğmesiyle ilk tutuşunu kaydet.</div>'; return; }
   $("#g-liste").innerHTML=gunluk.slice().sort((a,b)=>(b.tarih||"").localeCompare(a.tarih||"")).map(k=>{const t=turBul(k.tur);
-    return '<div class="kayit"><div>'+(k.foto?'<img class="g-kucuk" data-gfoto="'+k.id+'" alt="Tutuş fotoğrafı">':'')+'<div><b>'+esc(t?t.ad:"Nokta")+'</b> × '+esc(k.adet)+'<br><small>'+esc(k.tarih)+' · '+esc(RUZGARLAR[k.ruzgar]?.ad||"")+' · su: '+esc(k.su)+(k.takim&&TAKIMLAR[k.takim]?' · '+TAKIMLAR[k.takim].kisa:'')+'</small>'+(k.not?'<br><small>'+esc(k.not)+'</small>':'')+'</div></div><div class="kayit-eylem">'+(k.gid?'<button class="ana" data-tg-gid="'+esc(k.gid)+'" data-tg-uid="'+esc(k.uid||"")+'">🌍 Gönderiyi aç</button>':'<button class="ana" data-tg-yayinla="'+k.id+'">'+ik("gonder")+' Herkese göster</button>')+'<button data-git="'+k.id+'">Haritada</button><button data-sil="'+k.id+'">Sil</button></div></div>';}).join("");
+    return '<div class="kayit"><div>'+(k.foto?'<img class="g-kucuk" data-gfoto="'+k.id+'" alt="Tutuş fotoğrafı">':'')+'<div><b>'+esc(t?t.ad:"Nokta")+'</b> × '+esc(k.adet)+(k.boy?' · <b>'+esc(String(k.boy).replace(".",","))+' cm</b>':'')+(k.agirlik?' · '+esc(String(k.agirlik).replace(".",","))+' kg':'')+'<br><small>'+esc(k.tarih)+(k.saat?' '+esc(k.saat):'')+' · '+esc(RUZGARLAR[k.ruzgar]?.ad||"")+' · su: '+esc(k.su)+(k.takim&&TAKIMLAR[k.takim]?' · '+TAKIMLAR[k.takim].kisa:'')+'</small>'+(k.not?'<br><small>'+esc(k.not)+'</small>':'')+'</div></div><div class="kayit-eylem">'+(k.gid?'<button class="ana" data-tg-gid="'+esc(k.gid)+'" data-tg-uid="'+esc(k.uid||"")+'">🌍 Gönderiyi aç</button>':'<button class="ana" data-tg-yayinla="'+k.id+'">'+ik("gonder")+' Herkese göster</button>')+'<button data-git="'+k.id+'">Haritada</button><button data-kart="'+k.id+'">🖼 Kart</button><button data-sil="'+k.id+'">Sil</button></div></div>';}).join("");
   gFotoKucukler();
 }
 function gunlukKaydet(){ depoYaz(DEPO_G,gunluk); tutusKatmaniCiz(); gunlukCiz(); }
@@ -3184,7 +3220,7 @@ const gFotoSil=id=>gFotoIs("readwrite",s=>s.delete(id)).catch(()=>{});
 async function gFotoUrl(id){ if(GFOTO.url[id]) return GFOTO.url[id]; const b=await gFotoOku(id).catch(()=>null); return b?(GFOTO.url[id]=URL.createObjectURL(b)):null; }
 async function gFotoKucukler(){ for(const im of $$("#g-liste img[data-gfoto]")){ const u=await gFotoUrl(im.dataset.gfoto); if(u) im.src=u; else im.remove(); } }
 function tutusMetni(k){ const t=turBul(k.tur);
-  return [(t?t.ad:"Tutuş")+(+k.adet>1?" × "+k.adet:""), k.takim&&TAKIMLAR[k.takim]?TAKIMLAR[k.takim].ad:"", RUZGARLAR[k.ruzgar]?RUZGARLAR[k.ruzgar].ad.split(" (")[0]+" rüzgârı":"","📓 Av günlüğü"].filter(Boolean).join(" · ")+(k.not?"\n"+k.not:""); }
+  return [(t?t.ad:"Tutuş")+(+k.adet>1?" × "+k.adet:"")+(k.boy?" · "+String(k.boy).replace(".",",")+" cm":"")+(k.agirlik?" · "+String(k.agirlik).replace(".",",")+" kg":""), k.takim&&TAKIMLAR[k.takim]?TAKIMLAR[k.takim].ad:"", RUZGARLAR[k.ruzgar]?RUZGARLAR[k.ruzgar].ad.split(" (")[0]+" rüzgârı":"","📓 Av günlüğü"].filter(Boolean).join(" · ")+(k.not?"\n"+k.not:""); }
 // Günlük kaydını herkese açık harita noktası + gönderi yapar
 async function tutusYayinla(id,hassas){
   const k=gunluk.find(x=>x.id===id); if(!k||k.gid||k.yayinda) return;
@@ -3292,8 +3328,10 @@ function basla(){
     try{ gSecFoto=window.fotoHazirla?await window.fotoHazirla(f):f; $("#f-foto-on").innerHTML='<img src="'+URL.createObjectURL(gSecFoto)+'" alt="">'; $("#f-foto-kaldir").hidden=false; }catch(x){ gFotoTemizle(); } });
   $("#tutus-form").addEventListener("submit",async e=>{e.preventDefault();
     const id=Date.now().toString(36), k={id,k:secilenKonum,tur:$("#f-tur").value,tarih:$("#f-tarih").value,adet:$("#f-adet").value,takim:$("#f-takim").value,ruzgar:$("#f-ruzgar").value,su:$("#f-su").value,not:$("#f-not").value.trim()};
-    if(k.tarih===new Date().toISOString().slice(0,10)) k.saat=new Date().toTimeString().slice(0,5);
-    if(typeof havaAnlik==="function"){ const h=havaAnlik(secilenKonum); if(h) k.hava=h; }
+    if($("#f-saat").value) k.saat=$("#f-saat").value;
+    const sayi=v=>{ const x=parseFloat(String(v||"").replace(",",".")); return x>0?x:null; };
+    const by=sayi($("#f-boy").value), ag=sayi($("#f-agirlik").value); if(by) k.boy=+by.toFixed(1); if(ag) k.agirlik=+ag.toFixed(2);
+    if(k.tarih===yerelTarih()&&typeof havaAnlik==="function"){ const h=havaAnlik(secilenKonum); if(h) k.hava=h; }
     if(gSecFoto){ try{ await gFotoYaz(id,gSecFoto); k.foto=true; }catch(x){} }
     const herkes=$("#f-herkes").checked&&!!window.kiyiKullaniciAdi, hassas=($("#f-hassas .secili")||{}).dataset?.v||"tam";
     gunluk.push(k); gunlukKaydet(); $("#modal-tutus").classList.remove("acik"); $("#f-not").value=""; gFotoTemizle();
