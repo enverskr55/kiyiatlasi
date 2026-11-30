@@ -2332,7 +2332,7 @@ function kiyiyaBagliCiz(){
     const parca=KIYI.slice(Math.min(i1,i2),Math.max(i1,i2)+1);
     if(parca.length<2) return;
     // Şeride dokunmak da haritaya dokunmak gibi: derinlik, kıyıya uzaklık, hava (ve seçim modunda işaretleme)
-    kurKoy(K.habitat.grup,L.polygon(bant(parca,0,0.22,kiyiTaraf,0.25),{pane:"habitat",color:HABITAT[h].renk,weight:1,fillColor:HABITAT[h].renk,fillOpacity:.72})
+    kurKoy(K.habitat.grup,L.polygon(bant(parca,0,0.22,kiyiTaraf,0.25),{pane:"habitat",color:HABITAT[h].renk,weight:1.5,opacity:.85,fillColor:HABITAT[h].renk,fillOpacity:.3})
      .on("click",e=>{ L.DomEvent.stop(e); haritaTik(e.latlng); }),IL_NO[il]);
   });
   kurTemizle(K.bantlar.grup);
