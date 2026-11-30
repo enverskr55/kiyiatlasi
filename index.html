@@ -814,7 +814,6 @@ html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:br
           <p class="bolum-bas">Altlık</p>
           <div class="altlik-sec">
             <button data-altlik="uydu">Uydu</button>
-            <button data-altlik="hibrit">Hibrit</button>
             <button data-altlik="osm">Sokak</button>
             <button data-altlik="cizim">Çizim</button>
           </div>
@@ -1041,7 +1040,7 @@ html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:br
           <h3 id="r-veri">Haritadaki veriler nereden geliyor?</h3>
           <table class="tablo">
             <tr><th>Katman</th><th>Kaynak</th><th>Doğruluk</th></tr>
-            <tr><td>Uydu görüntüsü</td><td>Esri World Imagery</td><td>Yüksek çözünürlük</td></tr>
+            <tr><td>Uydu görüntüsü</td><td>Sentinel-2 cloudless 2016 (EOX, Copernicus Sentinel verisi, CC BY 4.0)</td><td>10 m çözünürlük; kıyı ve su rengi görünür, mendirek gibi küçük yapılar seçilmez</td></tr>
             <tr><td>Kıyı çizgisi</td><td>OpenStreetMap (natural=coastline), uygulamaya gömülü</td><td>Gerçek, ~35 m sadeleştirme</td></tr>
             <tr><td>Derinlik</td><td>EMODnet Bathymetry (Avrupa Komisyonu) DTM, WMS servisi</td><td>Ölçüm tabanlı, yaklaşık 115 m grid</td></tr>
             <tr><td>Hava, rüzgâr, basınç</td><td>Open-Meteo (ECMWF, DWD ICON, GFS gibi ulusal modellerin birleşimi)</td><td>Tahmin modeli, saatlik</td></tr>
@@ -1738,14 +1737,11 @@ function haritaKur(){
   const pane=(ad,z,gecirgen)=>{ const p=harita.createPane(ad,harita._rotatePane||undefined); p.style.zIndex=z; if(gecirgen) p.style.pointerEvents="none"; return p; };
   pane("derinlik",350); pane("karagolge",410,1); pane("kara",420); pane("tatli",425); pane("habitat",430); pane("izobat",360); pane("kiyicizgi",435,1);
 
-  altliklar.uydu=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,attribution:"Uydu © Esri, Maxar, Earthstar Geographics"});
+  // Uydu: Sentinel-2 cloudless 2016 (EOX, CC BY 4.0 — ticari kullanım serbest, atıf zorunlu). 10 m çözünürlük; 14'ten sonra büyütülür.
+  altliklar.uydu=L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",{maxNativeZoom:14,maxZoom:18,
+    attribution:'<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless https://cloudless.eox.at</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>'});
   altliklar.osm=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap katkıcıları"});
   altliklar.cizim=L.layerGroup();
-  // Hibrit: uydu görüntüsü + yer adları, sınırlar ve yollar (Esri)
-  const ep=harita.createPane("hibritEtiket"); ep.style.zIndex=450; ep.style.pointerEvents="none";
-  altliklar.hibrit=L.layerGroup([altliklar.uydu,
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,pane:"hibritEtiket",opacity:.85}),
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,pane:"hibritEtiket",attribution:"Yer adları © Esri"})]);
   karaCiz();
 
   altliklar.uydu.on("tileload",()=>{ if(!karoYuklendi){karoYuklendi=true;cevrimiciBasla();} });
