@@ -929,6 +929,23 @@ body.kart-acik #kur-serit.acik{transform:translate(-50%,160%)} /* alttan kart a�
 .skor-hesap{margin-top:8px;font-size:12.5px;color:#eef8fb}
 .skor-hesap summary{cursor:pointer;color:#b8f0f7;font-weight:600}
 .skor-hesap ul{margin:6px 0 0;padding-left:18px;line-height:1.55}
+/* Topluluk: haftanın tutuşu ve il sıralaması */
+.topluluk{margin-bottom:14px}
+.topluluk h3{margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.ht-liste{display:grid;gap:8px}
+.ht-oge{display:flex;gap:10px;align-items:center;border:1px solid var(--cizgi);border-radius:12px;padding:8px;background:var(--kart)}
+.ht-oge.bir{border-color:#e5b93a;background:linear-gradient(160deg,#fff9e3,#fff2c4)}
+html[data-tema=koyu] .ht-oge.bir{background:linear-gradient(160deg,#2e2606,#3d3207);border-color:#b98a00}
+.ht-foto{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;background:var(--vurgu-acik);display:grid;place-items:center;font-size:26px}
+.ht-metin{flex:1;min-width:0;font-size:13.5px;line-height:1.35}.ht-metin b{font-size:14.5px}
+.ht-metin small{display:block;color:var(--metin2);font-size:12px}
+.ht-sira{font-weight:800;font-size:15px;color:var(--metin2);width:22px;text-align:center;flex:none}
+.ht-oge .ana{padding:7px 10px;font-size:12.5px;flex:none}
+.il-sira{display:grid;gap:6px;margin-top:4px}
+.il-satir{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;font-size:14px}
+.il-satir .cubuk-yatay{grid-column:2/4;height:6px;border-radius:3px;background:var(--cizgi2);overflow:hidden}
+.il-satir .cubuk-yatay i{display:block;height:100%;background:var(--vurgu);border-radius:3px}
+html[data-tema=koyu] .il-satir .cubuk-yatay i{background:#2cc5d8}
 /* Yazı boyutu: harita dışındaki sayfalar, kartlar ve pencereler büyür */
 html[data-yazi="2"] .gorunum:not(#gorunum-harita)>*,html[data-yazi="2"] .ak-govde,html[data-yazi="2"] .panel-govde,html[data-yazi="2"] .modal-kutu,html[data-yazi="2"] .modal,html[data-yazi="2"] .ara-sonuc,html[data-yazi="2"] .leaflet-popup-content{zoom:1.12}
 html[data-yazi="3"] .gorunum:not(#gorunum-harita)>*,html[data-yazi="3"] .ak-govde,html[data-yazi="3"] .panel-govde,html[data-yazi="3"] .modal-kutu,html[data-yazi="3"] .modal,html[data-yazi="3"] .ara-sonuc,html[data-yazi="3"] .leaflet-popup-content{zoom:1.25}
@@ -1308,6 +1325,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
         <p class="soluk kucuk" style="margin:8px 0 0">Konum yaklaşık paylaşılır, tam av noktan gizli kalır. Fotoğraftaki gizli konum bilgisi (EXIF) yüklemeden önce silinir. Video en fazla 60 sn ve 50 MB.</p>
         <button class="ana" id="p-gonder" style="margin-top:12px;width:100%;justify-content:center"><svg class="ik"><use href="#i-gonder"/></svg> Paylaş</button>
       </div>
+      <div id="topluluk-alan"></div>
       <div class="segment p-sekme" id="p-sekme"><button data-m="herkes" class="secili">Herkes</button><button data-m="takip">Takip</button></div>
       <button id="p-yeni-ac" class="p-fab" aria-label="Yeni gönderi paylaş" title="Yeni gönderi"><svg class="ik"><use href="#i-arti"/></svg></button>
       <div id="p-akis"></div>
@@ -1499,7 +1517,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
 <script src="veri.js?v=2"></script>
 <script src="tr-veri.js?v=27"></script>
 <script src="turkiye.js?v=41"></script>
-<script src="ekler.js?v=8"></script>
+<script src="ekler.js?v=9"></script>
 <script>
 "use strict";
 /* ============================================================

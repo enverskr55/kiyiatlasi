@@ -720,3 +720,26 @@ function gecemodu(ac){
   else { delete h.dataset.gece; let t="sistem"; try{ t=localStorage.getItem("kiyi_tema")||"sistem"; }catch(e){} h.dataset.tema=(t==="koyu"||(t==="sistem"&&matchMedia("(prefers-color-scheme: dark)").matches))?"koyu":"acik"; }
   try{ ac?localStorage.setItem("kiyi_gece","1"):localStorage.removeItem("kiyi_gece"); }catch(e){}
 }
+
+/* ============ Topluluk: haftanın tutuşu ve il sıralaması (herkese açık tutuşlardan) ============ */
+const TOP={zaman:0,veri:null};
+async function toplulukCiz(){
+  const kok=document.getElementById("topluluk-alan"); if(!kok||typeof window.tutusHaritaVeri!=="function") return;
+  try{
+    if(!TOP.veri||Date.now()-TOP.zaman>5*6e4){ TOP.veri=await window.tutusHaritaVeri(); TOP.zaman=Date.now(); }
+    const sinir=Date.now()-7*864e5, l=(TOP.veri||[]).filter(g=>new Date(g.olusturma).getTime()>sinir);
+    if(!l.length){ kok.innerHTML='<div class="kart topluluk"><h3>🏆 Haftanın tutuşları</h3><p class="soluk kucuk" style="margin:0">Bu hafta henüz herkese açık tutuş yok. Av günlüğünde bir tutuşunu “Herkese göster” yaparsan burada görünebilir.</p></div>'; return; }
+    const en=l.slice().sort((a,b)=>(b.begeni_sayisi||0)-(a.begeni_sayisi||0)||new Date(b.olusturma)-new Date(a.olusturma)).slice(0,3);
+    const il={}; l.forEach(g=>{ let a=null; try{ const i=TR.ilYakin([g.enlem,g.boylam],25); if(i) a=i.ad; }catch(e){} if(!a) return; const d=g.gunluk||{}; const o=il[a]=il[a]||{tutus:0,balik:0}; o.tutus++; o.balik+=(+d.adet||1); });
+    const iller=Object.entries(il).sort((a,b)=>b[1].balik-a[1].balik).slice(0,5), mx=Math.max(1,...iller.map(x=>x[1].balik));
+    kok.innerHTML='<div class="kart topluluk"><h3>🏆 Haftanın tutuşları</h3><div class="ht-liste">'
+      +en.map((g,i)=>{ const d=g.gunluk||{}, t=turBul(d.tur); return '<div class="ht-oge'+(i===0?' bir':'')+'"><span class="ht-sira">'+(i+1)+'</span>'
+        +(g.fotoUrl&&g.medya_tur!=="video"?'<img class="ht-foto" src="'+esc(g.fotoUrl)+'" alt="" loading="lazy">':'<span class="ht-foto" aria-hidden="true">🎣</span>')
+        +'<span class="ht-metin"><b>'+esc(t?t.ad:(g.tur||"Tutuş"))+(+d.adet>1?' × '+esc(d.adet):'')+'</b><small>@'+esc(g.kullanici_adi||"")+' · ♥ '+(g.begeni_sayisi||0)+'</small></span>'
+        +'<button type="button" class="ana" data-tg-gid="'+esc(g.id)+'" data-tg-uid="'+esc(g.kullanici_id)+'">Aç</button></div>'; }).join("")+'</div>'
+      +(iller.length?'<h3 style="margin-top:16px">📍 Bu hafta il sıralaması</h3><div class="il-sira">'+iller.map(([a,o],i)=>'<div class="il-satir"><span class="ht-sira">'+(i+1)+'</span><b>'+esc(a)+'</b><small class="soluk">'+o.balik+' balık · '+o.tutus+' paylaşım</small><span class="cubuk-yatay" aria-hidden="true"><i style="width:'+Math.round(o.balik/mx*100)+'%"></i></span></div>').join("")+'</div>':'')
+      +'<p class="soluk kucuk" style="margin:10px 0 0">Son 7 günde herkese açılan tutuşlardan. Sıralama en çok beğeniye göre.</p></div>';
+  }catch(e){ kok.innerHTML=""; }
+}
+window.addEventListener("hashchange",()=>{ if(location.hash==="#paylasim"||location.hash==="#akis") toplulukCiz(); });
+if(location.hash==="#paylasim"||location.hash==="#akis") setTimeout(toplulukCiz,1500);
