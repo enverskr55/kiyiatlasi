@@ -28,7 +28,7 @@ Her grup bitince: test (telefon öykünmesi, açık+koyu tema, kontrast denetimi
 - [x] A. Bugün: 7 günlük plan · türe göre skor
 - [x] B. Harita: favori noktalar · mesafe ölçme · konumda yön oku · rüzgâr okları
 - [x] C. Av günlüğü: boy/ağırlık + kişisel rekorlar · rozetler · paylaşılabilir tutuş kartı · takvim · fotoğraftan tarih/saat
-- [ ] D. Bilgi: düğüm rehberi · takım çantam
+- [x] D. Bilgi: düğüm rehberi · takım çantam
 - [ ] E. Ayarlar: yazı boyutu · gece (kırmızı) modu
 - [ ] F. Topluluk: haftanın tutuşu ve il sıralaması · ortak av planı (Supabase tablosu)
 - [ ] G. Tüm ekranlarda kontrast denetimi (açık/koyu), son test, kılavuz (ilk tarama yapıldı: --metin3 ve skor kartı düzeltildi)

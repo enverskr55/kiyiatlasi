@@ -929,6 +929,22 @@ body.kart-acik #kur-serit.acik{transform:translate(-50%,160%)} /* alttan kart a�
 .skor-hesap{margin-top:8px;font-size:12.5px;color:#eef8fb}
 .skor-hesap summary{cursor:pointer;color:#b8f0f7;font-weight:600}
 .skor-hesap ul{margin:6px 0 0;padding-left:18px;line-height:1.55}
+/* Düğümler ve takım çantası */
+.dugum-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-bottom:14px;align-items:start}
+.dugum summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}
+.dugum summary::-webkit-details-marker{display:none}
+.dugum summary b{font-size:16px}.dugum summary small{grid-column:1/-1;color:var(--metin2);font-size:13px;line-height:1.4}
+.dugum summary .cip{margin:0}
+.dugum ol{margin:12px 0 8px;padding-left:22px;line-height:1.6;font-size:14px}.dugum li{margin-bottom:6px}
+.dugum-video{font-size:13px;font-weight:700;color:var(--vurgu-koyu)}
+html[data-tema=koyu] .dugum-video{color:#7fdbe8}
+.canta-kart{margin-bottom:16px}
+.canta-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.canta-oge{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--cizgi);border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--kart)}
+.canta-oge input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--vurgu)}
+.canta-oge b{display:block;font-size:14px}.canta-oge small{color:var(--metin2);font-size:12px}
+.canta-oge.secili{border-color:var(--vurgu);background:var(--vurgu-acik)}
+.canta-cip{font-size:11px;padding:1px 7px;vertical-align:1px}
 /* Av günlüğü: rekor, takvim, rozet, kart */
 .g-ikili{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
 .g-ikili>.kart,.g-ikili>div>.kart{margin:0;height:100%}
@@ -1179,6 +1195,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
       </div>
       <div class="secim-listesi" id="takim-secim"></div>
       <div id="takim-sonuc"></div>
+      <div id="canta-alan"></div>
       <h3>Hızlı bakış: hangi balık, hangi takım</h3>
       <p class="soluk kucuk" style="margin-top:-4px">● ana tercih · ○ alternatif</p>
       <div class="matris-sar"><table class="matris" id="matris"></table></div>
@@ -1235,6 +1252,18 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
       </table>
       <h3>Güvenlik</h3>
       <div class="dikkat-kutu">Dalga 1,5 m'yi geçtiğinde mendirek ve kayalıklara çıkma. Samsun mendireklerinde dalga üstten aşar, ıslak taş ve yosun çok kaygandır. Kaymaz tabanlı ayakkabı giy, mümkünse yalnız gitme.</div>
+    </div>
+  </section>
+
+  <!-- ================= DÜĞÜMLER ================= -->
+  <section class="gorunum" id="gorunum-dugumler">
+    <div class="icerik">
+      <div class="bilgi-sekme" role="tablist" aria-label="Bilgi sayfaları"></div>
+      <div class="sayfa-bas">
+        <h2>Olta düğümleri</h2>
+        <p>En çok kullanılan düğümler, adım adım. Her düğümü sıkmadan önce tükürükle ya da suyla ıslat: sürtünme ısısı misinayı zayıflatır. Ucu 2–3 mm bırakıp kes.</p>
+      </div>
+      <div id="dugum-alan"></div>
     </div>
   </section>
 
@@ -1458,7 +1487,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
 <script src="veri.js?v=2"></script>
 <script src="tr-veri.js?v=27"></script>
 <script src="turkiye.js?v=41"></script>
-<script src="ekler.js?v=6"></script>
+<script src="ekler.js?v=7"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1911,11 +1940,11 @@ function enYakin(pts,p){let bi=0,bd=1e9;for(let i=0;i<pts.length;i++){const d=me
 /* ============================================================
    3. SEKMELER
    ============================================================ */
-const GORUNUMLER=["harita","ne-tutulur","takimlar","turler","tarifler","ruzgar","kurallar","gunluk","paylasim","profil","bildirimler","mesajlar","ayarlar"];
-const NAV_GRUP={takimlar:"ne-tutulur",turler:"ne-tutulur",tarifler:"ne-tutulur",ruzgar:"ne-tutulur",kurallar:"ne-tutulur",bildirimler:"profil",mesajlar:"profil",ayarlar:"profil"};
+const GORUNUMLER=["harita","ne-tutulur","takimlar","turler","tarifler","ruzgar","dugumler","kurallar","gunluk","paylasim","profil","bildirimler","mesajlar","ayarlar"];
+const NAV_GRUP={takimlar:"ne-tutulur",turler:"ne-tutulur",tarifler:"ne-tutulur",ruzgar:"ne-tutulur",dugumler:"ne-tutulur",kurallar:"ne-tutulur",bildirimler:"profil",mesajlar:"profil",ayarlar:"profil"};
 // Ekranlar ilk açıldıklarında çizilir; kalanlar telefon boştayken sırayla hazırlanır (açılış hızlanır).
-const CIZIM={"ne-tutulur":()=>{ntIlDoldur();neTutulur();bugunCiz();},takimlar:()=>{takimlarCiz();matrisCiz();},turler:()=>turlerCiz(),ruzgar:()=>ruzgarCiz(),kurallar:()=>kurallarCiz(),gunluk:()=>gunlukCiz()};
-const BILGI_SEKME=[["ne-tutulur","Bugün"],["takimlar","Takımlar"],["turler","Türler"],["tarifler","Tarifler"],["ruzgar","Rüzgâr"],["kurallar","Kurallar"]];
+const CIZIM={"ne-tutulur":()=>{ntIlDoldur();neTutulur();bugunCiz();},takimlar:()=>{takimlarCiz();matrisCiz();cantaCiz();},dugumler:()=>dugumlerCiz(),turler:()=>turlerCiz(),ruzgar:()=>ruzgarCiz(),kurallar:()=>kurallarCiz(),gunluk:()=>gunlukCiz()};
+const BILGI_SEKME=[["ne-tutulur","Bugün"],["takimlar","Takımlar"],["turler","Türler"],["tarifler","Tarifler"],["ruzgar","Rüzgâr"],["dugumler","Düğümler"],["kurallar","Kurallar"]];
 const KAYDIRMA={};
 const cizildi=new Set();
 function ekranHazirla(v){ if(CIZIM[v]&&!cizildi.has(v)){ cizildi.add(v); try{ CIZIM[v](); }catch(e){ console.error(e); } } }
@@ -2894,7 +2923,7 @@ function neTutulur(){
   $("#nt-sonuc").innerHTML=sonuc.length?sonuc.map((s,i)=>{
     const sadeceDerin=yer==="tekne"||(s.t.h.every(h=>h==="derin"||h==="kum")&&!s.t.kiyi);
     const yerHtml=!s.yerler.length&&!sadeceDerin?'<span class="soluk kucuk">'+(il||TR.secim.length?"Uygun nokta işaretli değil. Haritada ilin verisini yükleyip mendirek ve iskelelere bak.":"Bir il seç: Sinop–Ordu arası ayrıntılı, diğer illerde mendirek ve iskeleler haritadan yüklenir.")+'</span>':sadeceDerin?(yer==="tekne"?"Tekneyle 50 m'den derin sulara çık ("+s.t.der+"). Haritada <b>Açık deniz</b> seçip noktaya dokun.":"Tekneyle "+s.t.der+" derinliğe çık."):s.yerler.map(y=>'<span class="cip">'+esc(y.x.ad)+(il?"":" · "+y.x.il)+(dalga!=="sakin"&&!y.x.tatli?(y.da?" · dalga alır":" · korunaklı"):"")+'</span>').join("");
-    const ana=s.t.t.filter(x=>x[0]!=="~").map(x=>TAKIMLAR[x].ad);
+    const ana=s.t.t.filter(x=>x[0]!=="~").map(x=>TAKIMLAR[x].ad+(typeof cantadaMi==="function"&&cantadaMi(x)?' <span class="cip yesil canta-cip">✓ çantanda</span>':''));
     return '<div class="kart sonuc-kart"><span class="sira">#'+(i+1)+'</span><h4>'+s.t.ad+'</h4><div class="latin">'+s.t.latin+' · '+s.t.der+'</div>'
      +'<div class="puan"><i style="width:'+Math.max(6,Math.round(s.p/mx*100))+'%"></i></div>'
      +'<ul class="neden">'+s.n.map(x=>'<li>'+ik(/zor|dezavantaj|kontrol/.test(x)?"uyari":"tamam")+x+'</li>').join("")+'</ul>'

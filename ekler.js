@@ -660,3 +660,44 @@ document.addEventListener("change",async e=>{
   not.innerHTML=h; not.hidden=!h;
   const yb=document.getElementById("f-exif-yer"); if(yb) yb.onclick=()=>{ secilenKonum=x.gps; document.getElementById("tutus-konum").textContent=x.gps[0]+", "+x.gps[1]+" · fotoğrafın çekildiği yer"; yb.remove(); };
 });
+
+/* ============ Düğüm rehberi ============ */
+const DUGUMLER=[
+  {ad:"Geliştirilmiş kinci düğümü",ara:"improved clinch knot",ne:"İğne, fırdöndü ya da suni yemi monofilament misinaya bağlamak",zor:1,
+   adim:["Misinanın ucunu iğnenin gözünden geçir, 10–15 cm pay bırak.","Ucu ana misinanın etrafına 5–7 kez sar (ince misinada 7, kalında 5).","Ucu, gözün hemen üstünde oluşan ilk küçük halkadan geçir.","Sonra az önce oluşan büyük halkanın içinden geri geçir.","Islat; ana misinayı çekerek sarımları göze doğru yavaşça sık, ucu kes."]},
+  {ad:"Palomar düğümü",ara:"palomar knot",ne:"Örgü (PE) ipe iğne ya da suni yem bağlamak; en güçlü düğümlerden",zor:1,
+   adim:["Misinayı ikiye katla ve yaklaşık 15 cm'lik ilmeği iğnenin gözünden geçir.","Katlı misinayla basit bir düğüm at; iğne ilmeğin ucunda serbest sarksın.","İlmeği iğnenin (ya da yemin) üzerinden tamamen geçir.","Islat; ana misina ve ucu birlikte çekerek sık, ucu kes."]},
+  {ad:"Uni düğümü",ara:"uni knot",ne:"Her işe yarar: iğne, fırdöndü, kurşun; makaraya bağlamada da kullanılır",zor:1,
+   adim:["Ucu gözden geçir, geri dönerek ana misinaya paralel bir ilmek yap.","Ucu, ilmeğin içinden ana misina ve kendisi etrafında 5–6 kez sar.","Islat; ucu çekerek sarımları topla.","Ana misinayı çekerek düğümü göze kaydır, ucu kes."]},
+  {ad:"Çift uni (misina birleştirme)",ara:"double uni knot",ne:"İki misinayı birleştirmek: örgü ip + florokarbon lider ya da kopan misina",zor:2,
+   adim:["İki misinanın uçlarını ters yönde yaklaşık 20 cm üst üste koy.","Birinci uçla diğer misina etrafında uni düğümü at (örgüde 8, monofilamentte 5 sarım).","İkinci uçla da aynısını ters yönde yap.","Islat; iki ana misinayı ters yönde çekerek düğümleri birbirine kaydır ve sık, uçları kes."]},
+  {ad:"Albright düğümü",ara:"albright knot",ne:"Kalınlıkları çok farklı iki misinayı birleştirmek (ince örgü + kalın şok lider)",zor:2,
+   adim:["Kalın misinanın (liderin) ucunu ikiye katlayıp bir ilmek yap.","İnce misinayı ilmeğin içinden yaklaşık 10 cm geçir.","İnce misinayı ilmeğin iki kolu ve kendisi etrafında ilmeğin ucuna doğru 10–12 kez sar.","Ucu, ilmeğe girdiği taraftan dışarı çıkar.","Islat; sarımları ilmeğin ucuna doğru kaydır, iki ana misinayı çekerek sık, uçları kes."]},
+  {ad:"Snell düğümü",ara:"snell knot",ne:"Saplı iğneyi bağlamak; çekiş iğneyle aynı doğrultuda olduğu için iğne daha iyi saplanır",zor:2,
+   adim:["Misinayı iğnenin gözünden uç tarafa doğru geçir, sap boyunca bir ilmek bırak.","İlmekteki misinayı sap ve ana misina etrafına, gözden uca doğru 6–8 kez sar.","Ucu, aynı yönden gözden tekrar geçir.","Sarımları parmakla tutarak ana misinayı çek; düğüm sap üzerinde sıkışır, ucu kes."]},
+  {ad:"Köstek bağı (ara ilmek)",ara:"dropper loop knot",ne:"Çapari ve çok iğneli takımlarda ana misinadan yana köstek çıkarmak",zor:2,
+   adim:["Ana misinada 10–15 cm'lik bir ilmek yap.","İlmeğin bir tarafını ana misina etrafında 5–7 kez sar; sarımların ortasında bir açıklık kalsın.","İlmeğin ucunu bu ortadaki açıklıktan geçir ve parmağınla tut.","Islat; ana misinanın iki ucunu çekerek sarımları sık, ilmek dışarı dik çıkar."]},
+  {ad:"Cerrah ilmeği",ara:"surgeon's loop knot",ne:"Misina ucuna hızlı ve sağlam ilmek: kurşun, fırdöndü ya da köstek takmak",zor:1,
+   adim:["Misinanın ucunu ikiye katla.","Katlı misinayla basit bir düğüm at.","İlmeği aynı delikten bir kez daha geçir (çift düğüm).","Islat; ilmek ile misinayı ters yönde çekerek sık, ucu kes."]},
+  {ad:"Makara düğümü",ara:"arbor knot",ne:"Misinayı makaranın göbeğine bağlamak",zor:1,
+   adim:["Misinayı makara göbeğinin etrafından dolaştır.","Ucu ana misina etrafında basit bir düğümle bağla.","Ucun en sonuna ikinci bir basit düğüm at (kilit).","Ana misinayı çek: ilk düğüm göbeğe kayar, ikincisi onu kilitler; ucu kes."]},
+];
+function dugumlerCiz(){
+  const kok=document.getElementById("dugum-alan"); if(!kok) return;
+  kok.innerHTML='<div class="dugum-izgara">'+DUGUMLER.map((d,i)=>'<details class="kart dugum"'+(i===0?' open':'')+'><summary><b>'+esc(d.ad)+'</b><span class="cip'+(d.zor>1?' sicak':' yesil')+'">'+(d.zor>1?'Orta':'Kolay')+'</span><small>'+esc(d.ne)+'</small></summary>'
+    +'<ol>'+d.adim.map(a=>'<li>'+esc(a)+'</li>').join("")+'</ol>'
+    +'<a class="dugum-video" href="https://www.youtube.com/results?search_query='+encodeURIComponent(d.ara)+'" target="_blank" rel="noopener">▶ Videoda izle ('+esc(d.ara)+')</a></details>').join("")+'</div>'
+    +'<p class="soluk kucuk">İpucu: Yeni bir düğümü önce evde kalın bir iple dene. Örgü ipte düğüm kayabilir; örgü için Palomar ya da çift uni daha güvenlidir.</p>';
+}
+
+/* ============ Takım çantam: elindeki takımlar (yalnız bu cihazda) ============ */
+const CANTA_ANAHTAR="kiyi_canta";
+const cantadaMi=k=>depoOku(CANTA_ANAHTAR,[]).includes(k);
+function cantaCiz(){
+  const kok=document.getElementById("canta-alan"); if(!kok) return; const c=depoOku(CANTA_ANAHTAR,[]);
+  kok.innerHTML='<div class="kart canta-kart"><h3 style="margin-top:0">🎒 Takım çantam</h3><p class="soluk kucuk" style="margin:0 0 10px">Elindeki takımları işaretle. “Ne tutulur?” sonuçlarında bu takımlar “✓ çantanda” diye görünür.</p><div class="canta-liste">'
+    +Object.entries(TAKIMLAR).map(([k,v])=>'<label class="canta-oge'+(c.includes(k)?' secili':'')+'"><input type="checkbox" data-canta="'+k+'"'+(c.includes(k)?' checked':'')+'><span><b>'+esc(v.ad)+'</b><small>'+esc(v.kamis)+'</small></span></label>').join("")+'</div></div>';
+}
+document.addEventListener("change",e=>{ const cb=e.target.closest("[data-canta]"); if(!cb) return;
+  const c=new Set(depoOku(CANTA_ANAHTAR,[])); cb.checked?c.add(cb.dataset.canta):c.delete(cb.dataset.canta); depoYaz(CANTA_ANAHTAR,[...c]);
+  cb.closest(".canta-oge").classList.toggle("secili",cb.checked); try{ neTutulur(); }catch(x){} });
