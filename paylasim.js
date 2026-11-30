@@ -625,7 +625,7 @@ async function bildirimSayfa(){
         +'<div class="soluk kucuk">'+once(b.olusturma)+'</div></div>'+kucuk+'</div>'; }).join("")
     :'<div class="kart bos">Henüz bildirimin yok. Gönderilerin beğenildiğinde, yorum aldığında, biri seni takip ettiğinde ya da av planına katıldığında burada görünecek.</div>');
   alan.querySelectorAll(".bd-oge").forEach(o=>o.onclick=e=>{
-    if(o.dataset.tur==="plan"&&o.dataset.plan&&!e.target.closest(".avatar")){ PL.odak=+o.dataset.plan; location.hash="#paylasim"; return setTimeout(planCiz,200); }
+    if(o.dataset.tur==="plan"&&o.dataset.plan&&!e.target.closest(".avatar")){ PL.odak=+o.dataset.plan; location.hash="#ne-tutulur"; return setTimeout(planCiz,200); }
     if(e.target.closest(".avatar")||o.dataset.tur==="takip"||!o.dataset.gid) return profilAc(o.dataset.yapan);
     hedefYorum=o.dataset.tur==="yorum"; profilAc(ben.id,+o.dataset.gid); });
   if(data.some(b=>!b.okundu)){ await sb.from("bildirimler").update({okundu:true}).eq("alici_id",ben.id).eq("okundu",false); rozetGuncelle(); }
@@ -1034,7 +1034,7 @@ document.addEventListener("click",async e=>{
 },true); // yakalama aşaması: harita pencereleri tıklamanın yukarı yayılmasını durduruyor
 
 
-/* =================== ORTAK AV PLANI (Akış > Av planları) =================== */
+/* =================== ORTAK AV PLANI (Bugün > Av planları) =================== */
 // Kurallar sunucuda: plan herkese ya da takipçilere açık, engelleşenler birbirini görmez,
 // geçmişe plan açılamaz, plan saatinden 6 saat sonra kaybolur, kontenjan dolunca katılım kapanır.
 const PL={liste:[],tumu:false,odak:null};
@@ -1156,7 +1156,7 @@ document.addEventListener("click",async e=>{
   if(r&&r.error){ b.disabled=false; const x=r.error.message||""; return bildir(/dolu/i.test(x)?"Plan dolu.":/geçti/.test(x)?"Bu planın saati geçti.":"Yapılamadı: "+x,1); }
   bildir(m); planCiz();
 });
-window.addEventListener("hashchange",()=>{ if(location.hash==="#paylasim"||location.hash==="#akis") planCiz(); });
+window.addEventListener("hashchange",()=>{ if(location.hash==="#ne-tutulur") planCiz(); }); // Av planları Bugün sayfasında
 
 /* =================== GÜNLÜK TUTUŞLARI: haritada herkese açık noktalar =================== */
 window.kiyiOturum=()=>!!(ben&&benProfil);
