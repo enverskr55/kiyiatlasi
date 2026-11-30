@@ -1,5 +1,5 @@
 // Kıyı Atlası – çevrimdışı önbellek
-const SURUM = "kiyi-atlasi-v76";
+const SURUM = "kiyi-atlasi-v77";
 const KABUK = SURUM + "-kabuk", KARO = SURUM + "-karo", VERI = SURUM + "-veri", MEDYA = "kiyi-medya-1"; // MEDYA sürümden bağımsız: güncellemede silinmez
 const CEKIRDEK = ["./", "./index.html", "./ayar.js?v=11", "./veri.js?v=2", "./tr-veri.js?v=27", "./turkiye.js?v=44", "./ekler.js?v=13", "./paylasim.js?v=43", "./gizlilik.html", "./kosullar.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js", "https://cdn.jsdelivr.net/npm/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"];

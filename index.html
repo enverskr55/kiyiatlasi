@@ -701,6 +701,8 @@ html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:br
 .ilp-hizli button{border:1px solid var(--cizgi);background:var(--kart);color:var(--metin);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer}
 .ilp-hizli button.secili{background:#0a8294;border-color:#0a8294;color:#fff}
 .ilp-satir{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid var(--cizgi2);cursor:pointer;font-size:14px}
+.mekan-pin{width:34px;height:34px;border-radius:50%;background:#f59e0b;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:17px}
+.mekan-ad{position:absolute;left:50%;top:38px;transform:translateX(-50%);white-space:nowrap;font:800 12px/1.2 system-ui,sans-serif;color:#fff;background:rgba(17,24,39,.85);padding:3px 7px;border-radius:6px;letter-spacing:.3px;pointer-events:none}
 .ilp-konum{background:rgba(10,130,148,.12);border-radius:8px;padding-left:6px;padding-right:6px}
 .ilp-satir input{width:17px;height:17px;accent-color:#0a8294;margin:0}
 .ilp-tekrar{margin-left:auto;border:none;background:#fee2e2;color:#b91c1c;border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer}
@@ -2371,7 +2373,14 @@ function noktalarCiz(){
     kurKoy(n.tatli?K.tatliNokta.grup:K.noktalar.grup,L.marker(k,{icon:ikon,bubblingMouseEvents:false}).bindPopup(()=>noktaPopup(n),{maxWidth:320})
       .on("click",()=>havaNoktaSec({ad:n.ad,k:k,tatli:!!n.tatli})),IL_NO[n.il]);
   });
+  // Özel mekân pini (Malatya seçiliyken görünür)
+  MEKANLAR.forEach(m=>kurKoy(K.tatliNokta.grup,L.marker(m.k,{bubblingMouseEvents:false,title:m.ad,zIndexOffset:500,
+      icon:L.divIcon({className:"",html:'<div class="mekan-pin">⛽</div><div class="mekan-ad">'+esc(m.ad)+'</div>',iconSize:[34,34],iconAnchor:[17,17],popupAnchor:[0,-16]})})
+    .bindPopup(()=>'<div class="pp"><h4>'+esc(m.ad)+'</h4><div class="alt">'+esc(m.alt)+'</div><p>'+esc(m.acik)+'</p>'+(typeof yolTarifiHtml==="function"?yolTarifiHtml(m.k,m.ad):"")+'</div>',{maxWidth:300}),IL_NO[m.il]));
 }
+const MEKANLAR=[
+ {il:"Malatya",ad:"BEDO BABANIN MEKANI",alt:"Baykara Petrol · Arapgir",k:[38.99996,38.49654],acik:"Arapgir–Malatya yolu üzerinde, Kayakesen tarafında akaryakıt istasyonu. Keban ve Kozluk Çayı'na giderken uğrak yeri."},
+];
 const seciliAy=()=>+$("#ay-sec").value;
 function habitatTurleri(h){
   const ay=seciliAy(), l=TURLER.filter(t=>t.h.includes(h)&&t.a[ay]>0).sort((a,b)=>b.a[ay]-a.a[ay]);
