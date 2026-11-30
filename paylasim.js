@@ -442,13 +442,13 @@ async function baslaDevam(){
       sb=window.supabase.createClient(AYAR.supabaseUrl,AYAR.supabaseAnonKey);
       const {data}=await sb.auth.getSession(); ben=data.session?data.session.user:null; await profilYukle();
       if(!(ben&&benProfil)){ let gec=false; try{ gec=sessionStorage.getItem("kiyi_giris_gec")==="1"; }catch(e){} if(!gec) girisAc(ben?null:"kayit"); }
-      sb.auth.onAuthStateChange(async(_e,s)=>{ const once_=ben&&ben.id; ben=s?s.user:null; await profilYukle(); hesapCiz(); akisYenile(); rozetGuncelle(); if((ben&&ben.id)!==once_){ sosyalYenile(); if(ben){ ckBaslat(); pushKaydet().catch(()=>{}); } else ckDurdur(false); window.dispatchEvent(new Event("canli-degisti")); } });
+      sb.auth.onAuthStateChange(async(_e,s)=>{ const once_=ben&&ben.id; ben=s?s.user:null; await profilYukle(); hesapCiz(); akisYenile(); rozetGuncelle(); planCiz(); if((ben&&ben.id)!==once_){ sosyalYenile(); if(ben){ ckBaslat(); pushKaydet().catch(()=>{}); } else ckDurdur(false); window.dispatchEvent(new Event("canli-degisti")); } });
       if(ben) ckBaslat();
       rozetGuncelle(); setInterval(()=>{ if(document.visibilityState==="visible") rozetGuncelle(); },20000);
       document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") rozetGuncelle(); });
     }catch(e){ $("#p-hesap").innerHTML='<div class="dikkat-kutu">Sunucuya bağlanılamadı. İnternet bağlantını kontrol et.</div>'; }
   }
-  hesapCiz(); akisYenile();
+  hesapCiz(); akisYenile(); planCiz();
 }
 /* =================== PROFİL SAYFASI =================== */
 function gerekliGiris(alan,baslik,metin){
@@ -609,7 +609,7 @@ function bildirimUyar(metin,tur){
   const h=tur==="mesaj"?"#mesajlar":"#bildirimler"; if(location.hash===h) return;
   bildir(metin+" · görmek için dokun"); const d=$("#p-bildirim"); if(d){ d.style.cursor="pointer"; d.onclick=()=>{ location.hash=h; d.style.display="none"; d.onclick=null; }; }
 }
-const BD_METIN={begeni:["♥","#fdecef","#e11d48","gönderini beğendi"],takip:["＋","#e7f8f5","#086e7e","seni takip etmeye başladı"],yorum:["💬","#eef4fb","#2470c9","gönderine yorum yaptı"],repost:["⟳","#effcf9","#086e7e","gönderini yeniden paylaştı"]};
+const BD_METIN={begeni:["♥","#fdecef","#e11d48","gönderini beğendi"],takip:["＋","#e7f8f5","#086e7e","seni takip etmeye başladı"],yorum:["💬","#eef4fb","#2470c9","gönderine yorum yaptı"],repost:["⟳","#effcf9","#086e7e","gönderini yeniden paylaştı"],plan:["📅","#fff4e0","#9a4a00","av planına katıldı"]};
 async function bildirimSayfa(){
   await baslat(); const alan=$("#bd-liste");
   if(!CANLI) { alan.innerHTML='<div class="kart">Bildirimler, hesaplar açılınca çalışır.</div>'; return; }
@@ -619,12 +619,13 @@ async function bildirimSayfa(){
   if(error){ alan.innerHTML='<div class="kart bos">Bildirimler yüklenemedi.</div>'; return; }
   alan.innerHTML=pushKarti()+(data.length?data.map(b=>{ const [s,bg,renk,yazi]=BD_METIN[b.tur]||["•","#eee","#333",""];
       const kucuk=b.foto_yol&&b.medya_tur!=="video"?'<img class="bd-kucuk" src="'+esc(fotoUrl(b.foto_yol))+'" alt="">':'';
-      return '<div class="bd-oge'+(b.okundu?"":" yeni")+'" data-tur="'+b.tur+'" data-yapan="'+b.yapan_id+'" data-gid="'+(b.gonderi_id||"")+'">'+avatarHtml(b.yapan_adi,b.yapan_avatar)
+      return '<div class="bd-oge'+(b.okundu?"":" yeni")+'" data-tur="'+b.tur+'" data-yapan="'+b.yapan_id+'" data-gid="'+(b.gonderi_id||"")+'" data-plan="'+(b.plan_id||"")+'">'+avatarHtml(b.yapan_adi,b.yapan_avatar)
         +'<div class="bd-metin"><span class="bd-ikon" style="background:'+bg+';color:'+renk+'">'+s+'</span><b>@'+esc(b.yapan_adi)+'</b> '+yazi
-        +(b.yorum_ozet?': <span class="soluk">“'+esc(b.yorum_ozet)+'”</span>':(b.gonderi_ozet&&b.tur!=="takip"?' <span class="soluk">· '+esc(b.gonderi_ozet)+'</span>':''))
+        +(b.plan_baslik?' <span class="soluk">· '+esc(b.plan_baslik)+'</span>':'')+(b.yorum_ozet?': <span class="soluk">“'+esc(b.yorum_ozet)+'”</span>':(b.gonderi_ozet&&b.tur!=="takip"?' <span class="soluk">· '+esc(b.gonderi_ozet)+'</span>':''))
         +'<div class="soluk kucuk">'+once(b.olusturma)+'</div></div>'+kucuk+'</div>'; }).join("")
-    :'<div class="kart bos">Henüz bildirimin yok. Gönderilerin beğenildiğinde, yorum aldığında ya da biri seni takip ettiğinde burada görünecek.</div>');
+    :'<div class="kart bos">Henüz bildirimin yok. Gönderilerin beğenildiğinde, yorum aldığında, biri seni takip ettiğinde ya da av planına katıldığında burada görünecek.</div>');
   alan.querySelectorAll(".bd-oge").forEach(o=>o.onclick=e=>{
+    if(o.dataset.tur==="plan"&&o.dataset.plan&&!e.target.closest(".avatar")){ PL.odak=+o.dataset.plan; location.hash="#paylasim"; return setTimeout(planCiz,200); }
     if(e.target.closest(".avatar")||o.dataset.tur==="takip"||!o.dataset.gid) return profilAc(o.dataset.yapan);
     hedefYorum=o.dataset.tur==="yorum"; profilAc(ben.id,+o.dataset.gid); });
   if(data.some(b=>!b.okundu)){ await sb.from("bildirimler").update({okundu:true}).eq("alici_id",ben.id).eq("okundu",false); rozetGuncelle(); }
@@ -1032,6 +1033,130 @@ document.addEventListener("click",async e=>{
     bildir(r.error?"Gönderilemedi: "+r.error.message:"Teşekkürler, şikâyetin incelenecek.",!!r.error); }
 },true); // yakalama aşaması: harita pencereleri tıklamanın yukarı yayılmasını durduruyor
 
+
+/* =================== ORTAK AV PLANI (Akış > Av planları) =================== */
+// Kurallar sunucuda: plan herkese ya da takipçilere açık, engelleşenler birbirini görmez,
+// geçmişe plan açılamaz, plan saatinden 6 saat sonra kaybolur, kontenjan dolunca katılım kapanır.
+const PL={liste:[],tumu:false,odak:null};
+const plSaat=t=>new Date(t).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+function plGun(t){ const d=new Date(t), b=new Date(); b.setHours(0,0,0,0); const g=new Date(d); g.setHours(0,0,0,0); const f=Math.round((g-b)/864e5);
+  return f===0?"Bugün":f===1?"Yarın":f===-1?"Dün":d.toLocaleDateString("tr-TR",{weekday:"short",day:"numeric",month:"short"}); }
+const plYerel=d=>{ const p=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes()); };
+const plTur=id=>{ try{ const t=(typeof TURLER!=="undefined"?TURLER:[]).find(x=>x.id===id); return t?t.ad:id; }catch(e){ return id; } };
+async function planlarGetir(){
+  const {data,error}=await sb.from("av_planlari").select("*,sahip:profiller(kullanici_adi,avatar_yol),katilim:av_plan_katilim(kullanici_id,kisi:profiller(kullanici_adi,avatar_yol))")
+    .gte("tarih",new Date(Date.now()-3*36e5).toISOString()).order("tarih").limit(40);
+  if(error) throw error; return data||[];
+}
+function planHtml(p){
+  const benim=ben&&p.olusturan===ben.id, katildim=ben&&(p.katilim||[]).some(k=>k.kullanici_id===ben.id);
+  const kisi=1+(p.katilim||[]).length, dolu=p.kontenjan&&kisi>=p.kontenjan, gecti=new Date(p.tarih)<new Date();
+  const s=p.sahip||{};
+  const kisiler=[{kullanici_id:p.olusturan,kisi:s,sahip:true}].concat(p.katilim||[]);
+  return '<div class="pl-oge'+(PL.odak===p.id?' odak':'')+'" data-pl="'+p.id+'">'
+    +'<div class="pl-tarih"><b>'+esc(plGun(p.tarih))+'</b><span>'+esc(plSaat(p.tarih))+'</span></div>'
+    +'<div class="pl-govde"><b class="pl-baslik">'+esc(p.baslik)+'</b>'
+    +'<small>📍 '+esc(p.yer_adi)+(p.tur?' · 🐟 '+esc(plTur(p.tur)):'')+'</small>'
+    +'<small>'+(p.gorunurluk==="herkes"?"🌐 Herkese açık":"👥 Takipçilere")+' · '+kisi+(p.kontenjan?'/'+p.kontenjan:'')+' kişi'+(gecti?' · <b>başladı</b>':'')+'</small>'
+    +(p.not_metin?'<p class="pl-not">'+esc(p.not_metin)+'</p>':'')
+    +'<div class="pl-kisiler">'+kisiler.map(k=>{ const ad=(k.kisi||{}).kullanici_adi||"?";
+        return '<span class="pl-kisi"><button type="button" data-pl-kisi="'+esc(k.kullanici_id)+'" title="@'+esc(ad)+'">'+avatarHtml(ad,(k.kisi||{}).avatar_yol)+'<span>@'+esc(ad)+(k.sahip?' <i>düzenleyen</i>':'')+'</span></button>'
+          +(benim&&!k.sahip?'<button type="button" class="pl-cikar" data-pl-cikar="'+esc(k.kullanici_id)+'" aria-label="@'+esc(ad)+' plandan çıkar">✕</button>':'')+'</span>'; }).join("")+'</div>'
+    +'<div class="pl-eylem">'
+      +(benim?'<button type="button" data-pl-duzen>Düzenle</button><button type="button" class="pl-sil" data-pl-sil>Planı iptal et</button>'
+        :(katildim?'<button type="button" data-pl-ayril>Ayrıl</button>'
+          :'<button type="button" class="ana" data-pl-katil'+((dolu||gecti)?' disabled':'')+'>'+(dolu?'Dolu':gecti?'Başladı':'Katıl')+'</button>')
+         +'<button type="button" data-pl-mesaj>Mesaj at</button>')
+      +(p.enlem!=null?'<button type="button" data-pl-harita="'+p.enlem+','+p.boylam+'">Haritada</button>':'')
+    +'</div></div></div>';
+}
+async function planCiz(){
+  const kok=$("#plan-alan"); if(!kok) return;
+  if(!CANLI){ kok.innerHTML=""; return; }
+  const bas='<div class="pl-bas"><h3>📅 Av planları</h3><button type="button" class="ana" data-pl-yeni>+ Plan aç</button></div>';
+  if(!sb) return; // sunucu bağlantısı kurulunca baslaDevam yeniden çizer
+  if(!(ben&&benProfil)){ kok.innerHTML='<div class="kart plan-kart">'+bas+'<p class="soluk kucuk" style="margin:0">Birlikte ava çıkmak için plan aç ya da arkadaşlarının planlarına katıl. Bunun için giriş yapman gerekiyor.</p></div>'; return; }
+  try{ PL.liste=await planlarGetir(); }catch(e){ kok.innerHTML='<div class="kart plan-kart">'+bas+'<p class="soluk kucuk" style="margin:0">Planlar yüklenemedi. İnternet bağlantını kontrol et.</p></div>'; return; }
+  const l=PL.liste, goster=PL.tumu?l:l.slice(0,3);
+  kok.innerHTML='<div class="kart plan-kart">'+bas
+    +(l.length?'<div class="pl-liste">'+goster.map(planHtml).join("")+'</div>'
+      +(l.length>3?'<button type="button" class="pl-tumu" data-pl-tumu>'+(PL.tumu?'Daha az göster':'Tüm planlar ('+l.length+')')+'</button>':'')
+      :'<p class="soluk kucuk" style="margin:0">Yaklaşan plan yok. “+ Plan aç” ile bir av planı aç; takipçilerin ya da herkes görüp katılabilir.</p>')
+    +'</div>';
+  if(PL.odak){ const o=kok.querySelector('[data-pl="'+PL.odak+'"]'); if(o) o.scrollIntoView({block:"center",behavior:"smooth"});
+    const id=PL.odak; clearTimeout(PL.odakZ); PL.odakZ=setTimeout(()=>{ if(PL.odak===id){ PL.odak=null; kok.querySelectorAll(".pl-oge.odak").forEach(x=>x.classList.remove("odak")); } },5000); }
+}
+window.planCiz=planCiz;
+function planModal(p){
+  if(!ben) return girisIste();
+  const d=document.createElement("div"); d.className="ny-modal";
+  const simdi=new Date(), yarin=new Date(); yarin.setDate(yarin.getDate()+1); yarin.setHours(6,0,0,0);
+  const enAz=plYerel(new Date(simdi.getTime()+5*6e4)), enCok=plYerel(new Date(simdi.getTime()+60*864e5));
+  const turler=(typeof TURLER!=="undefined"?TURLER:[]);
+  let gor=p?p.gorunurluk:"takipci", konum=p&&p.enlem!=null?[p.enlem,p.boylam]:null;
+  d.innerHTML='<div class="ny-kutu pl-form" role="dialog" aria-modal="true" aria-label="Av planı"><div class="ny-mbas"><b>'+(p?'Planı düzenle':'📅 Yeni av planı')+'</b><button class="ny-kapat" aria-label="Kapat">✕</button></div>'
+    +'<label>Başlık<input id="pl-baslik" maxlength="60" placeholder="Ör. Sabah lüfer avı" value="'+esc(p?p.baslik:"")+'"></label>'
+    +'<label>Tarih ve saat<input id="pl-tarih" type="datetime-local" min="'+enAz+'" max="'+enCok+'" value="'+(p?plYerel(new Date(p.tarih)):plYerel(yarin))+'"></label>'
+    +'<label>Buluşma yeri<input id="pl-yer" maxlength="80" placeholder="Ör. Kurupelit mendireği" value="'+esc(p?p.yer_adi:"")+'"></label>'
+    +'<div class="pl-konum"><button type="button" id="pl-konum-btn"></button></div>'
+    +'<div class="pl-iki"><label>Hedef balık<select id="pl-tur"><option value="">Fark etmez</option>'+turler.map(t=>'<option value="'+esc(t.id)+'"'+(p&&p.tur===t.id?' selected':'')+'>'+esc(t.ad)+'</option>').join("")+'</select></label>'
+    +'<label>Kişi sınırı<select id="pl-kont"><option value="">Sınırsız</option>'+[2,3,4,5,6,8,10,15,20,30].map(n=>'<option'+(p&&p.kontenjan===n?' selected':'')+'>'+n+'</option>').join("")+'</select></label></div>'
+    +'<div class="pl-etiket">Kimler görsün?</div><div class="segment pl-gor" style="grid-template-columns:1fr 1fr"><button type="button" data-g="takipci">👥 Takipçilerim</button><button type="button" data-g="herkes">🌐 Herkes</button></div>'
+    +'<label>Not <span class="soluk">(isteğe bağlı)</span><textarea id="pl-not" maxlength="300" rows="3" placeholder="Ör. Takımını getir, araçla gideceğiz, 2 kişilik yer var.">'+esc(p&&p.not_metin||"")+'</textarea></label>'
+    +'<p class="soluk kucuk" style="margin:0 0 10px">Planı görenler katılabilir. Plan saatinden 6 saat sonra kendiliğinden kaldırılır. Seni engelleyenler ve engellediklerin planı görmez.</p>'
+    +'<button class="ana pl-kaydet" style="width:100%;justify-content:center">'+(p?'Kaydet':'Planı aç')+'</button></div>';
+  document.body.appendChild(d);
+  const kapat=()=>d.remove(); d.querySelector(".ny-kapat").onclick=kapat; d.onclick=e=>{ if(e.target===d) kapat(); };
+  const gorBoya=()=>d.querySelectorAll(".pl-gor button").forEach(b=>b.classList.toggle("secili",b.dataset.g===gor));
+  gorBoya(); d.querySelector(".pl-gor").onclick=e=>{ const b=e.target.closest("[data-g]"); if(b){ gor=b.dataset.g; gorBoya(); } };
+  const kb=d.querySelector("#pl-konum-btn"), kbYaz=()=>{ kb.textContent=konum?"✓ Buluşma konumu eklendi (kaldırmak için dokun)":"📍 Şu anki konumumu buluşma noktası yap"; kb.classList.toggle("var",!!konum); };
+  kbYaz(); kb.onclick=()=>{ if(konum){ konum=null; return kbYaz(); }
+    if(!navigator.geolocation) return bildir("Bu cihaz konum desteklemiyor.",1);
+    kb.textContent="Konum alınıyor…";
+    navigator.geolocation.getCurrentPosition(x=>{ const la=+x.coords.latitude.toFixed(4), lo=+x.coords.longitude.toFixed(4);
+      if(la<35||la>43||lo<25||lo>45){ konum=null; kbYaz(); return bildir("Konum Türkiye kıyıları dışında görünüyor.",1); }
+      konum=[la,lo]; kbYaz(); },er=>{ kbYaz(); bildir(er.code===1?"Konum izni verilmedi.":"Konum alınamadı.",1); },{timeout:15000,maximumAge:60000,enableHighAccuracy:true}); };
+  d.querySelector(".pl-kaydet").onclick=async e=>{
+    const baslik=d.querySelector("#pl-baslik").value.trim(), yer=d.querySelector("#pl-yer").value.trim(), tv=d.querySelector("#pl-tarih").value;
+    if(baslik.length<3) return bildir("Başlık en az 3 harf olmalı.",1);
+    if(!tv) return bildir("Tarih ve saat seç.",1);
+    const t=new Date(tv); if(isNaN(t)) return bildir("Tarih anlaşılamadı.",1);
+    if(t<new Date()) return bildir("Geçmiş bir saate plan açılamaz.",1);
+    if(t>new Date(Date.now()+60*864e5)) return bildir("Plan en fazla 60 gün sonrası için açılabilir.",1);
+    if(yer.length<2) return bildir("Buluşma yerini yaz.",1);
+    const k=d.querySelector("#pl-kont").value, kayit={baslik,tarih:t.toISOString(),yer_adi:yer,enlem:konum?konum[0]:null,boylam:konum?konum[1]:null,
+      tur:d.querySelector("#pl-tur").value||null,kontenjan:k?+k:null,gorunurluk:gor,not_metin:d.querySelector("#pl-not").value.trim().slice(0,300)||null};
+    if(p&&kayit.kontenjan&&kayit.kontenjan<1+(p.katilim||[]).length) return bildir("Kişi sınırı şu anki katılımcı sayısından az olamaz.",1);
+    const btn=e.currentTarget; btn.disabled=true; btn.textContent="Kaydediliyor…";
+    const r=p?await sb.from("av_planlari").update(kayit).eq("id",p.id).select("id").single()
+             :await sb.from("av_planlari").insert(Object.assign({olusturan:ben.id},kayit)).select("id").single();
+    if(r.error){ btn.disabled=false; btn.textContent=p?"Kaydet":"Planı aç"; return bildir("Kaydedilemedi: "+r.error.message,1); }
+    kapat(); bildir(p?"Plan güncellendi.":"Plan açıldı. "+(gor==="herkes"?"Herkes":"Takipçilerin")+" görüp katılabilir."); PL.odak=r.data.id; planCiz();
+  };
+  setTimeout(()=>d.querySelector(p?"#pl-tarih":"#pl-baslik").focus(),50);
+}
+document.addEventListener("click",async e=>{
+  const kok=e.target.closest("#plan-alan"); if(!kok) return;
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.hasAttribute("data-pl-yeni")) return planModal(null);
+  if(b.hasAttribute("data-pl-tumu")){ PL.tumu=!PL.tumu; return planCiz(); }
+  const oge=b.closest("[data-pl]"); if(!oge) return; const p=PL.liste.find(x=>x.id===+oge.dataset.pl); if(!p) return;
+  if(b.dataset.plKisi) return profilAc(b.dataset.plKisi);
+  if(b.dataset.plHarita){ const [la,lo]=b.dataset.plHarita.split(",").map(Number); location.hash="#harita";
+    return setTimeout(()=>{ if(window.payKonumAc) window.payKonumAc(la,lo); else if(typeof harita!=="undefined"&&harita) harita.setView([la,lo],14); },150); }
+  if(!ben) return girisIste();
+  if(b.hasAttribute("data-pl-mesaj")) return window.paylasimSohbetAc(p.olusturan);
+  if(b.hasAttribute("data-pl-duzen")) return planModal(p);
+  b.disabled=true; let r=null, m="";
+  if(b.hasAttribute("data-pl-katil")){ r=await sb.from("av_plan_katilim").insert({plan_id:p.id,kullanici_id:ben.id}); m="Plana katıldın. @"+((p.sahip||{}).kullanici_adi||"")+" haberdar edildi."; }
+  else if(b.hasAttribute("data-pl-ayril")){ if(!confirm("Bu plandan ayrılmak istiyor musun?")){ b.disabled=false; return; } r=await sb.from("av_plan_katilim").delete().eq("plan_id",p.id).eq("kullanici_id",ben.id); m="Plandan ayrıldın."; }
+  else if(b.dataset.plCikar){ if(!confirm("Bu kişi plandan çıkarılsın mı?")){ b.disabled=false; return; } r=await sb.from("av_plan_katilim").delete().eq("plan_id",p.id).eq("kullanici_id",b.dataset.plCikar); m="Plandan çıkarıldı."; }
+  else if(b.hasAttribute("data-pl-sil")){ if(!confirm("Plan iptal edilsin mi? Katılanların listesinden de kalkar.")){ b.disabled=false; return; } r=await sb.from("av_planlari").delete().eq("id",p.id); m="Plan iptal edildi."; }
+  else { b.disabled=false; return; }
+  if(r&&r.error){ b.disabled=false; const x=r.error.message||""; return bildir(/dolu/i.test(x)?"Plan dolu.":/geçti/.test(x)?"Bu planın saati geçti.":"Yapılamadı: "+x,1); }
+  bildir(m); planCiz();
+});
+window.addEventListener("hashchange",()=>{ if(location.hash==="#paylasim"||location.hash==="#akis") planCiz(); });
 
 /* =================== GÜNLÜK TUTUŞLARI: haritada herkese açık noktalar =================== */
 window.kiyiOturum=()=>!!(ben&&benProfil);

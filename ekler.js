@@ -16,8 +16,6 @@ function ekBasla(){
   if(window.L&&harita){
     if(mobilMi()) L.Popup.prototype.options.autoPan=false; // kart alttan açılır; harita kendiliğinden kaymasın
     altKartKur(); isiKur(); favKur(); olcumKur(); ruzgarOkKur(); katmanListesi();
-    ["mobil-konum","konum-btn"].forEach(id=>{ const e=document.getElementById(id); if(e) e.addEventListener("click",pusulaBaslat); });
-    setInterval(()=>{ if(PUSULA.acik) pusulaCiz(); },1000);
   }
   const b=document.getElementById("hizli-tutus"); if(b) b.addEventListener("click",hizliTutus);
   const y=document.getElementById("f-yer-degis"); if(y) y.addEventListener("click",()=>{ document.getElementById("modal-tutus").classList.remove("acik"); secimModuAc(); });
@@ -479,6 +477,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-fav-git]"
 /* ============ Mesafe ölçme: haritada sırayla dokun, mesafe yazılır ============ */
 const OLCUM={aktif:false,noktalar:[],grup:null,panel:null};
 function olcumKur(){
+  if(!harita.getPane("olcum")){ const pn=harita.createPane("olcum",harita._rotatePane||undefined); pn.style.zIndex=640; pn.style.pointerEvents="none"; } // kara/deniz katmanlarının üstünde, işaretlerin altında
   OLCUM.grup=L.layerGroup().addTo(harita);
   const D=L.Control.extend({options:{position:"bottomright"},onAdd(){ const d=L.DomUtil.create("div","leaflet-bar olcum-kontrol");
     d.innerHTML='<a href="#" role="button" title="Mesafe ölç" aria-label="Mesafe ölç">'+ik("cetvel")+'</a>'; L.DomEvent.disableClickPropagation(d);
@@ -499,27 +498,11 @@ function olcumYaz(){
   p.querySelector('[data-op=bitir]').onclick=olcumBitir; const g=p.querySelector('[data-op=geri]'); if(g) g.onclick=()=>{ OLCUM.noktalar.pop(); olcumCiz(); };
 }
 function olcumCiz(){ OLCUM.grup.clearLayers(); const n=OLCUM.noktalar;
-  if(n.length>1){ L.polyline(n,{color:"#0a2236",weight:6,opacity:.55,interactive:false}).addTo(OLCUM.grup); L.polyline(n,{color:"#fff",weight:3,dashArray:"8 6",interactive:false}).addTo(OLCUM.grup); }
+  if(n.length>1){ const r=L.svg({pane:"olcum"}); L.polyline(n,{pane:"olcum",renderer:r,color:"#0a2236",weight:6,opacity:.55,interactive:false}).addTo(OLCUM.grup); L.polyline(n,{pane:"olcum",renderer:r,color:"#fff",weight:3,dashArray:"8 6",interactive:false}).addTo(OLCUM.grup); }
   let top=0; n.forEach((k,i)=>{ if(i) top+=harita.distance(n[i-1],k);
     L.marker(k,{interactive:false,icon:L.divIcon({className:"",html:'<div class="olcum-nokta"></div>'+(i?'<div class="olcum-etiket">'+mesafeYaz(top)+'</div>':''),iconSize:[14,14],iconAnchor:[7,7]})}).addTo(OLCUM.grup); });
   olcumYaz(); }
 function olcumTik(ll){ if(!OLCUM.aktif) return false; OLCUM.noktalar.push(L.latLng(ll.lat,ll.lng)); olcumCiz(); return true; }
-
-/* ============ Konumumda yön oku (pusula) ============ */
-const PUSULA={acik:false,yon:null};
-function pusulaBaslat(){
-  if(PUSULA.acik||!("DeviceOrientationEvent" in window)) return;
-  const dinle=()=>{ PUSULA.acik=true;
-    const al=e=>{ let y=null; if(e.webkitCompassHeading!=null) y=e.webkitCompassHeading; else if(e.absolute&&e.alpha!=null) y=360-e.alpha; if(y==null) return; PUSULA.yon=y; pusulaCiz(); };
-    if("ondeviceorientationabsolute" in window) window.addEventListener("deviceorientationabsolute",al); else window.addEventListener("deviceorientation",al); };
-  // iPhone izin ister; izin sorulabilen her tarayıcıda sor, ama dinlemeyi her durumda başlat (izin yoksa olay gelmez, zarar da yok)
-  if(typeof DeviceOrientationEvent.requestPermission==="function") DeviceOrientationEvent.requestPermission().catch(()=>{});
-  dinle();
-}
-let pusulaZ=0;
-function pusulaCiz(){ if(!konumIsaret||PUSULA.yon==null) return; const now=performance.now(); if(now-pusulaZ<80) return; pusulaZ=now;
-  const el=konumIsaret.getElement(); if(!el) return; let ok=el.querySelector(".yon-ok"); if(!ok){ ok=document.createElement("i"); ok.className="yon-ok"; el.appendChild(ok); }
-  const b=harita.getBearing?harita.getBearing():0; ok.style.transform="rotate("+((PUSULA.yon-b+360)%360)+"deg)"; }
 
 /* ============ Rüzgâr okları: görünen bölgede 5×5 noktada anlık rüzgâr (Open-Meteo) ============ */
 const ROK={zt:null,son:null,istek:0};

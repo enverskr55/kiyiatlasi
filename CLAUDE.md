@@ -9,7 +9,7 @@ Uygulamada kullanıcıya görünen her değişiklikten sonra:
 2. "Değişiklik geçmişi" tablosunun en üstüne tarih · sürüm (sw.js SURUM) · tek satır ekle.
 3. Girişteki "Bu kılavuz uygulamanın N. sürümünü anlatır." cümlesini güncelle.
 4. Altyapı/güvenlik/dosya değişikliklerini "Yönetici notları" sekmesine işle (sır, şifre, anahtar yazma).
-Kullanıcıyla Türkçe konuş.
+**Kullanıcıyla HER ZAMAN Türkçe konuş:** bütün cevaplar, ara notlar ve açıklamalar Türkçe olsun (kullanıcı birçok kez uyardı, bir daha uyarmak istemiyor).
 
 ## Yayınlama
 - index.html / sw.js içindeki ?v= numaralarını ve sw.js SURUM'u artır, commit, `git -c push.negotiate=true push -q`.
@@ -30,7 +30,7 @@ Her grup bitince: test (telefon öykünmesi, açık+koyu tema, kontrast denetimi
 - [x] C. Av günlüğü: boy/ağırlık + kişisel rekorlar · rozetler · paylaşılabilir tutuş kartı · takvim · fotoğraftan tarih/saat
 - [x] D. Bilgi: düğüm rehberi · takım çantam
 - [x] E. Ayarlar: yazı boyutu · gece (kırmızı) modu
-- [~] F. Topluluk: haftanın tutuşu ve il sıralaması YAPILDI (v66) · ortak av planı BEKLİYOR: av_planlari + av_plan_katilim göçü kullanıcı onayı bekliyor (Supabase aracı onay sordu, cevap gelmedi). Onay gelince göçü uygula, sonra arayüzü (Akış'ta Av planları) yaz.
+- [x] F. Topluluk: haftanın tutuşu ve il sıralaması (v66) · ortak av planı (v67): av_planlari + av_plan_katilim tabloları Supabase'de (göç `ortak_av_plani`, `bildirim_akis_plan`; dosya supabase/av_planlari.sql). Arayüz: Akış'ın üstünde "Av planları" kartı (paylasim.js `planCiz`, `planModal`). Katılınca plan sahibine 'plan' bildirimi + push.
 - [x] G. Tüm ekranlarda kontrast denetimi (açık/koyu): 12 ekran, 0 sorun (v66)
 
 ## Açık işler (30 Kasım 2026, v58)
