@@ -701,6 +701,7 @@ html[data-tema=koyu] img.tur-gorsel,html[data-tema=koyu] .tarif-gorsel{filter:br
 .ilp-hizli button{border:1px solid var(--cizgi);background:var(--kart);color:var(--metin);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer}
 .ilp-hizli button.secili{background:#0a8294;border-color:#0a8294;color:#fff}
 .ilp-satir{display:flex;align-items:center;gap:9px;padding:8px 2px;border-bottom:1px solid var(--cizgi2);cursor:pointer;font-size:14px}
+.ilp-konum{background:rgba(10,130,148,.12);border-radius:8px;padding-left:6px;padding-right:6px}
 .ilp-satir input{width:17px;height:17px;accent-color:#0a8294;margin:0}
 .ilp-tekrar{margin-left:auto;border:none;background:#fee2e2;color:#b91c1c;border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer}
 .ilp-satir small{margin-left:auto;color:var(--metin3);font-size:11.5px;text-align:right}
@@ -1536,7 +1537,7 @@ html[data-tema=koyu] .yol-btn{color:#7fdbe8!important}
 <script src="ayar.js?v=11"></script>
 <script src="veri.js?v=2"></script>
 <script src="tr-veri.js?v=27"></script>
-<script src="turkiye.js?v=43"></script>
+<script src="turkiye.js?v=44"></script>
 <script src="ekler.js?v=13"></script>
 <script>
 "use strict";
@@ -1687,7 +1688,23 @@ const NOKTALAR=[
  {id:"akgol",il:"Samsun",tatli:true,ad:"Akgöl",k:[41.2853,36.9393],tip:["gol"],acik:"Terme'de küçük doğal göl. Sazan ve kızılkanat."},
  {id:"kizilirmakbafra",il:"Samsun",tatli:true,ad:"Kızılırmak (Bafra)",k:[41.5726,35.8849],tip:["irmak"],acik:"Bafra'dan geçen Kızılırmak. Yayın, sazan, siraz, tatlısu kefali; ağza yakın kesimde kefal ve levrek.",dikkat:"Akıntı ve kaygan kıyı; taşkın dönemlerinde yaklaşma."},
  {id:"yesilirmakcarsamba",il:"Samsun",tatli:true,ad:"Yeşilırmak (Çarşamba)",k:[41.1981,36.7251],tip:["irmak"],acik:"Çarşamba'dan geçen Yeşilırmak. Yayın, sazan, siraz, tatlısu kefali.",dikkat:"Akıntı ve kaygan kıyı; taşkın dönemlerinde yaklaşma."},
- {id:"topcam",il:"Ordu",tatli:true,ad:"Topçam Baraj Gölü",k:[40.5989,37.7139],tip:["baraj"],acik:"Ordu'nun iç kesiminde baraj gölü. Sazan, kızılkanat, alabalık.",dikkat:"Baraj gövdesi ve DSİ güvenlik sahasında avlanma yasaktır."}
+ {id:"topcam",il:"Ordu",tatli:true,ad:"Topçam Baraj Gölü",k:[40.5989,37.7139],tip:["baraj"],acik:"Ordu'nun iç kesiminde baraj gölü. Sazan, kızılkanat, alabalık.",dikkat:"Baraj gövdesi ve DSİ güvenlik sahasında avlanma yasaktır."},
+ // --- MALATYA (Arapgir öncelikli; konumlar OpenStreetMap'ten) ---
+ {id:"keban-kozluk",il:"Malatya",tatli:true,ad:"Keban Baraj Gölü – Kozluk koyu (Arapgir)",k:[39.0122,38.5865],tip:["baraj"],acik:"Arapgir'in kuzeydoğusunda Keban Baraj Gölü'nün Fırat kolu; Kozluk Çayı'nın göle karıştığı koy. Çay ağzına sazan, tatlısu kefali ve siraz toplanır; Keban'da iri yayın ve Fırat turnası (bıyıklı balık) da çıkar.",dikkat:"Kıyı dik ve kayalık olabilir; yola uzak kesimlere yalnız gitme. Kafes balık çiftliklerine yaklaşma. Malatya'da sazangillerin avı her yıl bahar ve yaz başında (son yıllarda 1 Nisan – 30 Haziran) yasak; gitmeden güncel tebliğe bak."},
+ {id:"keban-kekikpinar",il:"Malatya",tatli:true,ad:"Keban Baraj Gölü – Arapgir kuzey kıyısı",k:[39.0536,38.6671],tip:["baraj"],acik:"Arapgir'in Keban'a bakan en kuzey kıyısı, Kekikpınar Çayı'nın göle indiği kesim. Derin ve geniş su: dipten sazan ve yayın, kıyı taşlıklarında siraz ve tatlısu kefali.",dikkat:"Ulaşım köy yollarıyla; yol durumunu önceden sor. Malatya'da sazangillerin avı her yıl bahar ve yaz başında (son yıllarda 1 Nisan – 30 Haziran) yasak; gitmeden güncel tebliğe bak."},
+ {id:"kozluk-cayi",il:"Malatya",tatli:true,ad:"Kozluk Çayı (Arapgir)",k:[39.0379,38.5704],tip:["irmak"],acik:"Arapgir'in doğusundan Keban'a akan çay; Malatya'da sportif olta için önerilen akarsulardan. Siraz ve tatlısu kefali; göle yakın kesimde sazan. Hafif spin ve küçük kaşıklar iyi gider.",dikkat:"İlkbahar sel döneminde akıntı sert ve su bulanık olur. Malatya'da sazangillerin avı her yıl bahar ve yaz başında (son yıllarda 1 Nisan – 30 Haziran) yasak; gitmeden güncel tebliğe bak."},
+ {id:"firat-arapgir",il:"Malatya",tatli:true,ad:"Fırat – Keban Barajı aşağısı (Arapgir güneyi)",k:[38.7636,38.5478],tip:["irmak","baraj"],acik:"Keban Barajı'ndan çıkan Fırat'ın Karakaya Baraj Gölü'ne karıştığı kesim; su serin ve akıntılı. Sazan, siraz, tatlısu kefali, Fırat turnası; kafeslerden kaçan alabalık da tutulur.",dikkat:"Baraj ve santral çıkışında su seviyesi birden yükselebilir; su kenarında dikkatli ol. Baraj gövdesi yakınında avlanmak yasak. Malatya'da sazangillerin avı her yıl bahar ve yaz başında (son yıllarda 1 Nisan – 30 Haziran) yasak; gitmeden güncel tebliğe bak."},
+ {id:"karakaya-battalgazi",il:"Malatya",tatli:true,ad:"Karakaya Baraj Gölü (Battalgazi kıyısı)",k:[38.4809,38.3934],tip:["baraj"],acik:"Türkiye'nin büyük baraj göllerinden; Malatya merkezine en yakın kıyılar Battalgazi tarafında. Aynalı sazan ve sazan başta; tatlısu kefali, siraz, yayın ve iri Fırat turnası. Kafeslerden kaçan alabalık da çıkar.",dikkat:"Kafes çiftliklerine ve ağlara yaklaşma. Malatya'da sazangillerin avı her yıl bahar ve yaz başında (son yıllarda 1 Nisan – 30 Haziran) yasak; gitmeden güncel tebliğe bak."},
+ {id:"tohma-karakaya",il:"Malatya",tatli:true,ad:"Tohma Çayı – Karakaya'ya döküldüğü yer",k:[38.4899,38.3291],tip:["irmak","baraj"],acik:"Tohma Çayı'nın Karakaya Baraj Gölü'ne karıştığı kesim. Çay suyuyla gelen yeme sazan, siraz ve tatlısu kefali toplanır; sportif olta için önerilen yerlerden.",dikkat:"Malatya'da sazangillerin avı her yıl bahar ve yaz başında (son yıllarda 1 Nisan – 30 Haziran) yasak; gitmeden güncel tebliğe bak."},
+ {id:"tohma-darende",il:"Malatya",tatli:true,ad:"Tohma Çayı (Darende)",k:[38.5487,37.5056],tip:["irmak"],acik:"Darende'den geçen serin ve berrak çay; Tohma Kanyonu çevresi. Siraz ve tatlısu kefali; çevrede alabalık çiftlikleri var, kaçan alabalık da tutulabilir.",dikkat:"Kanyon kesiminde kaygan kaya ve hızlı su; dikkatli in. Malatya'da sazangillerin avı her yıl bahar ve yaz başında (son yıllarda 1 Nisan – 30 Haziran) yasak; gitmeden güncel tebliğe bak."},
+ {id:"sultansuyu",il:"Malatya",tatli:true,ad:"Sultansuyu Baraj Gölü (Akçadağ)",k:[38.2968,38.0375],tip:["baraj"],acik:"Malatya'da olta balıkçılarının en çok gittiği barajlardan; 1–1,5 kg'lık sazanlarıyla bilinir. Kıyıdan feeder ve dip takımı; tatlısu kefali ve siraz da var.",dikkat:"Baraj gövdesi ve DSİ tesislerine yakın avlanma. Malatya'da sazangillerin avı her yıl bahar ve yaz başında (son yıllarda 1 Nisan – 30 Haziran) yasak; gitmeden güncel tebliğe bak."},
+ {id:"surgu",il:"Malatya",tatli:true,ad:"Sürgü Baraj Gölü (Doğanşehir)",k:[38.0289,37.8945],tip:["baraj"],acik:"Doğanşehir'de bilinen avlak barajlardan. Sazan başta; tatlısu kefali ve siraz.",dikkat:"Malatya'da sazangillerin avı her yıl bahar ve yaz başında (son yıllarda 1 Nisan – 30 Haziran) yasak; gitmeden güncel tebliğe bak."},
+ {id:"polat",il:"Malatya",tatli:true,ad:"Polat Baraj Gölü (Doğanşehir)",k:[38.1266,37.7741],tip:["baraj"],acik:"Doğanşehir'de küçük baraj gölü; sazan avıyla bilinir. Sakin kıyılarda şamandıra ve dip takımı.",dikkat:"Malatya'da sazangillerin avı her yıl bahar ve yaz başında (son yıllarda 1 Nisan – 30 Haziran) yasak; gitmeden güncel tebliğe bak."},
+ {id:"cat",il:"Malatya",tatli:true,ad:"Çat Baraj Gölü",k:[38.0870,38.2622],tip:["baraj"],acik:"Malatya'nın güneyinde baraj gölü; olta balıkçılarının bildiği yerlerden. Sazan, tatlısu kefali, siraz.",dikkat:"Malatya'da sazangillerin avı her yıl bahar ve yaz başında (son yıllarda 1 Nisan – 30 Haziran) yasak; gitmeden güncel tebliğe bak."},
+ {id:"medik",il:"Malatya",tatli:true,ad:"Medik Baraj Göleti",k:[38.5122,38.0475],tip:["golet"],acik:"Küçük sulama barajı. Sazan ve havuz balığı için sakin bir yer; şamandıra ile kıyıdan.",dikkat:"Yazın su çok çekilebilir. Malatya'da sazangillerin avı her yıl bahar ve yaz başında (son yıllarda 1 Nisan – 30 Haziran) yasak; gitmeden güncel tebliğe bak."},
+ {id:"boztepe",il:"Malatya",tatli:true,ad:"Boztepe Baraj Gölü",k:[38.7020,38.1586],tip:["baraj"],acik:"Malatya'nın kuzeyinde sulama baraj gölü. Sazan ve tatlısu kefali; kıyıdan dip takımı.",dikkat:"Malatya'da sazangillerin avı her yıl bahar ve yaz başında (son yıllarda 1 Nisan – 30 Haziran) yasak; gitmeden güncel tebliğe bak."},
+ {id:"kapikaya",il:"Malatya",tatli:true,ad:"Kapıkaya Baraj Gölü",k:[38.3466,38.6222],tip:["baraj"],acik:"Karakaya'ya yakın, daha küçük ve sakin baraj gölü. Sazan ve havuz balığı.",dikkat:"Malatya'da sazangillerin avı her yıl bahar ve yaz başında (son yıllarda 1 Nisan – 30 Haziran) yasak; gitmeden güncel tebliğe bak."},
+ {id:"isakoy",il:"Malatya",tatli:true,ad:"İsaköy Göleti (Arguvan)",k:[38.7324,38.3365],tip:["golet"],acik:"Arapgir'in güneyinde, Arguvan'da küçük gölet. Sazan ve havuz balığı için kıyıdan şamandıra.",dikkat:"Küçük sulama göleti; balık durumu yıldan yıla değişir. Malatya'da sazangillerin avı her yıl bahar ve yaz başında (son yıllarda 1 Nisan – 30 Haziran) yasak; gitmeden güncel tebliğe bak."},
 ];
 
 // Olta takımları
@@ -2179,7 +2196,7 @@ function haritaKur(){
   K.tutuslar={ad:"Balıkçıların tutuşları",alt:"Av günlüğünden herkese açılan noktalar",renk:"#f97316",acik:true,grup:L.layerGroup()};
 
   TR.katmanKur();
-  K.derinSayi.alt+=" · Sinop–Ordu"; K.habitat.alt="Sinop–Ordu ayrıntılı: "+K.habitat.alt.toLowerCase(); K.noktalar.alt+=" · Sinop–Ordu"; K.tatliNokta.alt+=" · Sinop–Ordu"; K.tatli.ad="Göller ve ırmaklar (Sinop–Ordu)";
+  K.derinSayi.alt+=" · Sinop–Ordu"; K.habitat.alt="Sinop–Ordu ayrıntılı: "+K.habitat.alt.toLowerCase(); K.noktalar.alt+=" · Sinop–Ordu"; K.tatliNokta.alt+=" · Sinop–Ordu, Malatya"; K.tatli.ad="Göller ve ırmaklar (Sinop–Ordu)";
   karaGolgeCiz(); bolgeCiz(); bulanikCiz(); kiyiyaBagliCiz(); kiyiCizgisiCiz(); tatliCiz(); noktalarCiz(); tutusKatmaniCiz();
   katmanListesi(); setTimeout(tgYukle,1200); setInterval(()=>{ const h=location.hash.replace("#",""); if(document.visibilityState==="visible"&&(h===""||h==="harita")) tgYukle(); },120000);
   const lj=Object.entries(HABITAT);
@@ -2251,7 +2268,8 @@ function katmanListesi(){
   const kl=$("#katman-listesi"); kl.innerHTML="";
   ["trIl","emodnet","bolge","konturlar","bantlar","karagolge","kiyi","habitat","tatli","trSu","bulanik","noktalar","tatliNokta","trNokta","tutuslar","tutus","isi","favori","ruzgarOk"].forEach(k=>{
     const o=K[k]; if(!o) return; const pasif=(o.cevrimici&&cevrimdisi)||(o.cevrimdisi&&!cevrimdisi&&karoYuklendi)
-      ||(["habitat","tatli","noktalar","tatliNokta","bulanik","derinSayi","bantlar","izobat","bolge","karagolge"].includes(k)&&TR.kurGizli());
+      ||((k==="noktalar"||k==="tatliNokta")?!TR.secim.some(p=>NOKTALAR.some(n=>IL_NO[n.il]===p&&!!n.tatli===(k==="tatliNokta")))
+        :["habitat","tatli","bulanik","derinSayi","bantlar","izobat","bolge","karagolge"].includes(k)&&TR.kurGizli());
     const lab=document.createElement("label"); lab.className="katman"+(pasif?" pasif":"");
     lab.innerHTML='<input type="checkbox" '+(o.acik&&!pasif?"checked":"")+'><span class="renk" style="background:'+o.renk+';'+(o.renk==="#ffffff"?"border:1px solid #9ab":"")+'"></span><span>'+o.ad+'<small>'+o.alt+'</small></span>';
     const cb=lab.querySelector("input");
@@ -2274,7 +2292,7 @@ function cevrimiciBasla(){
 }
 
 // --- Sinop / Samsun / Ordu ayrıntılı verisi il il ayrı alt gruplarda: yalnız seçili ilinki görünür ---
-const KUR_GR=new Set(), IL_NO={Sinop:57,Samsun:55,Ordu:52};
+const KUR_GR=new Set(), IL_NO={Sinop:57,Samsun:55,Ordu:52,Malatya:44};
 function kurKoy(gr,lay,p){ if(p==null) return; p=+p; KUR_GR.add(gr); gr._il=gr._il||{}; const s=gr._il[p]||(gr._il[p]=L.layerGroup()); s.addLayer(lay); if(TR.gorunur(p)) gr.addLayer(s); }
 function kurTemizle(gr){ gr.clearLayers(); if(gr._il) Object.values(gr._il).forEach(s=>s.clearLayers()); }
 function kurGorunurluk(){ if(typeof tgGorunurluk==="function") tgGorunurluk(); KUR_GR.forEach(gr=>Object.entries(gr._il||{}).forEach(([p,s])=>{ if(TR.gorunur(p)) gr.addLayer(s); else gr.removeLayer(s); })); }
@@ -2941,6 +2959,8 @@ function ntIlDoldur(){
     +(sec.length?'<optgroup label="Seçili">'+sec.map(p=>'<option>'+esc(TR.ILP[p].ad)+'</option>').join("")+'</optgroup>':'')
     +'<optgroup label="Tüm iller">'+TR.IL.slice().sort((a,b)=>a.ad.localeCompare(b.ad,"tr")).map(i=>'<option>'+esc(i.ad)+'</option>').join("")+'</optgroup>';
   if(v&&TR.IL_ADA[v]) s.value=v;
+  // Seçili illerin hiçbirinde deniz yoksa (ör. Malatya) "Tatlı su" kendiliğinden seçilir
+  const y=$("#nt-yer"); if(y&&sec.length&&sec.every(p=>!TR.ILP[p].d)&&y.value!=="tatli") y.value="tatli";
 }
 function neTutulur(){
   const ay=+$("#nt-ay").value, ruz=$("#nt-ruzgar").value, dalga=$("#nt-dalga").value, su=$("#nt-su").value, saat=$("#nt-saat").value, yer=$("#nt-yer").value, firtina=$("#nt-firtina").checked;
